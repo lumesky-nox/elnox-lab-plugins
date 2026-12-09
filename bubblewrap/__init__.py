@@ -43,7 +43,7 @@ def _sandbox():
 
 def _terminal_env(name: str, default: str = "") -> str:
     """Read a terminal setting through the per-turn terminal scope (the routed profile's under a multiplexed gateway)."""
-    from tools.terminal_scope import terminal_env
+    from terminal_backends.terminal_scope import terminal_env
 
     return terminal_env(name, default)
 

@@ -23,12 +23,12 @@ from pathlib import Path
 from typing import Optional
 
 from elnox_constants import get_elnox_home
-from tools.environments.base import BaseEnvironment
+from terminal_backends.environment import BaseEnvironment
 # The shared spawn helper (stdin written on a thread, stdin errors surfaced by the base class) and
 # the shared task-id sanitizer (every backend maps a session id to the same directory name, so
 # overlays created while this backend lived in core keep resolving).
-from tools.environments.base_output import _popen_bash
-from tools.environments.path_utils import sanitize_task_id_for_path
+from terminal_backends.environment_output import _popen_bash
+from terminal_backends.path_utils import sanitize_task_id_for_path
 
 from .provider import find_singularity_executable
 
@@ -278,7 +278,7 @@ class SingularityEnvironment(BaseEnvironment):
             cmd.append("--writable-tmpfs")
 
         try:
-            from tools.credential_files import get_credential_file_mounts, get_skills_directory_mount
+            from terminal_backends.credential_files import get_credential_file_mounts, get_skills_directory_mount
             for entry in (*get_credential_file_mounts(), *get_skills_directory_mount()):
                 cmd.extend(["--bind", f"{entry['host_path']}:{entry['container_path']}:ro"])
         except Exception as e:

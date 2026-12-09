@@ -789,7 +789,7 @@ class _ToolHandlers:
                 # missing dependency inside the new sender by falling back.
                 if exc.name not in ("gateway.outbound", "gateway.outbound.send"):
                     raise
-                from tools.send_message_tool import send_message_tool
+                from gateway.outbound.send import send_message_tool
         except ImportError as exc:
             return json.dumps({"error": f"Send message tool not available: {exc}"})
         try:

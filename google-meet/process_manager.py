@@ -136,7 +136,7 @@ def start(url: str, *, out_dir: Optional[Path] = None, headed: bool = False,
     # The bot acts for the served profile: its home, none of the launch profile's .env residue, no
     # inherited provider credentials (only the key resolved below). It runs this same interpreter,
     # so it keeps the launcher-composed PYTHONPATH (elnox tree + deps) the sanitizer strips.
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import served_profile_child_env
     env = {**served_profile_child_env(), "HERMES_MEET_URL": url, "HERMES_MEET_OUT_DIR": str(out),
            "HERMES_MEET_GUEST_NAME": guest_name}
     env["_HERMES_MEET_CAPTION_LANGUAGE"] = _caption_language()

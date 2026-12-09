@@ -601,7 +601,7 @@ class XChatAdapter(BasePlatformAdapter):
             self._api = None
         if self._lock_acquired:
             try:
-                from gateway.status import release_scoped_lock
+                from gateway.status_scoped_locks import release_scoped_lock
 
                 release_scoped_lock("xchat", self._access_token[:16])
             except Exception:

@@ -23,7 +23,7 @@ def _core_ships_singularity() -> bool:
     That core reserves the ``singularity`` name (a registration would be refused) and serves the
     backend itself, so the plugin stays inactive there. Looks only next to core's own environment
     base class, never at an editable install of another checkout."""
-    from tools.environments.base import BaseEnvironment
+    from terminal_backends.environment import BaseEnvironment
     return (Path(inspect.getfile(BaseEnvironment)).parent / "singularity.py").is_file()
 
 

@@ -113,12 +113,12 @@ from dataclasses import dataclass, replace
 from typing import Iterable, Mapping, Sequence
 
 from elnox_constants import SCRATCH_DIR_MARKER_ENV, SCRATCH_TMP_ENV_VARS, get_elnox_home, get_real_home
-from tools.environments.base import EnvironmentConnectionError, get_sandbox_dir
-from tools.environments.local import (
+from terminal_backends.environment import EnvironmentConnectionError, get_sandbox_dir
+from terminal_backends.environment_output import _pipe_stdin
+from terminal_backends.local import (
     LocalEnvironment,
     _find_bash,
     _make_run_env,
-    _pipe_stdin,
     _prepend_shell_init,
     _resolve_local_initial_cwd,
     _resolve_shell_init_files,
@@ -1605,7 +1605,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         roots: dict[str, str] = {}
         if resolve_profile(self._config.profile).writable_cwd:
             roots[self._initial_cwd] = "terminal.cwd"
-            from tools.terminal_scope import terminal_env
+            from terminal_backends.terminal_scope import terminal_env
 
             configured = os.path.realpath(writable_root_for(terminal_env("TERMINAL_CWD", "")))
             roots.setdefault(configured, "the configured terminal.cwd")
