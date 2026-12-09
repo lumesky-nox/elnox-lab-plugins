@@ -188,9 +188,10 @@ def test_zero_limit_rpm_and_400_403_branches():
     assert d_client.kind == "client_or_api_disabled"
 
 
-def test_account_level_monthly_cooldown_pauses_all_models_for_account():
+def test_account_level_monthly_cooldown_pauses_all_models_for_account(monkeypatch):
     ep = load_plugin_module("error_policy")
     ac = load_plugin_module("account_client")
+    monkeypatch.setattr(ac, "require_google_access_token", lambda _: None)
 
     calls: list[httpx.Request] = []
 
@@ -294,7 +295,11 @@ def test_expired_7day_grant_surfaces_clean_relogin_in_status_and_desktop(tmp_pat
     store = load_plugin_module("account_store")
     dpop = load_plugin_module("dpop")
 
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
+    client_id = "fake-owner.apps.googleusercontent.com"
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", client_id)
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "fake-client-secret")
+    monkeypatch.setenv("ELNOX_GOOGLE_AI_ULTRA_APPROVED", "true")
     path = tmp_path / "credentials" / "google_accounts.json"
     acct_store = store.GoogleAccountStore(store_path=path, auto_detect_keychain=False)
 
@@ -302,6 +307,7 @@ def test_expired_7day_grant_surfaces_clean_relogin_in_status_and_desktop(tmp_pat
     acct_store.save_account(
         store.GoogleAccountRecord(
             sub="100000000000000000002",
+            client_id=client_id,
             email="expired@example.com",
             access_token="ya29.old",
             refresh_token="1//old",
@@ -348,3 +354,22 @@ def test_expired_7day_grant_surfaces_clean_relogin_in_status_and_desktop(tmp_pat
     assert "elnox auth add google-ai-ultra" in out
     assert "legacy pilot" not in out.lower()
     assert "oauth" not in out.lower()
+
+
+def test_ai_ultra_is_inactive_until_operator_credentials_are_configured(tmp_path, monkeypatch):
+    from elnox_cli.auth_constants import AuthError
+
+    auth = load_plugin_module("account_auth")
+    plugin = load_plugin_module()
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
+    monkeypatch.delenv("ELNOX_GOOGLE_AI_ULTRA_APPROVED", raising=False)
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "operator.apps.googleusercontent.com")
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "fake")
+    with pytest.raises(AuthError, match="Google AI Ultra is unavailable"):
+        auth.google_oauth_config()
+    assert plugin.gemini.name == "gemini"
+
+    monkeypatch.setenv("ELNOX_GOOGLE_AI_ULTRA_APPROVED", "true")
+    assert auth.google_oauth_config().client_id == "operator.apps.googleusercontent.com"
+    with pytest.raises(AuthError, match="configured Google Desktop client"):
+        auth.google_oauth_config(client_id="another.apps.googleusercontent.com")

@@ -25,6 +25,7 @@ from elnox_cli.version_info import elnox_user_agent
 
 from . import interactions as wire
 from .account import INFERENCE_BASE_URL, current_model_id
+from .account_auth import require_google_access_token
 from .error_policy import (
     DEFAULT_COOLDOWN_TRACKER,
     DEFAULT_RPM_RETRY_AFTER_S,
@@ -82,8 +83,10 @@ class GoogleAccountClient(GeminiNativeClient):
         jitter: Optional[Callable[[], float]] = None,
         **kwargs: Any,
     ) -> None:
-        # No base means this endpoint, never the generic Gemini default (a different API surface).
-        super().__init__(base_url=base_url or INFERENCE_BASE_URL, timeout=timeout, **kwargs)
+        # A Google AI Ultra bearer is only for Google's approved inference endpoint.
+        if interactions_url(base_url) != interactions_url(INFERENCE_BASE_URL):
+            raise ValueError("Google AI Ultra requires the Google Gemini inference endpoint.")
+        super().__init__(base_url=INFERENCE_BASE_URL, timeout=timeout, **kwargs)
         # Per request, not only on the httpx client: an injected keepalive client brings its own default.
         self._request_timeout = timeout or DEFAULT_TIMEOUT
         self._cooldowns = cooldown_tracker if cooldown_tracker is not None else DEFAULT_COOLDOWN_TRACKER
@@ -234,6 +237,7 @@ class GoogleAccountClient(GeminiNativeClient):
             return
 
     def _auth_headers(self) -> dict[str, str]:
+        require_google_access_token(str(self.api_key or "").strip())
         return {"Authorization": f"Bearer {self.api_key}"}
 
     def _headers(self) -> dict[str, str]:

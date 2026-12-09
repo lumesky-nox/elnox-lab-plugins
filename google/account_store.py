@@ -130,13 +130,13 @@ def _is_inside_git_repo(path: Path) -> bool:
 
 def _is_inside_project_cwd(path: Path, *, allowed_roots: tuple[Path, ...] = ()) -> bool:
     """Return True if *path* sits inside a project working directory (ignoring ``$HOME``,
-    ``/``, ``~/.hermes``, and ``$HERMES_HOME`` — systemd services run with ``cwd=$HERMES_HOME``)."""
+    ``/``, ``~/.hermes``, and ``$ELNOX_HOME`` — systemd services run with ``cwd=$ELNOX_HOME``)."""
     try:
         cwd = Path.cwd().resolve(strict=False)
         home = Path.home().resolve(strict=False)
     except OSError:
         return False
-    safe_cwds = {home, Path(cwd.anchor), (home / ".hermes").resolve(strict=False)}
+    safe_cwds = {home, Path(cwd.anchor), (home / ".elnox").resolve(strict=False)}
     for root in allowed_roots:
         safe_cwds.add(root.expanduser().resolve(strict=False))
     try:
@@ -166,7 +166,7 @@ def store_path_for_home(hermes_home: Path) -> Path:
     """Credential store path for a specific *hermes_home*.
 
     Falls back to a profile-scoped path under
-    ``~/.config/hermes/credentials/<profile-hash>/google_accounts.json`` if *hermes_home*
+    ``~/.config/elnox/credentials/<profile-hash>/google_accounts.json`` if *hermes_home*
     points inside a git repository or workspace, keeping distinct profiles isolated.
     """
     resolved_home = Path(hermes_home).expanduser().resolve(strict=False)
@@ -175,12 +175,12 @@ def store_path_for_home(hermes_home: Path) -> Path:
         return assert_safe_credential_path(candidate, allowed_roots=(resolved_home,))
     except ValueError:
         profile_hash = hashlib.sha256(str(resolved_home).encode("utf-8")).hexdigest()[:16]
-        fallback = Path.home() / ".config" / "hermes" / "credentials" / profile_hash / _STORE_FILENAME
-        return fallback.expanduser().resolve(strict=False)
+        fallback = Path.home() / ".config" / "elnox" / "credentials" / profile_hash / _STORE_FILENAME
+        return assert_safe_credential_path(fallback)
 
 
 def default_store_path() -> Path:
-    """Default credential store path under ``$HERMES_HOME/credentials/google_accounts.json``."""
+    """Default credential store path under ``$ELNOX_HOME/credentials/google_accounts.json``."""
     from elnox_constants import get_elnox_home
 
     return store_path_for_home(Path(get_elnox_home()))

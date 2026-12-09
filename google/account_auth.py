@@ -21,7 +21,6 @@ import threading
 import time
 import uuid
 from typing import Any, Callable, Iterable, Mapping, Optional
-from urllib.parse import urlparse
 
 from elnox_cli.auth_constants import AuthError
 from elnox_cli.auth_oauth_pkce_plugin import (
@@ -47,11 +46,8 @@ from .dpop import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_GOOGLE_DESKTOP_CLIENT_ID = (
+_UPSTREAM_DESKTOP_CLIENT_ID = (
     "362107531596-6im69aj88ts1deig50d8gqr3b5k3664j.apps.googleusercontent.com"
-)
-DEFAULT_GOOGLE_DESKTOP_CONFIG_URL = (
-    "https://portal.nousresearch.com/api/oauth/gemini-auth/desktop-config"
 )
 GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
@@ -67,22 +63,15 @@ PROACTIVE_REFRESH_MARGIN_SECONDS = 300
 DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 3599
 DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 604_800  # 7-day consent window
 _TOKEN_HTTP_TIMEOUT_SECONDS = 30.0
-_DESKTOP_CONFIG_HTTP_TIMEOUT_SECONDS = 10.0
-_DESKTOP_CONFIG_CACHE_TTL_SECONDS = 300.0
-_DESKTOP_CONFIG_MIN_TTL_SECONDS = 30.0
-_DESKTOP_CONFIG_MAX_TTL_SECONDS = 3600.0
-_DESKTOP_CONFIG_DISABLE_VALUES = frozenset({"off", "none", "false", "0", "disabled"})
-_DESKTOP_CONFIG_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _TERMINAL_REFRESH_ERRORS = frozenset({"invalid_grant", "unauthorized_client"})
-_CACHE_MAX_AGE_RE = re.compile(r"(?:^|,)\s*max-age\s*=\s*(\d+)\b", re.IGNORECASE)
 
 # The plugin's own Hermes-prefixed secret env names, declared as the profile's ``secret_env_vars`` so
-# core strips them from every spawned subprocess. Generic names (``GOOGLE_OAUTH_*``, ``USER_OAUTH_*``)
-# stay out so a user's own scripts are never affected.
+# core strips them from spawned subprocesses, including the operator-owned desktop client secret.
 GOOGLE_PROFILE_SECRET_ENV_VARS: tuple[str, ...] = (
     "HERMES_GOOGLE_OAUTH_ACCESS_TOKEN",
     "HERMES_GOOGLE_OAUTH_REFRESH_TOKEN",
     "HERMES_GOOGLE_DPOP_PRIVATE_JWK",
+    "GOOGLE_OAUTH_CLIENT_SECRET",
 )
 
 # Pool-row ``extra`` keys that hold the Google account subject (``elnox auth logout --sub``).
@@ -91,8 +80,6 @@ GOOGLE_SUBJECT_EXTRA_KEYS: tuple[str, ...] = ("sub", "google_sub")
 _SECRET_PATTERN = re.compile(r"\b(?:ya29\.[A-Za-z0-9._-]+|1//[A-Za-z0-9._-]+|GOCSPX-[A-Za-z0-9._-]+)\b")
 _REFRESH_LOCKS_GUARD = threading.Lock()
 _REFRESH_LOCKS: dict[str, threading.RLock] = {}
-_DESKTOP_CONFIG_LOCK = threading.Lock()
-_DESKTOP_CONFIG_CACHE: Optional[tuple[str, str, str, float]] = None
 
 
 def _refresh_lock_for(sub: str) -> threading.RLock:
@@ -123,186 +110,19 @@ def _err(
 
 
 def desktop_client_id() -> str:
-    """Allowlisted Google Desktop OAuth Client ID (overrideable via ``GOOGLE_OAUTH_CLIENT_ID``)."""
+    """Return the operator-approved Google Desktop client ID, or refuse Google AI Ultra."""
     from agent.secret_scope import get_secret
 
-    override = str(get_secret("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
-    return override or DEFAULT_GOOGLE_DESKTOP_CLIENT_ID
-
-
-def desktop_client_secret() -> str:
-    """Configured Google Desktop OAuth client secret from ``GOOGLE_OAUTH_CLIENT_SECRET``."""
-    from agent.secret_scope import get_secret
-
-    return str(get_secret("GOOGLE_OAUTH_CLIENT_SECRET") or "").strip()
-
-
-def clear_desktop_config_cache() -> None:
-    """Clear the in-memory ``desktop-config`` cache (used on secret rotation and in tests)."""
-    global _DESKTOP_CONFIG_CACHE
-    with _DESKTOP_CONFIG_LOCK:
-        _DESKTOP_CONFIG_CACHE = None
-
-
-def desktop_config_url() -> str:
-    """Unauthenticated Portal endpoint serving the public Desktop OAuth client config.
-
-    Override via ``HERMES_GOOGLE_DESKTOP_CONFIG_URL`` (set to ``off``/``none``/``0`` to disable
-    remote config lookup and rely solely on ``GOOGLE_OAUTH_CLIENT_SECRET``).
-    """
-    from agent.secret_scope import get_secret
-
-    raw = str(get_secret("HERMES_GOOGLE_DESKTOP_CONFIG_URL") or "").strip()
-    if not raw:
-        return DEFAULT_GOOGLE_DESKTOP_CONFIG_URL
-    if raw.lower() in _DESKTOP_CONFIG_DISABLE_VALUES:
-        return ""
-    parsed = urlparse(raw)
-    scheme = (parsed.scheme or "").lower()
-    host = (parsed.hostname or "").lower()
-    if scheme == "https" and host:
-        return raw
-    if scheme == "http" and host in _DESKTOP_CONFIG_LOOPBACK_HOSTS:
-        return raw
-    raise _err(
-        "HERMES_GOOGLE_DESKTOP_CONFIG_URL must be an https:// URL (or loopback http:// for local testing).",
-        "invalid_desktop_config_url",
-        relogin=False,
-        retryable=False,
-    )
-
-
-def _parse_cache_max_age(cache_control: Optional[str]) -> float:
-    if not cache_control:
-        return _DESKTOP_CONFIG_CACHE_TTL_SECONDS
-    match = _CACHE_MAX_AGE_RE.search(cache_control)
-    if not match:
-        return _DESKTOP_CONFIG_CACHE_TTL_SECONDS
-    seconds = float(int(match.group(1)))
-    return max(_DESKTOP_CONFIG_MIN_TTL_SECONDS, min(_DESKTOP_CONFIG_MAX_TTL_SECONDS, seconds))
-
-
-def _default_http_get(url: str, *, headers: Mapping[str, str], timeout: float) -> Any:
-    import httpx
-    from elnox_cli.auth import default_httpx_verify
-
-    return httpx.get(
-        url,
-        headers=dict(headers),
-        timeout=timeout,
-        verify=default_httpx_verify(),
-        follow_redirects=False,
-    )
-
-
-def fetch_desktop_oauth_config(
-    *,
-    force_refresh: bool = False,
-    allow_stale_on_error: bool = False,
-    for_refresh: bool = False,
-    http_get: Optional[Callable[..., Any]] = None,
-    now_fn: Callable[[], float] = time.monotonic,
-) -> tuple[str, str]:
-    """Fetch and cache ``(client_id, client_secret)`` from Nous Portal's unauthenticated desktop-config route.
-
-    Returns ``("", "")`` only when ``HERMES_GOOGLE_DESKTOP_CONFIG_URL`` explicitly disables remote lookup.
-    When *allow_stale_on_error* is True (and *force_refresh* is False), a transient network/429/5xx
-    outage falls back to an expired cached entry for the same URL so active sessions keep refreshing.
-    """
-    global _DESKTOP_CONFIG_CACHE
-    url = desktop_config_url()
-    if not url:
-        return "", ""
-
-    with _DESKTOP_CONFIG_LOCK:
-        now_mono = float(now_fn())
-        cached = _DESKTOP_CONFIG_CACHE
-        stale_pair: Optional[tuple[str, str]] = (
-            (cached[1], cached[2])
-            if (allow_stale_on_error and not force_refresh and cached is not None and cached[0] == url)
-            else None
+    approved = str(get_secret("ELNOX_GOOGLE_AI_ULTRA_APPROVED") or "").strip().lower()
+    client_id = str(get_secret("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
+    if (approved != "true" or client_id == _UPSTREAM_DESKTOP_CLIENT_ID
+            or not re.fullmatch(r"[A-Za-z0-9_-]+\.apps\.googleusercontent\.com", client_id)):
+        raise _err(
+            "Google AI Ultra is unavailable. Configure an operator-owned Google Desktop OAuth client "
+            "and set ELNOX_GOOGLE_AI_ULTRA_APPROVED=true after Google approves the integration.",
+            "google_ai_ultra_not_configured",
         )
-        if not force_refresh and cached is not None and cached[0] == url and now_mono < cached[3]:
-            return cached[1], cached[2]
-
-        getter = http_get or _default_http_get
-        from elnox_cli.version_info import elnox_user_agent
-
-        headers = {
-            "Accept": "application/json",
-            "User-Agent": elnox_user_agent("hermes-agent"),
-        }
-        failure = ""
-        try:
-            response = getter(url, headers=headers, timeout=_DESKTOP_CONFIG_HTTP_TIMEOUT_SECONDS)
-        except Exception as exc:  # health: allow BLE001 -- decouple httpx transport exception
-            failure = type(exc).__name__
-        if failure:
-            if stale_pair is not None:
-                logger.warning("Google desktop-config fetch failed (%s); reusing cached config.", failure)
-                return stale_pair
-            raise _err(
-                f"Could not fetch Google Desktop OAuth configuration ({failure}). "
-                "Check your network connection or set GOOGLE_OAUTH_CLIENT_SECRET.",
-                "desktop_config_unavailable",
-                relogin=False,
-                retryable=True,
-            )
-
-        status = int(getattr(response, "status_code", 0) or 0)
-        if status == 451:
-            raise _err(
-                "Google AI Ultra plan sign-in is not available in your region.",
-                "region_unavailable",
-                relogin=False,
-                retryable=False,
-            )
-        if status == 404:
-            if for_refresh:
-                raise _err(
-                    "Google Desktop OAuth configuration is temporarily unavailable on Nous Portal (HTTP 404); "
-                    "stored credentials were kept.",
-                    "desktop_config_unavailable",
-                    relogin=False,
-                    retryable=True,
-                )
-            raise _err(
-                "Google Desktop OAuth client is not configured yet. "
-                "Set GOOGLE_OAUTH_CLIENT_SECRET in your environment or try again later.",
-                "missing_client_secret",
-                relogin=True,
-                retryable=False,
-            )
-        if status != 200:
-            if stale_pair is not None and (status == 429 or status >= 500):
-                logger.warning("Google desktop-config returned HTTP %s; reusing cached config.", status)
-                return stale_pair
-            raise _err(
-                f"Could not fetch Google Desktop OAuth configuration (HTTP {status}).",
-                "desktop_config_unavailable",
-                relogin=False,
-                retryable=True,
-            )
-
-        body = _json_body(response)
-        cid = str(body.get("client_id") or "").strip()
-        csec = str(body.get("client_secret") or "").strip()
-        if not cid or not csec:
-            raise _err(
-                "Google Desktop OAuth configuration response was missing client_id or client_secret.",
-                "desktop_config_invalid",
-                relogin=False,
-                retryable=True,
-            )
-
-        ttl = _parse_cache_max_age(_header(response, "Cache-Control"))
-        _DESKTOP_CONFIG_CACHE = (url, cid, csec, float(now_fn()) + ttl)
-        return cid, csec
-
-
-def _is_google_token_endpoint(token_url: str) -> bool:
-    host = (urlparse(str(token_url or "").strip()).hostname or "").lower()
-    return host == "oauth2.googleapis.com"
+    return client_id
 
 
 def _resolve_desktop_client_credentials(
@@ -310,99 +130,39 @@ def _resolve_desktop_client_credentials(
     client_secret: Optional[str],
     *,
     token_url: str,
-    force_refresh: bool = False,
-    for_refresh: bool = False,
-    http_get: Optional[Callable[..., Any]] = None,
-) -> tuple[str, str, bool]:
-    """Resolve ``(client_id, client_secret, from_remote_config)`` for Google Desktop OAuth.
-
-    Precedence for ``client_secret``:
-    1. Explicit *client_secret* argument
-    2. ``GOOGLE_OAUTH_CLIENT_SECRET`` environment / profile secret
-    3. Unauthenticated ``GET /api/oauth/gemini-auth/desktop-config`` (only for ``oauth2.googleapis.com``,
-       and only when no custom/mismatched ``client_id`` is requested)
-    """
+) -> tuple[str, str]:
+    """Read the scoped client credentials and bind them to Google's token endpoint."""
     from agent.secret_scope import get_secret
 
-    explicit_cid = str(client_id or "").strip()
-    env_cid = str(get_secret("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
-    desired_cid = explicit_cid or env_cid
-    csec = desktop_client_secret() if client_secret is None else str(client_secret).strip()
-    from_remote = False
-    remote_cid = ""
-
-    # Never pair Nous Portal's desktop secret with a custom/fork client_id.
-    can_use_portal = not desired_cid or desired_cid == DEFAULT_GOOGLE_DESKTOP_CLIENT_ID
-    if not csec and can_use_portal and _is_google_token_endpoint(token_url):
-        remote_cid, remote_csec = fetch_desktop_oauth_config(
-            force_refresh=force_refresh,
-            allow_stale_on_error=for_refresh and not force_refresh,
-            for_refresh=for_refresh,
-            http_get=http_get,
-        )
-        if remote_csec and (not desired_cid or remote_cid == desired_cid):
-            csec = remote_csec
-            from_remote = True
-
-    if not csec and _is_google_token_endpoint(token_url):
+    configured_id = desktop_client_id()
+    if token_url != GOOGLE_TOKEN_URL or (client_id and client_id.strip() != configured_id):
         raise _err(
-            "Google Desktop OAuth requires a configured client secret. "
-            "Set GOOGLE_OAUTH_CLIENT_SECRET in your environment or pass client_secret explicitly.",
-            "missing_client_secret",
-            relogin=not for_refresh,
-            retryable=False,
+            "Google AI Ultra credentials must use the configured Google Desktop client and token endpoint.",
+            "google_oauth_client_mismatch",
         )
-
-    resolved_cid = desired_cid or remote_cid or DEFAULT_GOOGLE_DESKTOP_CLIENT_ID
-    return resolved_cid, csec, from_remote
-
-
-def _resolve_desktop_client_secret(
-    client_secret: Optional[str],
-    *,
-    token_url: str,
-    http_get: Optional[Callable[..., Any]] = None,
-) -> str:
-    """Resolve *client_secret* (env override or Portal desktop-config) and fail fast when missing."""
-    _, csec, _ = _resolve_desktop_client_credentials(
-        None,
-        client_secret,
-        token_url=token_url,
-        http_get=http_get,
-    )
-    return csec
+    secret = str(get_secret("GOOGLE_OAUTH_CLIENT_SECRET") or "").strip()
+    if not secret or (client_secret is not None and client_secret.strip() != secret):
+        raise _err("Configure GOOGLE_OAUTH_CLIENT_SECRET for the approved client.", "missing_client_secret")
+    return configured_id, secret
 
 
-def _maybe_refresh_rotated_client_secret(
-    *,
-    cid: str,
-    csec: str,
-    from_remote: bool,
-    retried_client: bool,
-    status_code: int,
-    err_code: str,
-    http_get: Optional[Callable[..., Any]] = None,
-) -> Optional[str]:
-    """On ``invalid_client`` with a cached remote secret, force-refresh desktop-config once.
+def require_google_account_client(record: GoogleAccountRecord) -> None:
+    """Reject tokens issued for a different OAuth client, even before they expire."""
+    configured_id, _ = _resolve_desktop_client_credentials(None, None, token_url=GOOGLE_TOKEN_URL)
+    if record.client_id != configured_id:
+        raise _err("This Google AI Ultra login belongs to a different OAuth client. Sign in again.",
+                   "google_oauth_client_mismatch", relogin=True)
 
-    Never swaps ``client_id`` on refresh: Google refresh tokens are bound to their issuing client_id,
-    so presenting a different client_id would elicit terminal ``invalid_grant``/``unauthorized_client``.
-    """
-    if not (from_remote and not retried_client and status_code in (400, 401) and err_code == "invalid_client"):
-        return None
-    clear_desktop_config_cache()
-    try:
-        new_cid, new_csec = fetch_desktop_oauth_config(
-            force_refresh=True,
-            allow_stale_on_error=False,
-            for_refresh=True,
-            http_get=http_get,
-        )
-    except AuthError:
-        return None
-    if new_cid == cid and new_csec and new_csec != csec:
-        return new_csec
-    return None
+
+def require_google_access_token(access_token: str) -> None:
+    """A token from the host pool must still belong to an approved local account."""
+    store, _ = GoogleAccountStore().resolve_effective_store()
+    record = next((account for account in store.list_accounts()
+                   if access_token and account.access_token == access_token), None)
+    if record is None:
+        raise _err("Google AI Ultra requires a login issued to the configured client.",
+                   "google_oauth_client_mismatch", relogin=True)
+    require_google_account_client(record)
 
 
 def redact_google_oauth_secrets(text: str, extra_secrets: Iterable[str] = ()) -> str:
@@ -508,11 +268,10 @@ def exchange_authorization_code(
     Single-use authorization codes are never retried. Validates ``id_token`` claims and required
     ``generative-language.peruserquota`` scope before persisting the account keyed by ``sub``.
     """
-    cid, csec, _ = _resolve_desktop_client_credentials(
+    cid, csec = _resolve_desktop_client_credentials(
         client_id,
         client_secret,
         token_url=token_url,
-        http_get=http_get,
     )
     post = http_post or _default_http_post
     account_store = store or GoogleAccountStore()
@@ -680,6 +439,8 @@ def refresh_access_token(
         latest = owning_store.get_account(record.sub)
         if latest is None or not latest.dpop_jwk_private:
             raise _legacy_reauth_error()
+        require_google_account_client(latest)
+        cid, csec = _resolve_desktop_client_credentials(client_id, client_secret, token_url=token_url)
         caller_tok = str(caller_access_token or "").strip()
         same_as_caller = bool(caller_tok and latest.access_token and latest.access_token == caller_tok)
         if (
@@ -712,22 +473,14 @@ def refresh_access_token(
                 relogin=True,
             )
 
-        cid, csec, from_remote = _resolve_desktop_client_credentials(
-            str(client_id or "").strip() or latest.client_id or None,
-            client_secret,
-            token_url=token_url,
-            for_refresh=True,
-            http_get=http_get,
-        )
         post = http_post or _default_http_post
 
         current_nonce = latest.dpop_nonce
         clock_offset = 0
         retried_nonce = False
         retried_skew = False
-        retried_client = False
 
-        for _attempt in range(4):
+        for _attempt in range(3):
             local_now = float(now_fn())
             proof = build_refresh_proof(
                 latest.dpop_jwk_private,
@@ -818,20 +571,6 @@ def refresh_access_token(
                     continue
 
             err_code = str(body.get("error") or "").strip()
-            rotated_secret = _maybe_refresh_rotated_client_secret(
-                cid=cid,
-                csec=csec,
-                from_remote=from_remote,
-                retried_client=retried_client,
-                status_code=response.status_code,
-                err_code=err_code,
-                http_get=http_get,
-            )
-            if rotated_secret is not None:
-                retried_client = True
-                csec = rotated_secret
-                continue
-
             if response.status_code == 400 and err_code in _TERMINAL_REFRESH_ERRORS:
                 owning_store.delete_account(latest.sub)
                 raise _err(
@@ -881,6 +620,7 @@ def ensure_fresh_access_token(
     if record is None:
         raise _err("No signed-in Google AI Ultra account found. Sign in with Google first.",
                    "google_not_signed_in", relogin=True)
+    require_google_account_client(record)
     if not force and record.access_token and not is_access_token_expiring(
         record.expires_at, margin_seconds=margin_seconds, now=now_fn()
     ):
@@ -1116,7 +856,7 @@ def google_oauth_config(
     on_exchange: Optional[Callable[[Mapping[str, Any]], None]] = None,
 ) -> OAuthPKCEConfig:
     """Build the direct Desktop OAuth + PKCE + ES256 DPoP config for Google AI Ultra sign-in."""
-    cid = str(client_id or "").strip() or desktop_client_id()
+    cid, client_secret = _resolve_desktop_client_credentials(client_id, client_secret, token_url=GOOGLE_TOKEN_URL)
     extra_authorize: dict[str, str] = {}
     if force_consent:
         extra_authorize["prompt"] = "consent"
@@ -1319,11 +1059,10 @@ def google_auth_handler(
             effective_secret = getattr(args, "client_secret", None)
             if effective_secret is None:
                 effective_secret = client_secret
-            resolved_cid, resolved_secret, _ = _resolve_desktop_client_credentials(
+            resolved_cid, resolved_secret = _resolve_desktop_client_credentials(
                 getattr(args, "client_id", None) or None,
                 effective_secret,
                 token_url=GOOGLE_TOKEN_URL,
-                http_get=http_get,
             )
             exchange_meta: dict[str, Any] = {}
             cfg = google_oauth_config(
@@ -1363,6 +1102,12 @@ def google_auth_handler(
         if action == "status":
             effective_store, inherited = account_store.resolve_effective_store()
             accounts = effective_store.list_accounts()
+            try:
+                configured_id, _ = _resolve_desktop_client_credentials(None, None, token_url=GOOGLE_TOKEN_URL)
+            except AuthError as error:
+                print(f"{provider}: {error}")
+                return True
+            accounts = [account for account in accounts if account.client_id == configured_id]
             active_sub = effective_store.active_sub()
             now_ts = time.time()
             if not accounts:
@@ -1488,6 +1233,10 @@ def google_account_status(*, store: Optional[GoogleAccountStore] = None, now: Op
     active = effective_store.get_account() or (accounts[0] if accounts else None)
     if active is None:
         return {"logged_in": False, "source": None}
+    try:
+        require_google_account_client(active)
+    except AuthError:
+        return {"logged_in": False, "source": None}
     current = time.time() if now is None else float(now)
     if _is_grant_expired(active, now=current):
         return {
@@ -1535,13 +1284,11 @@ def google_start_pkce_login(
     """``ProviderProfile.start_pkce_login`` factory for Desktop/dashboard ``Continue with Google``."""
 
     def start() -> dict[str, Any]:
-        # Resolve Desktop client credentials upfront (env override or Portal desktop-config)
-        # so misconfiguration or geo-restriction fails fast before binding a loopback port.
-        resolved_cid, resolved_secret, _ = _resolve_desktop_client_credentials(
+        # Validate operator configuration before binding a loopback port.
+        resolved_cid, resolved_secret = _resolve_desktop_client_credentials(
             client_id,
             client_secret,
             token_url=GOOGLE_TOKEN_URL,
-            http_get=http_get,
         )
         account_store = store or GoogleAccountStore()
         had_local_accounts = bool(account_store.list_accounts())

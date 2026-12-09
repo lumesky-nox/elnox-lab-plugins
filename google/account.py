@@ -19,6 +19,7 @@ from .account_auth import (
     google_disconnect_account,
     google_refresh_credential,
     google_start_pkce_login,
+    require_google_access_token,
 )
 from .error_policy import (
     GOOGLE_ACCOUNT_CONNECTIONS_URL,
@@ -152,7 +153,8 @@ class GoogleAccountProfile(ProviderProfile):
     def create_client(self, **client_kwargs: Any) -> Any:
         from .account_client import GoogleAccountClient
 
-        allowed = {"api_key", "base_url", "default_headers", "timeout", "http_client"}
+        require_google_access_token(str(client_kwargs.get("api_key") or "").strip())
+        allowed = {"api_key", "default_headers", "timeout", "http_client"}
         return GoogleAccountClient(**{k: v for k, v in client_kwargs.items() if k in allowed})
 
     def build_extra_body(self, *, session_id: str | None = None, **context: Any) -> dict[str, Any]:
