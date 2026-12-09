@@ -189,6 +189,49 @@ def test_check_requirements_needs_token_and_blob(monkeypatch, tmp_path):
     assert check_requirements() is True
 
 
+@pytest.mark.asyncio
+async def test_different_tokens_cannot_poll_the_same_verified_account(monkeypatch):
+    from gateway import status, status_scoped_locks
+
+    locks = set()
+
+    def acquire(scope, identity):
+        if identity in locks:
+            return True, {"pid": 1}  # Host same-PID reacquisition semantics.
+        locks.add(identity)
+        return True, None
+
+    monkeypatch.setattr(status, "acquire_scoped_lock", acquire)
+    monkeypatch.setattr(status_scoped_locks, "release_scoped_lock", lambda _, identity: locks.remove(identity))
+    monkeypatch.setattr(xchat_adapter, "HTTPX_AVAILABLE", True)
+    monkeypatch.setattr(xchat_adapter, "_read_key_blob", lambda: "fixture-key")
+    monkeypatch.setattr(xchat_adapter, "XChatApi", lambda *args, **kwargs: FakeApi())
+    class ConnectionCrypto:
+        def load_keys(self, blob, version):
+            pass
+
+        def set_identity(self, user_id):
+            pass
+
+        def set_cache_keys(self, enabled):
+            pass
+
+    monkeypatch.setattr(xchat_adapter, "XChatCrypto", ConnectionCrypto)
+    first = _make_adapter(monkeypatch, access_token="first-credential", bearer_token="")
+    second = _make_adapter(monkeypatch, access_token="second-credential", bearer_token="")
+    monkeypatch.setattr(first, "_load_conversations", lambda: None)
+    monkeypatch.setattr(first, "_mark_connected", lambda: None)
+    monkeypatch.setattr(first, "_run_poll_loop", lambda: asyncio.sleep(0))
+    assert await first.connect()
+    try:
+        assert not await second.connect()
+        assert second._poll_task is None
+        assert locks == {"first-credential", "account:999"}
+    finally:
+        await first.disconnect()
+    assert not locks
+
+
 def test_env_enablement_seeds_extra(monkeypatch):
     monkeypatch.delenv("XCHAT_ACCESS_TOKEN", raising=False)
     assert _env_enablement() is None

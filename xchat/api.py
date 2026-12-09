@@ -73,6 +73,7 @@ class XChatApi:
         client_secret: str = "",
         token_expires_at: float = 0.0,
         on_token_refresh: Optional[Callable[[str, str], Awaitable[None]]] = None,
+        expected_user_id: str = "",
         base_url: str = BASE_URL,
         client: Optional["httpx.AsyncClient"] = None,
     ) -> None:
@@ -83,9 +84,11 @@ class XChatApi:
         # 0 = unknown expiry; refresh only reactively on 401.
         self._token_expires_at = token_expires_at
         self._on_token_refresh = on_token_refresh
+        self.expected_user_id = expected_user_id
         self._base_url = base_url.rstrip("/")
         self._client = client
         self._refresh_lock = asyncio.Lock()
+        self._pending_refresh: dict[str, Any] | None = None
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -132,21 +135,36 @@ class XChatApi:
             # Proactive path: skip while the cached expiry is comfortably ahead.
             elif self._token_expires_at and time.time() < self._token_expires_at - _TOKEN_REFRESH_SLACK:
                 return
-            data = {
-                "grant_type": "refresh_token",
-                "refresh_token": self._refresh_token,
-                "client_id": self._client_id,
-            }
-            auth = None
-            if self._client_secret:
-                auth = (self._client_id, self._client_secret)
-            resp = await self._http().post(
-                f"{self._base_url}/2/oauth2/token", data=data, auth=auth
-            )
-            if resp.status_code >= 300:
-                raise XChatApiError(resp.status_code, resp.text[:300])
-            tok = resp.json()
-            self._access_token = tok.get("access_token") or self._access_token
+            tok = self._pending_refresh
+            if tok is None:
+                data = {
+                    "grant_type": "refresh_token",
+                    "refresh_token": self._refresh_token,
+                    "client_id": self._client_id,
+                }
+                auth = (self._client_id, self._client_secret) if self._client_secret else None
+                resp = await self._http().post(f"{self._base_url}/2/oauth2/token", data=data, auth=auth)
+                if resp.status_code >= 300:
+                    raise XChatApiError(resp.status_code, resp.text[:300])
+                tok = resp.json()
+            new_access = tok.get("access_token")
+            if not isinstance(new_access, str) or not new_access:
+                raise XChatApiError(502, "OAuth refresh returned no access token")
+            if self.expected_user_id:
+                # Verify before adopting a refresh token supplied for the wrong account.
+                # A transient lookup failure retries verification without spending the prior refresh token twice.
+                self._pending_refresh = tok
+                identity = await self._http().get(
+                    f"{self._base_url}/2/users/me", headers={"Authorization": f"Bearer {new_access}"})
+                if identity.status_code != 200:
+                    raise XChatApiError(identity.status_code, "Could not verify the refreshed X account")
+                user = identity.json().get("data") or {}
+                if str(user.get("id") or "") != self.expected_user_id:
+                    self._pending_refresh = None
+                    self._refresh_token = ""
+                    raise XChatApiError(403, "OAuth refresh returned a token for a different X account")
+            self._pending_refresh = None
+            self._access_token = new_access
             # X rotates refresh tokens on every use — always adopt the new one.
             new_refresh = tok.get("refresh_token")
             if new_refresh:

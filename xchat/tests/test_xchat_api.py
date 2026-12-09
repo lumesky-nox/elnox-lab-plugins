@@ -256,6 +256,37 @@ RT = {"refresh_token": "rt"}
 
 
 @pytest.mark.asyncio
+async def test_refresh_rechecks_bound_account_before_persisting_token():
+    calls = []
+    saved = []
+
+    async def persist(access, refresh):
+        saved.append((access, refresh))
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path == "/2/oauth2/token":
+            return httpx.Response(200, json={"access_token": "candidate", "refresh_token": "rotated"})
+        if request.headers.get("Authorization") == "Bearer stale":
+            return httpx.Response(401)
+        if calls.count("/2/users/me") == 2:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"data": {"id": "different"}})
+
+    api = XChatApi("stale", expected_user_id="42", client_id="cid", on_token_refresh=persist,
+                   client=_client(handler), **RT)
+    try:
+        with pytest.raises(XChatApiError, match="Could not verify"):
+            await api.get_my_user()
+        with pytest.raises(XChatApiError, match="different X account"):
+            await api.get_my_user()
+        assert calls.count("/2/oauth2/token") == 1
+        assert not saved
+    finally:
+        await api.aclose()
+
+
+@pytest.mark.asyncio
 async def test_401_refresh_is_not_skipped_by_a_live_cached_expiry():
     """A 401 must refresh even while the cached expiry is still in the future.
 

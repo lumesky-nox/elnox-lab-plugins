@@ -138,23 +138,15 @@ def gateway_setup() -> None:
 
 
 def _get_env(key: str) -> str:
-    val = os.getenv(key, "").strip()
-    if val:
-        return val
-    # Fall back to the persisted .env (the CLI may run before env load).
-    try:
-        from elnox_cli.config import get_env_value
+    from elnox_cli.config import get_env_value
 
-        return (get_env_value(key) or "").strip()
-    except Exception:
-        return ""
+    return (get_env_value(key) or "").strip()
 
 
 def _save_env(key: str, value: str) -> None:
     from elnox_cli.config import save_env_value
 
     save_env_value(key, value)
-    os.environ[key] = value
 
 
 def _run(coro):
