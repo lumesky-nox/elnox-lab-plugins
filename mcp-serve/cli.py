@@ -1,4 +1,4 @@
-"""``hermes mcp-serve`` (formerly ``hermes mcp serve`` in core)."""
+"""``elnox mcp-serve`` (formerly ``hermes mcp serve`` in core)."""
 
 from __future__ import annotations
 

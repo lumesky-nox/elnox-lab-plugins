@@ -146,7 +146,7 @@ The identity has no lifecycle of its own: it goes away when you delete the agent
 elnox camofox identity <job_id>     # closes that job's Camofox session (tabs included)
 ```
 
-Run that after `hermes cron remove <job_id>`: the plugin API has no cron-removal hook, so teardown is
+Run that after `elnox cron remove <job_id>`: the plugin API has no cron-removal hook, so teardown is
 an explicit step rather than an automatic one.
 
 **The profile directory stays.** The Camofox server owns the on-disk profile (one directory per

@@ -80,7 +80,7 @@ test('errors are retryable, disabled backend has commands, empty history and not
   let fail = true;
   const page = await mount(async path => { if (fail) throw Error('HTTP 403 plugin disabled'); return path === '/overview' ? { notes: {}, recent_sessions: [] } : { subjects: [] }; });
   try {
-    assert.match(text(), /hermes plugins enable memory-wiki/);
+    assert.match(text(), /elnox plugins enable memory-wiki/);
     fail = false; await click('Retry'); assert.match(text(), /No subjects yet/);
     await click('Recent sessions'); assert.match(text(), /No sessions yet/);
     await click('Persistent Memory'); assert.match(text(), /No agent notes entries/); assert.match(text(), /No user profile entries/);
@@ -226,7 +226,7 @@ test('Chinese loading, empty results, backend errors and missing-detail retry ar
     assert.match(text(), /正在加载记忆百科/);
     await settle(() => resolve({ subjects: [subject] }));
     await click('React'); assert.match(text(), /未找到条目/); assert.ok(button('返回')); assert.ok(button('重试'));
-    assert.match(text(), /hermes plugins enable memory-wiki/);
+    assert.match(text(), /elnox plugins enable memory-wiki/);
     fail = false; await click('重试'); assert.match(text(), /Snippet text/);
     await click('返回'); await searchFor('absent'); await settle(() => resolve({ subjects: [] }));
     assert.match(text(), /没有匹配搜索条件的主题/);

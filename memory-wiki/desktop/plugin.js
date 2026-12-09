@@ -82,7 +82,7 @@ function Failure({ error, retry, detail }) {
     description: t(missing ? 'missingBackend' : 'readError'),
     children: jsxs('div', { className: 'space-y-3', children: [
       missing && jsx('pre', { className: 'whitespace-pre-wrap text-xs', children:
-        'elnox plugins install lumesky-nox/elnox-lab-plugins#memory-wiki --enable\nhermes plugins enable memory-wiki' }),
+        'elnox plugins install lumesky-nox/elnox-lab-plugins#memory-wiki --enable\nelnox plugins enable memory-wiki' }),
       action(t('retry'), retry),
     ] }),
   }) });
