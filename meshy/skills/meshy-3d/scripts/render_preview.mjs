@@ -57,18 +57,26 @@ function parseArgs(argv) {
   return a
 }
 
-const hermesHome = () => path.resolve(process.env.HERMES_HOME || path.join(os.homedir(), '.hermes'))
+function defaultElnoxHome() {
+  const suffix = process.env.ELNOX_DATA_DIR_SUFFIX || ''
+  if (process.platform === 'win32') {
+    const local = process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), 'AppData', 'Local')
+    return path.join(local, 'elnox' + suffix)
+  }
+  return path.join(os.homedir(), '.elnox' + suffix)
+}
+const elnoxHome = () => path.resolve(process.env.ELNOX_HOME || defaultElnoxHome())
 
-// elnox' managed tool store: HERMES_RUNTIME_DIR when set (elnox exports it to its children),
-// else <hermes root>/tools. Profiles live under <root>/profiles/<name>, the store at <root>/tools.
+// The managed tool store: ELNOX_RUNTIME_DIR when set (elnox exports it to its children),
+// else <elnox root>/tools. Profiles live under <root>/profiles/<name>, the store at <root>/tools.
 function toolStores() {
   const out = []
-  if (process.env.HERMES_RUNTIME_DIR) out.push(process.env.HERMES_RUNTIME_DIR)
-  const home = hermesHome()
+  if (process.env.ELNOX_RUNTIME_DIR) out.push(process.env.ELNOX_RUNTIME_DIR)
+  const home = elnoxHome()
   out.push(path.join(home, 'tools'))
   const m = home.match(/^(.*)[\\/]profiles[\\/][^\\/]+$/)
   if (m) out.push(path.join(m[1], 'tools'))
-  out.push(path.join(os.homedir(), '.hermes', 'tools'))
+  out.push(path.join(defaultElnoxHome(), 'tools'))
   return [...new Set(out)].filter(d => fs.existsSync(d))
 }
 
@@ -116,14 +124,14 @@ function findChrome(explicit) {
 }
 
 // three@0.180.0: the plugin's own node_modules when present (dev checkout), else a verified copy
-// of the npm tarball cached once under <HERMES_HOME>/cache/meshy-preview/.
+// of the npm tarball cached once under <ELNOX_HOME>/cache/meshy-preview/.
 async function findThree() {
   const want = d => { try { return JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8')).version === THREE_VERSION ? d : null } catch { return null } }
   for (let d = HERE; d !== path.dirname(d); d = path.dirname(d)) {
     const hit = want(path.join(d, 'node_modules', 'three'))
     if (hit) return hit
   }
-  const cache = path.join(hermesHome(), 'cache', 'meshy-preview', `three-${THREE_VERSION}`)
+  const cache = path.join(elnoxHome(), 'cache', 'meshy-preview', `three-${THREE_VERSION}`)
   if (want(path.join(cache, 'package'))) return path.join(cache, 'package')
   let res
   try { res = await fetch(THREE_TARBALL) } catch (e) {
@@ -424,7 +432,7 @@ async function main() {
     // Clip and file names come from the GLB: reduce them to a plain slug so a name like "../../x" can't
     // steer the default output out of the videos folder (ffmpeg runs with -y).
     const slug = s => s.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').replace(/^[._]+/, '').slice(0, 80) || 'model'
-    const videos = path.join(hermesHome(), 'cache', 'videos', 'meshy')
+    const videos = path.join(elnoxHome(), 'cache', 'videos', 'meshy')
     // The clip's position keeps names apart when two clip names slug alike (non-Latin names, "Walk"/"walk").
     const clipPart = info.clip ? `clip${Math.max(0, info.clips.findIndex(c => c.name === info.clip)) + 1}-${slug(pretty(info.clip))}` : 'turntable'
     const outDefault = path.join(videos, `${slug(stem)}-${clipPart}.mp4`)

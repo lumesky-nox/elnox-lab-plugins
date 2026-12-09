@@ -66,10 +66,10 @@ route saves. Subagents start blank and re-read files.
 Run every command through the `terminal` tool, in the profile that delegates:
 
 ```
-terminal(command='python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" sync-routes', timeout=240)
+terminal(command='python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" sync-routes', timeout=240)
 ```
 
-elnox fills in `${HERMES_SKILL_DIR}` (this skill's folder inside the plugin) when it loads this
+elnox fills in `${ELNOX_SKILL_DIR}` (this skill's folder inside the plugin) when it loads this
 file; if `skills.template_vars` is off, use the `skill_dir` that `skill_view` reports.
 
 `sync-routes` reads your routes in config order with
@@ -77,18 +77,18 @@ file; if `skills.template_vars` is off, use the `skill_dir` that `skill_view` re
 `elnox delegation config --show`), spending at most 200 seconds on those calls, and stores names,
 descriptions and `provider:model@effort[+tier][+daybreak]` (never keys or URL credentials) in
 `routes.json` beside the ledger. Use `--from FILE` to read saved output of either command (UTF-8,
-or UTF-16 with a BOM), `--hermes PATH` when `hermes` is not on PATH. Malformed routes are skipped
+or UTF-16 with a BOM), `--hermes PATH` when `elnox` is not on PATH. Malformed routes are skipped
 with a warning.
 
 ## Quick Reference
 
 ```
-python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" sync-routes [--from FILE|-] [--hermes PATH]
-python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" ladder
-python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" classes
-python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" suggest --class <class> --difficulty <1-5> [--risk high]
-python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" add --class <class> --difficulty <n> [--risk high] --route <route> --outcome pass|fail --attempt <n> [--cause <cause>] --task "<what>" --evidence "<test command + result>" [--project <name>]
-python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" stats [--class <class>]
+python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" sync-routes [--from FILE|-] [--hermes PATH]
+python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" ladder
+python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" classes
+python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" suggest --class <class> --difficulty <1-5> [--risk high]
+python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" add --class <class> --difficulty <n> [--risk high] --route <route> --outcome pass|fail --attempt <n> [--cause <cause>] --task "<what>" --evidence "<test command + result>" [--project <name>]
+python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" stats [--class <class>]
 ```
 
 Causes (required for a failure): `model`, `spec`, `context`, `env`, `flaky`.

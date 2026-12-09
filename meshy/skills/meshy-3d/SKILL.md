@@ -30,7 +30,7 @@ the user's Meshy credits.
 
 - The `meshy` plugin installed and enabled, then a NEW elnox session so the MCP tools load.
   Node.js 18+ with `npx` on PATH (the first start downloads the pinned package).
-- `MESHY_API_KEY` in the elnox profile's `.env` (`~/.hermes/.env`, or the profile's own).
+- `MESHY_API_KEY` in the elnox profile's `.env` (`~/.elnox/.env`, or the profile's own).
   Keys start with `msy_` and are created at meshy.ai/developers/keys (any paid Meshy plan). elnox
   hands MCP servers only a filtered environment, so a key exported in a shell alone is not
   seen. Never ask for the key in chat; tell the user where to put it.
@@ -236,7 +236,7 @@ download result gave one), and that a saved file is permanent.
   `::meshy-model` line (it shows as raw text) or a markdown image (`![..](url)`): with streaming on
   the gateway drops the image and the raw markdown stays. Every attachment
   is a line that is only `MEDIA:<absolute path>`. For the thumbnail, download `thumbnail_url` into
-  `<HERMES_HOME>/cache/images/` first and attach that `.png`; it arrives as a photo (commands:
+  `<ELNOX_HOME>/cache/images/` first and attach that `.png`; it arrives as a photo (commands:
   [messaging](references/messaging.md)). A 3D file goes out as a document. A path in prose is not an
   attachment (never for 3D files, never in a streamed reply), so write each path only on its `MEDIA:`
   line. Upload caps: Telegram 50 MB (bots), Discord 20 MB (more on boosted servers), others vary.
@@ -244,7 +244,7 @@ download result gave one), and that a saved file is permanent.
   reported as skipped, give the signed `model_urls` link for that format instead and say it stops
   working at `expires_at`. Gateways in strict media mode deliver only files under elnox' cache
   folders or created in the last 10 minutes: download right before you reply, or `save_to` under
-  `<HERMES_HOME>/cache/documents/`.
+  `<ELNOX_HOME>/cache/documents/`.
   For animated or rigged models (and as a quick look at any model), render a short preview video
   with [preview video](references/preview-video.md) and send it as an attachment.
   Cards can't be clicked here, so end with the next steps as a short numbered list with credits, the

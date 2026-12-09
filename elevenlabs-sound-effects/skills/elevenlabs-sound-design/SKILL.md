@@ -134,11 +134,11 @@ it), `ffmpeg_failed`, `interrupted` (stopped by Ctrl-C), `internal` (a bug in th
 Run it with `terminal` (use `python` if `python3` is missing, as on Windows):
 
 ```
-python3 "${HERMES_SKILL_DIR}/scripts/sfx_tool.py" probe IN
-python3 "${HERMES_SKILL_DIR}/scripts/sfx_tool.py" process IN --out OUT.ogg [--mono] [--trim] [--loudness -16] [--fade-ms 10]
-python3 "${HERMES_SKILL_DIR}/scripts/sfx_tool.py" loopfix IN --out OUT.wav [--crossfade-ms 20]
-python3 "${HERMES_SKILL_DIR}/scripts/sfx_tool.py" loopcheck IN
-python3 "${HERMES_SKILL_DIR}/scripts/sfx_tool.py" pack --name NAME --out-dir DIR FILE [FILE ...] [--format ogg|wav|mp3] [--prompts prompts.json] [--variations]
+python3 "${ELNOX_SKILL_DIR}/scripts/sfx_tool.py" probe IN
+python3 "${ELNOX_SKILL_DIR}/scripts/sfx_tool.py" process IN --out OUT.ogg [--mono] [--trim] [--loudness -16] [--fade-ms 10]
+python3 "${ELNOX_SKILL_DIR}/scripts/sfx_tool.py" loopfix IN --out OUT.wav [--crossfade-ms 20]
+python3 "${ELNOX_SKILL_DIR}/scripts/sfx_tool.py" loopcheck IN
+python3 "${ELNOX_SKILL_DIR}/scripts/sfx_tool.py" pack --name NAME --out-dir DIR FILE [FILE ...] [--format ogg|wav|mp3] [--prompts prompts.json] [--variations]
 ```
 
 A file name that starts with `-` reads as an option: pass it as `./-name.mp3` (or put `--` before

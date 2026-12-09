@@ -50,7 +50,7 @@ Nothing found: say Blender was not found, keep the download as is, and mention `
 Do not install Blender unless the user asks.
 
 Probe (the script lives at `<plugin dir>/skills/meshy-3d/scripts/blender_handoff.py`; the
-plugin dir is `$HERMES_HOME/plugins/meshy`, usually `~/.hermes/plugins/meshy`):
+plugin dir is `$ELNOX_HOME/plugins/meshy`, usually `~/.elnox/plugins/meshy`):
 
 ```
 "<blender>" --background --factory-startup --python "<script>" -- --probe

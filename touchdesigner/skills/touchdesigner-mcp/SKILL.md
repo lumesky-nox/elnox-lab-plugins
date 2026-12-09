@@ -64,7 +64,7 @@ The optional helper script checks TD, downloads twozero.tox, and health-checks
 the port:
 
 ```bash
-bash "${HERMES_SKILL_DIR}/scripts/setup.sh"
+bash "${ELNOX_SKILL_DIR}/scripts/setup.sh"
 ```
 
 ### Manual steps (one-time, cannot be automated)

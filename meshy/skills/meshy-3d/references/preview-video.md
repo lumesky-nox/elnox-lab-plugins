@@ -25,7 +25,7 @@ node <skill_dir>/scripts/render_preview.mjs /abs/path/model.glb --label "Knight"
 ```
 
 `<skill_dir>` is the `skill_dir` value skill_view returned for this skill, verbatim (never guess
-`~/.hermes/plugins/...`: another profile or install may hold an older copy). Options:
+`~/.elnox/plugins/...`: another profile or install may hold an older copy). Options:
 `--clip NAME` (default: first clip; substring match), `--list-clips`, `--seconds N`
 (default: 6 s turntable; animations loop whole cycles to at least 4 s, at most 8 s),
 `--fps N` (default 30, 10 to 60), `--size N` (square, default 720), `--max-mb N` (default 8),
@@ -33,9 +33,9 @@ node <skill_dir>/scripts/render_preview.mjs /abs/path/model.glb --label "Knight"
 
 It prints one JSON line. On success: `{"ok": true, "out": "<abs .mp4>", "mb": ..., "seconds":
 ..., "clip": ..., "render_s": ...}`. Default output:
-`<HERMES_HOME>/cache/videos/meshy/<model>-<clipN-name|turntable>.mp4`. That directory is on the
+`<ELNOX_HOME>/cache/videos/meshy/<model>-<clipN-name|turntable>.mp4`. That directory is on the
 gateway's media allowlist (`gateway/platforms/base.py` `MEDIA_DELIVERY_SAFE_ROOTS` includes
-`<HERMES_HOME>/cache/videos`), so delivery works even with `HERMES_MEDIA_DELIVERY_STRICT` on.
+`<ELNOX_HOME>/cache/videos`), so delivery works even with `HERMES_MEDIA_DELIVERY_STRICT` on.
 Keep the default unless the user names a place.
 
 Rendering is CPU-only (SwiftShader WebGL). Rough cost on a desktop CPU: 60k-triangle
@@ -56,7 +56,7 @@ Reply with a short sentence and the video on its own line, plus the thumbnail if
 
 ```
 Here's your knight walking (4.3 s loop).
-MEDIA:/home/me/.hermes/cache/videos/meshy/knight_walking-clip1-walking_man.mp4
+MEDIA:/home/me/.elnox/cache/videos/meshy/knight_walking-clip1-walking_man.mp4
 ```
 
 The gateway strips the `MEDIA:` line and uploads the file natively (`.mp4` goes to the
@@ -74,16 +74,16 @@ Telegram bots 50 MB, Slack 1 GB, WhatsApp 16 MB, Signal 100 MB. For long clips o
 The script exits with `{"ok": false, "error": ...}` when a dependency is missing:
 
 - No Chromium/Chrome: elnox' browser tool bundles one (found automatically under
-  `HERMES_RUNTIME_DIR`/`~/.hermes/tools/chromium-*`); otherwise any Chrome, Chromium or Edge
+  `ELNOX_RUNTIME_DIR`/`~/.elnox/tools/chromium-*`); otherwise any Chrome, Chromium or Edge
   install works, or `npx -y playwright@1.56.1 install chromium-headless-shell`, or
   `--chrome /path`.
-- No ffmpeg: elnox ships one (`~/.hermes/tools/ffmpeg-*/bin`); else ffmpeg on PATH or
+- No ffmpeg: elnox ships one (`~/.elnox/tools/ffmpeg-*/bin`); else ffmpeg on PATH or
   `FFMPEG_PATH`. Without it the script writes numbered PNG frames and says so (send one).
 - three.js: taken from the plugin's `node_modules` when present, else `three@0.180.0` is
   downloaded once from the npm registry (integrity-checked) into
-  `<HERMES_HOME>/cache/meshy-preview/`. Needs Node 22+ (built-in `fetch`/`WebSocket`).
+  `<ELNOX_HOME>/cache/meshy-preview/`. Needs Node 22+ (built-in `fetch`/`WebSocket`).
 
 Then fall back: send the task's `thumbnail_url` image (download it into
-`<HERMES_HOME>/cache/images/` and attach with `MEDIA:`) and the signed GLB URL, telling the
+`<ELNOX_HOME>/cache/images/` and attach with `MEDIA:`) and the signed GLB URL, telling the
 user the link expires (Meshy signs asset URLs for a limited time; re-fetch the task for a
 fresh one). Do not loop retrying the render.

@@ -1,24 +1,24 @@
 # Messaging platforms (Telegram, Discord, Slack, WhatsApp, Signal, Matrix ...)
 
-## Find HERMES_HOME
+## Find ELNOX_HOME
 
-Run `elnox config path`. HERMES_HOME is the folder holding the `config.yaml` it prints; the CLI
+Run `elnox config path`. ELNOX_HOME is the folder holding the `config.yaml` it prints; the CLI
 already resolves the active profile, so never assume `~/.hermes`. Use that absolute path below
 (on Windows a `C:\...` path, which `MEDIA:` accepts).
 
 ## Send the thumbnail as a photo
 
 ```bash
-curl -fsSL --create-dirs -o "<HERMES_HOME>/cache/images/meshy-<task_id>.png" "<thumbnail_url>" &&
-  realpath "<HERMES_HOME>/cache/images/meshy-<task_id>.png"
+curl -fsSL --create-dirs -o "<ELNOX_HOME>/cache/images/meshy-<task_id>.png" "<thumbnail_url>" &&
+  realpath "<ELNOX_HOME>/cache/images/meshy-<task_id>.png"
 ```
 
 Then reply with the path `realpath` printed, copied verbatim, on its own line (never shorten it
-to `~/.hermes/...`):
+to `~/.elnox/...`):
 
 ```
 Here's the preview of your treasure chest.
-MEDIA:<HERMES_HOME>/cache/images/meshy-<task_id>.png
+MEDIA:<ELNOX_HOME>/cache/images/meshy-<task_id>.png
 ```
 
 A `.png`/`.jpg` attachment goes out as a photo. `cache/images` is one of the gateway's media

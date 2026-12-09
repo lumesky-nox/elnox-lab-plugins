@@ -15,7 +15,7 @@ order, which this skill treats as cheapest -> strongest.
 
 Files: the ledger (JSON Lines) is
 <ELNOX_HOME>/plugin-data/advanced-delegation/routing-ledger.jsonl; the synced ladder is routes.json
-beside it. sync-routes runs `hermes` for at most SYNC_BUDGET seconds in total.
+beside it. sync-routes runs `elnox` for at most SYNC_BUDGET seconds in total.
 """
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ CAUSES = ["model", "spec", "context", "env", "flaky"]
 WINDOW = 10        # recent records per (class, difficulty) that count
 DEMOTE_STREAK = 3  # straight first-try passes before a trial one route down
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")  # same rule as advanced-delegation's store
-SYNC_BUDGET = 200  # seconds for all `hermes` calls of one sync-routes; SKILL.md's terminal timeout is above it
+SYNC_BUDGET = 200  # seconds for all `elnox` calls of one sync-routes; SKILL.md's terminal timeout is above it
 
 
 class LadderError(SystemExit):
@@ -320,7 +320,7 @@ def cmd_sync_routes(a) -> None:
     else:
         hermes = a.hermes or shutil.which("elnox")
         if not hermes:
-            raise LadderError("`hermes` is not on PATH; pass --hermes <path to the elnox executable> or --from FILE")
+            raise LadderError("`elnox` is not on PATH; pass --hermes <path to the elnox executable> or --from FILE")
         routes, source, warnings = read_from_hermes(hermes)
     if not routes:
         raise LadderError("no model_map routes are configured; add them (cheapest first) with "
