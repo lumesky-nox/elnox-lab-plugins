@@ -33,7 +33,7 @@ _TOOLS = (
 def _owns_meeting(owner: str, session_id: str) -> bool:
     """Whether the session ending now is the conversation that joined. Compression rotates the
     session id mid-conversation, so the id recorded at join may be another link of the same
-    compression chain as the one finalizing. Unknown on either side (a CLI ``hermes meet join``,
+    compression chain as the one finalizing. Unknown on either side (a CLI ``elnox meet join``,
     a record from before this field) keeps the old behaviour: stop. A lookup that fails raises, and
     the caller leaves the bot running (its ``duration`` and lobby limits still apply)."""
     if not owner or not session_id or owner == session_id:
@@ -58,7 +58,7 @@ def _on_session_finalize(session_id: str = "", **kwargs) -> None:
 def _core_ships_google_meet() -> bool:
     """True on an elnox core that still bundles this plugin as ``plugins/google_meet``.
 
-    That copy registers the same tools, ``hermes meet`` command and session hook; registering here too would
+    That copy registers the same tools, ``elnox meet`` command and session hook; registering here too would
     collide with it. Looks only inside the imported ``plugins`` package's own ``__path__``."""
     try:
         import plugins as core_plugins
@@ -86,5 +86,5 @@ def register(ctx) -> None:
         name="meet", help="Google Meet bot (join, transcribe, follow up)",
         setup_fn=_register_meet_cli, handler_fn=_meet_command,
         description=("Let the elnox agent join a Google Meet call and scrape live "
-                     "captions into a transcript. See: hermes meet setup"))
+                     "captions into a transcript. See: elnox meet setup"))
     ctx.register_hook("on_session_finalize", _on_session_finalize)

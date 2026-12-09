@@ -652,6 +652,7 @@ def _notification_kind(content, metadata):
         return explicit
     text = str(content).strip().lower()
     if text.startswith(("⚠️ gateway ", "gateway shutting down", "gateway restarting",
+                        "⚠️ elnox is shutting down", "⚠️ elnox is restarting",
                         "⚠️ hermes is shutting down", "⚠️ hermes is restarting")):
         return "system"
     if text.startswith(("♻️ gateway ", "♻ gateway ", "gateway online", "gateway restarted")):
@@ -1324,7 +1325,7 @@ def _session_env(name):
 # Smart-mode decision or an approval that joins one already asked, with the
 # session it waits in and a force-redacted prompt.
 try:
-    _HUMAN_INPUT_HOOKS = importlib.util.find_spec("tools.human_input_hooks") is not None
+    _HUMAN_INPUT_HOOKS = importlib.util.find_spec("approval.human_input_hooks") is not None
 except (ImportError, ValueError):
     _HUMAN_INPUT_HOOKS = False
 

@@ -1,6 +1,6 @@
 """Subprocess lifecycle manager for the google_meet bot.
 
-One active meeting at a time, recorded in ``$HERMES_HOME/workspace/meetings/.active.json``
+One active meeting at a time, recorded in ``$ELNOX_HOME/workspace/meetings/.active.json``
 (``pid, meeting_id, out_dir, url, started_at, session_id, log_path, mode``) so tool calls
 across turns can find the bot. The bot is a detached subprocess reached via files only
 (``<meeting-id>/status.json``, ``<meeting-id>/transcript.txt``), so the agent loop can't block.

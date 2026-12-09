@@ -69,7 +69,7 @@ MEET_JOIN_SCHEMA = _schema(
      "use_saved_auth": {
          "type": "boolean",
          "description": (
-             "Opt in to join locally using the Google session saved by `hermes meet auth` "
+             "Opt in to join locally using the Google session saved by `elnox meet auth` "
              "(default false: join as a guest with `guest_name`). When true, the bot appears "
              "as the user's Google account instead of `guest_name`; fails if no saved auth "
              "file exists or when `node` is set (remote nodes are not supported yet)."
@@ -78,7 +78,7 @@ MEET_JOIN_SCHEMA = _schema(
      "node": _str("Name of a registered remote node to run the bot on (useful when the gateway "
                   "runs on a headless Linux box but the user's Chrome with a signed-in Google "
                   "profile lives on their Mac). Pass 'auto' to use the single registered node. "
-                  "Default: run locally. Nodes are approved via `hermes meet node approve`.")},
+                  "Default: run locally. Nodes are approved via `elnox meet node approve`.")},
     required=["url"])
 
 MEET_STATUS_SCHEMA = _schema(
@@ -130,7 +130,7 @@ def _dispatch(node: Optional[str], op: str, remote, local) -> str:
     client, node_name = resolve_node(node)
     if client is None:
         return _err(f"no registered meet node matches {node!r} — "
-                    "run `hermes meet node approve <name> <url> <token>` first")
+                    "run `elnox meet node approve <name> <url> <token>` first")
     try:
         res = remote(client)
     except Exception as e:
@@ -163,12 +163,12 @@ def handle_meet_join(args: dict[str, Any], **_kw) -> str:
             if not auth_path.is_file():
                 return {"ok": False, "error": (
                     "use_saved_auth is true, but no saved Google auth state exists — "
-                    "run `hermes meet auth` first, or omit use_saved_auth to join as a guest.")}
+                    "run `elnox meet auth` first, or omit use_saved_auth to join as a guest.")}
             auth_state = str(auth_path)
         if not check_meet_requirements():
             return {"ok": False, "error": (
                 "google_meet plugin prerequisites missing — install with "
-                "`hermes meet install`. Plugin is supported on Linux and macOS only.")}
+                "`elnox meet install`. Plugin is supported on Linux and macOS only.")}
         return pm.start(**common, auth_state=auth_state, session_id=_kw.get("session_id") or None)
 
     return _dispatch(node, "start_bot", lambda c: c.start_bot(**common), _local)

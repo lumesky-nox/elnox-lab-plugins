@@ -1,4 +1,4 @@
-"""CLI commands for the google_meet plugin (``hermes meet <subcommand>``).
+"""CLI commands for the google_meet plugin (``elnox meet <subcommand>``).
 
   setup / install — preflight and install prerequisites
   auth            — open a browser to sign into Google, save storage state
@@ -36,21 +36,21 @@ def _auth_state_path() -> Path:
 def _describe_saved_auth(auth_path: Path) -> str:
     """Summarize saved Google auth file presence without claiming live session validity or echoing secrets."""
     if not auth_path.is_file():
-        return "not saved — run: hermes meet auth"
+        return "not saved — run: elnox meet auth"
     try:
         data = json.loads(auth_path.read_text(encoding="utf-8-sig"))
     except Exception:
-        return f"saved file unreadable or invalid JSON ({auth_path}) — re-run: hermes meet auth"
+        return f"saved file unreadable or invalid JSON ({auth_path}) — re-run: elnox meet auth"
     cookies = data.get("cookies") if isinstance(data, dict) else None
     if not isinstance(cookies, list) or not cookies:
-        return f"saved file missing cookies ({auth_path}) — re-run: hermes meet auth"
+        return f"saved file missing cookies ({auth_path}) — re-run: elnox meet auth"
     return (
         f"saved ({auth_path}; file present, live session validity not verified — "
-        "re-run `hermes meet auth` if Meet asks to verify your account)"
+        "re-run `elnox meet auth` if Meet asks to verify your account)"
     )
 
 
-# ``hermes meet <sub>`` in help order.
+# ``elnox meet <sub>`` in help order.
 _SUBCOMMAND_HELP = (
     ("setup", "Preflight: playwright, chromium, auth"),
     ("install", "Install prerequisites (Python dependencies, Chromium, platform audio tools)"),
@@ -64,7 +64,7 @@ _SUBCOMMAND_HELP = (
 
 
 def register_cli(subparser: argparse.ArgumentParser) -> None:
-    """Build the ``hermes meet`` argparse tree (called at plugin load time)."""
+    """Build the ``elnox meet`` argparse tree (called at plugin load time)."""
     subs = subparser.add_subparsers(dest="meet_command")
     p = {name: subs.add_parser(name, help=help_) for name, help_ in _SUBCOMMAND_HELP}
     p["install"].add_argument("--realtime", action="store_true",
@@ -95,14 +95,14 @@ _DISPATCH = {
     "status": lambda a: _print_result(pm.status()),
     "transcript": lambda a: _cmd_transcript(last=a.last),
     "say": lambda a: _cmd_say(text=a.text, node=a.node),
-    "stop": lambda a: _print_result(pm.stop(reason="hermes meet stop")),
+    "stop": lambda a: _print_result(pm.stop(reason="elnox meet stop")),
     "node": node_command}  # node subparsers are required=True, so a sub-command is always present
 
 
 def meet_command(args: argparse.Namespace) -> int:
     sub = args.meet_command
     if not sub:
-        print("usage: hermes meet {setup,auth,join,status,transcript,say,stop,node}")
+        print("usage: elnox meet {setup,auth,join,status,transcript,say,stop,node}")
         return 2
     handler = _DISPATCH.get(sub)
     if handler is None:
@@ -117,7 +117,7 @@ def _cmd_setup() -> int:
     system_ok = system in {"Linux", "Darwin"}
     print(f"  platform       : {system}  [{'ok' if system_ok else 'unsupported'}]")
     pw_ok = importlib.util.find_spec("playwright") is not None
-    print("  playwright     : " + ("installed" if pw_ok else "NOT installed — run: hermes meet install"))
+    print("  playwright     : " + ("installed" if pw_ok else "NOT installed — run: elnox meet install"))
     chromium_ok, chromium_msg = False, "unknown"
     if pw_ok:
         try:
@@ -125,7 +125,7 @@ def _cmd_setup() -> int:
             with sync_playwright() as p:
                 exe = chromium_executable() or p.chromium.executable_path
             chromium_ok = bool(exe and Path(exe).exists())
-            chromium_msg = f"ok ({exe})" if chromium_ok else "not installed — run: hermes meet install"
+            chromium_msg = f"ok ({exe})" if chromium_ok else "not installed — run: elnox meet install"
         except Exception as e:
             chromium_msg = f"probe failed: {e}"
     print(f"  chromium       : {chromium_msg}")
@@ -133,7 +133,7 @@ def _cmd_setup() -> int:
     print("  google auth    : " + _describe_saved_auth(auth_path))
     print()
     all_ok = system_ok and pw_ok and chromium_ok
-    print("ready. Join a meeting:  hermes meet join https://meet.google.com/abc-defg-hij" if all_ok
+    print("ready. Join a meeting:  elnox meet join https://meet.google.com/abc-defg-hij" if all_ok
           else "not ready yet — fix the items above.")
     return 0 if all_ok else 1
 
@@ -204,7 +204,7 @@ def _cmd_install(*, realtime: bool, assume_yes: bool) -> int:
             print("\n  NOTE: macOS does not auto-route audio. Open\n    System Settings → Sound → "
                   "Input\n  and select 'BlackHole 2ch' before starting a realtime meeting.\n  "
                   "hermes will not switch your default input for you.")
-    print("\ndone. verify with: hermes meet setup")
+    print("\ndone. verify with: elnox meet setup")
     return 0
 
 
@@ -213,7 +213,7 @@ def _cmd_auth() -> int:
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        print("playwright is not installed. Run: hermes meet install")
+        print("playwright is not installed. Run: elnox meet install")
         return 1
     path = _auth_state_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -234,7 +234,7 @@ def _cmd_auth() -> int:
     except Exception as e:
         print(f"auth failed: {e}")
         return 1
-    print("saved. you can now run: hermes meet join <url>")
+    print("saved. you can now run: elnox meet join <url>")
     return 0
 
 
@@ -293,6 +293,6 @@ def _cmd_transcript(last: Optional[int]) -> int:
 
 
 if __name__ == "__main__":  # pragma: no cover
-    parser = argparse.ArgumentParser(prog="hermes meet")
+    parser = argparse.ArgumentParser(prog="elnox meet")
     register_cli(parser)
     sys.exit(meet_command(parser.parse_args()))
