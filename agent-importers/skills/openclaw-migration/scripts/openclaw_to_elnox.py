@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -75,11 +76,11 @@ MIGRATION_OPTION_METADATA: dict[str, dict[str, str]] = {
     },
     "skills": {
         "label": "User skills",
-        "description": "Copy OpenClaw skills into ~/.hermes/skills/openclaw-imports/.",
+        "description": "Copy OpenClaw skills into <elnox-home>/skills/openclaw-imports/.",
     },
     "tts-assets": {
         "label": "TTS assets",
-        "description": "Copy compatible workspace TTS assets into ~/.hermes/tts/.",
+        "description": "Copy compatible workspace TTS assets into <elnox-home>/tts/.",
     },
     "discord-settings": {
         "label": "Discord settings",
@@ -432,7 +433,7 @@ def dump_yaml_file(path: Path, data: dict[str, Any]) -> None:
     cross-device handling mirrors ``utils.atomic_replace``: a plain
     ``os.replace`` onto a symlinked config.yaml would replace the *link* with a
     regular file, silently detaching managed deployments that symlink
-    ``~/.hermes/config.yaml`` into a dotfiles repo or profile package.
+    ``<elnox-home>/config.yaml`` into a dotfiles repo or profile package.
     """
     if yaml is None:
         raise RuntimeError("ruamel.yaml is required to update elnox config.yaml")
@@ -545,7 +546,7 @@ def backup_existing(path: Path, backup_root: Path) -> Optional[Path]:
 #
 # Case-preserving: ``OpenClaw`` → ``elnox`` (prose), but lowercase matches
 # like ``openclaw`` → ``hermes`` (so filesystem paths like ``~/.openclaw``
-# become ``~/.hermes`` — the real elnox home — not the broken ``~/.Hermes``).
+# become ``~/.elnox`` — the default elnox home — not the broken ``~/.Hermes``).
 _REBRAND_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r'\bOpen[\s-]?Claw\b', re.IGNORECASE), 'elnox'),
     (re.compile(r'\bClawdBot\b', re.IGNORECASE), 'elnox'),
@@ -559,7 +560,7 @@ def _case_preserving_replacement(replacement: str):
 
     Keeps ``OpenClaw`` → ``elnox`` but maps ``openclaw`` → ``hermes`` so a
     filesystem path like ``~/.openclaw/config.yaml`` rewrites to
-    ``~/.hermes/config.yaml`` (the real elnox home) instead of the broken
+    ``<elnox-home>/config.yaml`` (the real elnox home) instead of the broken
     ``~/.Hermes/config.yaml``.
     """
     def _sub(match: re.Match[str]) -> str:
@@ -3126,7 +3127,7 @@ class Migrator:
 
         notes.extend([
             "- Run `elnox gateway install` if you need the gateway service",
-            "- Review `~/.hermes/config.yaml` for any adjustments",
+            "- Review `<elnox-home>/config.yaml` for any adjustments",
             "",
         ])
 
@@ -3140,7 +3141,7 @@ class Migrator:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Migrate OpenClaw user state into elnox agent.")
     parser.add_argument("--source", default=str(Path.home() / ".openclaw"), help="OpenClaw home directory")
-    parser.add_argument("--target", default=os.environ.get("HERMES_HOME") or str(Path.home() / ".hermes"), help="elnox home directory")
+    parser.add_argument("--target", default=str(default_target_home()), help="elnox home directory")
     parser.add_argument(
         "--workspace-target",
         help="Optional workspace root where the workspace instructions file should be copied",
@@ -3186,6 +3187,23 @@ def parse_args() -> argparse.Namespace:
              "Combine with no --execute for a safe plan-only machine-readable preview.",
     )
     return parser.parse_args()
+
+
+def default_target_home() -> Path:
+    """Use the active elnox profile, including for standalone launches."""
+    try:
+        from elnox_constants import get_elnox_home
+    except ImportError:
+        configured = os.environ.get("ELNOX_HOME", "").strip()
+        if configured:
+            return Path(os.path.expanduser(os.path.expandvars(configured)))
+        suffix = os.environ.get("ELNOX_DATA_DIR_SUFFIX", "")
+        if sys.platform == "win32":
+            local = os.environ.get("LOCALAPPDATA", "").strip()
+            base = Path(local) if local else Path.home() / "AppData" / "Local"
+            return base / ("elnox" + suffix)
+        return Path.home() / (".elnox" + suffix)
+    return get_elnox_home()
 
 
 def main() -> int:
@@ -3247,7 +3265,7 @@ def main() -> int:
             seen_kinds.add(label)
             dest = item.get("destination") or ""
             if dest.startswith(str(report["target_root"])):
-                dest = "~/.hermes/" + dest[len(str(report["target_root"])) + 1:]
+                dest = "<elnox-home>/" + dest[len(str(report["target_root"])) + 1:]
             meta = MIGRATION_OPTION_METADATA.get(label, {})
             display = meta.get("label", label)
             print(f"    ✔ {display:<35s} -> {dest}")
@@ -3293,7 +3311,7 @@ def main() -> int:
     if args.execute:
         print()
         print("  Next steps:")
-        print("    1. Review ~/.hermes/config.yaml")
+        print("    1. Review <elnox-home>/config.yaml")
         print("    2. Run: elnox mcp list")
         if any(i["kind"] == "cron-jobs" and i["status"] == "archived" for i in items):
             print("    3. Recreate cron jobs: hermes cron")

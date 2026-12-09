@@ -49,11 +49,9 @@ except ImportError:
 # --- Helpers -----------------------------------------------------------------
 
 def _hermes_home() -> Path:
-    try:
-        from elnox_constants import get_elnox_home
-        return get_elnox_home()
-    except ImportError:
-        return Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes"))
+    from elnox_constants import get_elnox_home
+
+    return get_elnox_home()
 
 
 def _get_sessions_dir() -> Path:

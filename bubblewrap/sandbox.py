@@ -138,7 +138,13 @@ SENSITIVE_HOME_PATHS: tuple[str, ...] = bubblewrap_home.DENIED_HOME_PATHS
 # resolved HERMES_HOME so a relocated HERMES_HOME (a profile at
 # HOME/.hermes/profiles/<name>, or any other directory) does not leave the
 # default home's .env and auth.json readable inside the sandbox.
+# Hide an existing Hermes installation as well as the elnox default root.
 DEFAULT_HERMES_HOME_NAME = ".hermes"
+
+
+def _default_home_paths(home: str) -> tuple[str, ...]:
+    suffix = os.environ.get("ELNOX_DATA_DIR_SUFFIX", "")
+    return (os.path.join(home, ".elnox" + suffix), os.path.join(home, DEFAULT_HERMES_HOME_NAME))
 
 # Variables that name host agent or bus sockets. LocalEnvironment passes them
 # through; the bwrap prefix unsets them so the sandbox env is local's minus
@@ -406,7 +412,7 @@ def sensitive_paths(home: str, hermes_home: str, extra: Sequence[str] = ()) -> t
     """
     home = os.path.abspath(os.path.expanduser(home))
     resolved = list(bubblewrap_home.denied_home_paths(home))
-    for path in (os.path.abspath(os.path.expanduser(hermes_home)), os.path.join(home, DEFAULT_HERMES_HOME_NAME), *extra):
+    for path in (os.path.abspath(os.path.expanduser(hermes_home)), *_default_home_paths(home), *extra):
         real = os.path.realpath(path)
         if real not in resolved:
             resolved.append(real)
@@ -572,7 +578,7 @@ def python_env_roots() -> tuple[str, ...]:
 
 def hermes_homes(home: str, hermes_home: str) -> tuple[str, ...]:
     """Real paths of HERMES_HOME and the default HOME/.hermes, the elnox homes the overlays hide whole."""
-    paths = (os.path.abspath(os.path.expanduser(hermes_home)), os.path.join(home, DEFAULT_HERMES_HOME_NAME))
+    paths = (os.path.abspath(os.path.expanduser(hermes_home)), *_default_home_paths(home))
     return tuple(dict.fromkeys(os.path.realpath(p) for p in paths))
 
 
@@ -2210,12 +2216,8 @@ class BubblewrapEnvironment(LocalEnvironment):
         handoff = getattr(self, "_secret_handoff", None)
         if handoff is None:
             return cmd_string, (), None
-        try:  # terminal_backends.environment_session_env since elnox 0.23.6
-            from terminal_backends.environment_session_env import (
-                _secret_fd_token, _secret_gen_token, _secret_restore_token, _secret_src_token)
-        except ImportError:
-            from tools.environments.base_session_env import (
-                _secret_fd_token, _secret_gen_token, _secret_restore_token, _secret_src_token)
+        from terminal_backends.environment_session_env import (
+            _secret_fd_token, _secret_gen_token, _secret_restore_token, _secret_src_token)
 
         session_id = self._session_id
         token = _secret_fd_token(session_id)

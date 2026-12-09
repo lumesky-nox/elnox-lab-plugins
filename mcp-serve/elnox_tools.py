@@ -175,8 +175,8 @@ def prepare_tool_process(*, accept_hooks: bool = False) -> None:
     Keeps elnox's own banners off stdout (it is the MCP wire) and redacts secrets in tool output, and
     registers the profile's shell hooks and outbound webhooks the way core did for ``elnox mcp serve``,
     so a ``pre_tool_call`` hook that blocks a tool still blocks it when an MCP client calls it."""
-    os.environ.setdefault("HERMES_QUIET", "1")
-    os.environ.setdefault("HERMES_REDACT_SECRETS", "true")
+    os.environ.setdefault("ELNOX_QUIET", "1")
+    os.environ.setdefault("ELNOX_REDACT_SECRETS", "true")
     from agent.outbound_webhooks import register_from_config as register_outbound_webhooks
     from agent.shell_hooks import register_from_config
     from elnox_cli.config import load_config

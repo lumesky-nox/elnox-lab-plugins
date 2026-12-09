@@ -1,4 +1,4 @@
-"""Profile-local plugin storage. HERMES_HOME, not a profile label, is the boundary."""
+"""Profile-local plugin storage. ELNOX_HOME, not a profile label, is the boundary."""
 import hashlib
 import os
 from pathlib import Path
@@ -19,7 +19,20 @@ def resolve_data_dir(ctx=None):
     try:
         from elnox_cli.plugins_state import PluginState
     except ImportError:
-        default = Path(os.environ['LOCALAPPDATA']) / 'hermes' if os.name == 'nt' and os.environ.get('LOCALAPPDATA') else Path.home() / '.hermes'
-        home = Path(os.environ.get('HERMES_HOME', str(default))).expanduser()
+        try:
+            from elnox_constants import get_elnox_home
+        except ImportError:
+            configured = os.environ.get('ELNOX_HOME', '').strip()
+            suffix = os.environ.get('ELNOX_DATA_DIR_SUFFIX', '')
+            if configured:
+                home = Path(os.path.expanduser(os.path.expandvars(configured)))
+            elif os.name == 'nt':
+                local = os.environ.get('LOCALAPPDATA', '').strip()
+                base = Path(local) if local else Path.home() / 'AppData' / 'Local'
+                home = base / ('elnox' + suffix)
+            else:
+                home = Path.home() / ('.elnox' + suffix)
+        else:
+            home = get_elnox_home()
         return home / 'plugin-data' / data_namespace()
     return Path(PluginState(PLUGIN_ID).data_dir)

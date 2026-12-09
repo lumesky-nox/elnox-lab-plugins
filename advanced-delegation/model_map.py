@@ -152,8 +152,8 @@ def _daybreak_route(name: str, route: Mapping[str, Any]) -> dict[str, Any]:
         raise DelegationRouteError(
             f"Option {name!r} needs Daybreak, which this elnox does not support ({exc.name}). Update elnox or "
             f"pick another option.") from exc
-    source = session_source_for(get_session_env("HERMES_SESSION_PLATFORM", "") or None)
-    if str(get_session_env("HERMES_CRON_SESSION", "") or "").strip().lower() in {"1", "true", "yes", "on"}:
+    source = session_source_for(get_session_env("ELNOX_SESSION_PLATFORM", "") or None)
+    if str(get_session_env("ELNOX_CRON_SESSION", "") or "").strip().lower() in {"1", "true", "yes", "on"}:
         source = "cron"  # a cron job binds no platform, so the fallback would read it as ``cli``
     verdict = _gateway_owner_chat()
     if verdict is False or (verdict is None and source not in DAYBREAK_SOURCES) or source == "cron":

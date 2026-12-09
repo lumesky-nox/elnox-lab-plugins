@@ -39,9 +39,9 @@ It uses `scripts/openclaw_to_elnox.py` to:
 - transform OpenClaw `MEMORY.md` and `USER.md` into elnox memory entries
 - merge OpenClaw command approval patterns into elnox `command_allowlist`
 - migrate Hermes-compatible messaging settings such as `TELEGRAM_ALLOWED_USERS`, and map OpenClaw's workspace folder to elnox' `terminal.cwd` in `config.yaml`
-- copy OpenClaw skills into `~/.hermes/skills/openclaw-imports/`
+- copy OpenClaw skills into `<elnox-home>/skills/openclaw-imports/`
 - optionally copy the OpenClaw workspace instructions file into a chosen elnox workspace
-- mirror compatible workspace assets such as `workspace/tts/` into `~/.hermes/tts/`
+- mirror compatible workspace assets such as `workspace/tts/` into `<elnox-home>/tts/`
 - archive non-secret docs that do not have a direct elnox destination
 - produce a structured report listing migrated items, conflicts, skipped items, and reasons
 
@@ -294,5 +294,5 @@ After a successful run, the user should have:
 
 - elnox persona state imported
 - elnox memory files populated with converted OpenClaw knowledge
-- OpenClaw skills available under `~/.hermes/skills/openclaw-imports/`
+- OpenClaw skills available under `<elnox-home>/skills/openclaw-imports/`
 - a migration report showing any conflicts, omissions, or unsupported data

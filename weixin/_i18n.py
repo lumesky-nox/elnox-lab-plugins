@@ -1,7 +1,7 @@
 """The adapter's user-facing strings, in every language elnox core shipped them in.
 
 Core carried this key in its bundled ``locales/*.yaml`` until Weixin left core; the plugin keeps the same
-text and the same language choice (``HERMES_LANGUAGE`` from the profile's secrets, else
+text and the same language choice (``ELNOX_LANGUAGE`` from the profile's secrets, else
 ``display.language`` from its config.yaml, else English) without importing core's private i18n module.
 """
 
@@ -43,9 +43,9 @@ _ALIASES = {
 def _language_setting() -> str:
     from agent.secret_scope import UnscopedSecretError, get_secret
     try:
-        value = get_secret("HERMES_LANGUAGE")
+        value = get_secret("ELNOX_LANGUAGE")
     except UnscopedSecretError:  # unscoped default-profile path: the process env is that profile's own value
-        value = os.environ.get("HERMES_LANGUAGE")
+        value = os.environ.get("ELNOX_LANGUAGE")
     if value:
         return str(value)
     try:

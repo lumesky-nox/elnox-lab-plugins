@@ -220,10 +220,10 @@ def _route_key():
     """
     try:
         from gateway.session_context import get_session_env
-        key = get_session_env('HERMES_SESSION_KEY') or ''
+        key = get_session_env('ELNOX_SESSION_KEY') or ''
     except Exception:  # not inside the gateway, or an older host
         return ''
-    return '' if key == os.environ.get('HERMES_SESSION_KEY') else key
+    return '' if key == os.environ.get('ELNOX_SESSION_KEY') else key
 
 
 def make_hooks(ctx, get_service):

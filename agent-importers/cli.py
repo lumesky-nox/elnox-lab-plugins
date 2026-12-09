@@ -80,14 +80,14 @@ def _profile_cli(*args: str) -> subprocess.CompletedProcess:
 
     The command line is the plugin's public seam for profiles: ``elnox_cli.profiles`` is private
     core with no compatibility promise, so a profile is created the way a user would create it
-    rather than by calling the functions behind it. ``HERMES_HOME`` names the home the child acts
+    rather than by calling the functions behind it. ``ELNOX_HOME`` names the home the child acts
     for (a named profile's directory included), and the platform home travels with it because the
     profiles root is derived from it — a child left on its own would write into a different install.
     """
     from elnox_constants import get_elnox_home
 
     home = get_elnox_home()
-    env = dict(os.environ, HERMES_HOME=str(home), HOME=str(Path.home()), USERPROFILE=str(Path.home()))
+    env = dict(os.environ, ELNOX_HOME=str(home), HOME=str(Path.home()), USERPROFILE=str(Path.home()))
     argv = [sys.executable, "-P", "-m", "elnox_cli.main", "profile", *args]
     return subprocess.run(argv, capture_output=True, text=True, check=False, env=env)
 
@@ -240,7 +240,7 @@ def setup_cli(parser) -> None:
     parser.add_argument(
         "--sync", action="store_true",
         help="Re-import every previously imported source whose files changed since the last "
-             "import (registered in HERMES_HOME/import-sync.json). Runs without prompts; "
+             "import (registered in ELNOX_HOME/import-sync.json). Runs without prompts; "
              "combine with --dry-run to preview.")
     # `elnox setup` runs the import itself: no pointers back to setup or to flags it already chose.
     parser.add_argument("--from-setup", action="store_true", help=argparse.SUPPRESS)

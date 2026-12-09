@@ -1550,7 +1550,7 @@ def interactive_setup() -> None:
     _print_info_lines(
         "  1. elnox will open Tencent iLink QR login in this terminal.",
         "  2. Use WeChat to scan and confirm the QR code.",
-        "  3. elnox will store the returned account_id/token in ~/.hermes/.env.",
+        "  3. elnox will store the returned account_id/token in the active profile’s .env.",
         "  4. This adapter supports native text, image, video, and document delivery.",
     )
     if not confirm_reconfigure("Weixin", "WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN"):

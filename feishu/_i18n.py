@@ -3,7 +3,7 @@
 Core carried these keys in its bundled ``locales/*.yaml`` (``platform.feishu.*`` until Feishu left core,
 plus the shared ``gateway.clarify.*`` / ``gateway.exec_approval.*`` / ``platform.shared.approval_expired``
 card strings other adapters still use). The plugin keeps the same text and the same language choice
-(``HERMES_LANGUAGE`` from the profile's secrets, else ``display.language`` from its config.yaml, else
+(``ELNOX_LANGUAGE`` from the profile's secrets, else ``display.language`` from its config.yaml, else
 English) without importing core's private i18n module.
 """
 
@@ -608,9 +608,9 @@ _ALIASES = {
 def _language_setting() -> str:
     from agent.secret_scope import UnscopedSecretError, get_secret
     try:
-        value = get_secret("HERMES_LANGUAGE")
+        value = get_secret("ELNOX_LANGUAGE")
     except UnscopedSecretError:  # unscoped default-profile path: the process env is that profile's own value
-        value = os.environ.get("HERMES_LANGUAGE")
+        value = os.environ.get("ELNOX_LANGUAGE")
     if value:
         return str(value)
     try:
