@@ -1,6 +1,8 @@
 # Plugin compatibility and independence
 
-Source review began from plugins `debd819a3ef167556dcd6bc3d90fc4a7203a0fe9` on `main` and application `ce9d6d62c382b4db636e78a97170c9e8e352b1be` on `elnox-development`. Both remote branch tips matched before work began. See the [import baseline](rebranding-record.md), [original inventory](source-inventory.tsv), [rebrand ledger](rebranding-ledger.tsv), and [manifest inventory](manifest-review.tsv). Work is recorded in local commits.
+Source review began from plugins `debd819a3ef167556dcd6bc3d90fc4a7203a0fe9` on `main` and application `ce9d6d62c382b4db636e78a97170c9e8e352b1be` on `elnox-development`. Both remote branch tips matched before work began. See the [import baseline](rebranding-record.md), [original inventory](source-inventory.tsv), [rebrand ledger](rebranding-ledger.tsv), and [manifest inventory](manifest-review.tsv).
+
+The reviewed compatibility checkpoints were published to their original branches before the final cleanup, at `c85a6f4917c759f8fbef7762f923c5d5a3b7f86c` for plugins and `7abe65381c5049dec8bb5273fd6842bf37e9dd00` for the application. The [final dependency audit](final-dependency-audit.md) records coverage for all 28 plugins, the remaining dependencies, and the later plugin-only changes. Use it for current Phase 4 prerequisites and risk notes.
 
 ## Engineering ledger
 
