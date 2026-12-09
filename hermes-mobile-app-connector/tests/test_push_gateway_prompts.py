@@ -388,6 +388,14 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.fire("on_human_input_request", **fields)
         self.fire("on_human_input_resolved", **fields, outcome="answered")
 
+    def test_desktop_sidecar_uses_redacted_human_input_hook(self):
+        sidecar = {"ELNOX_SESSION_SOURCE": "desktop", "ELNOX_UI_SESSION_ID": "ui-sidecar"}
+        with patch.object(self.adapter, "_session_env", lambda name: sidecar.get(name, "")):
+            self.human_input("clarify", platform="desktop", prompt="Which review date?")
+            self.human_input("sudo", platform="desktop", prompt="Install updates")
+        self.assertEqual([(p["kind"], p["hermes"].get("request_id")) for p, _ in self.sent],
+                         [("clarify", None), ("sudo", None)])
+
     def test_a_gateway_session_notifies_from_the_prompt_not_the_human_input_hook(self):
         self.turn()
         for kind in ["approval", "clarify", "sudo"]:

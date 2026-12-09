@@ -1514,17 +1514,19 @@ def _human_input(fields):
 
     A gateway app session on an elnox with the session prompt hooks notifies from
     the prompt the gateway opens for it (``_on_session_prompt``), which carries
-    the id that answers it. Questions and password prompts notify only in app
-    sessions (platform "local"); elsewhere they are asked where the person already is.
+    the id that answers it. A legacy Desktop sidecar has a UI session id and
+    a desktop source, and uses this redacted observer for open-chat pushes.
     """
     kind = str(fields.get("kind") or "")
     if kind not in ("approval", "clarify", "sudo"):
         return None
     platform = str(fields.get("platform") or "").strip().lower()
-    if kind != "approval" and platform != "local":
-        return None
     if _gateway_reports_prompts():
         return None  # The gateway reports this wait once it opens it (``on_session_prompt``), with its id.
+    if kind != "approval" and platform != "local":
+        if (_session_env("ELNOX_SESSION_SOURCE").strip().lower() != "desktop"
+                or not _session_env("ELNOX_UI_SESSION_ID")):
+            return None
     return kind, str(fields.get("session_id") or "")
 
 
