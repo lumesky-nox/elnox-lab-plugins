@@ -156,13 +156,11 @@ def require_google_account_client(record: GoogleAccountRecord) -> None:
 
 def require_google_access_token(access_token: str) -> None:
     """A token from the host pool must still belong to an approved local account."""
+    configured_id, _ = _resolve_desktop_client_credentials(None, None, token_url=GOOGLE_TOKEN_URL)
     store, _ = GoogleAccountStore().resolve_effective_store()
-    record = next((account for account in store.list_accounts()
-                   if access_token and account.access_token == access_token), None)
-    if record is None:
+    if store.access_token_client_id(access_token) != configured_id:
         raise _err("Google AI Ultra requires a login issued to the configured client.",
                    "google_oauth_client_mismatch", relogin=True)
-    require_google_account_client(record)
 
 
 def redact_google_oauth_secrets(text: str, extra_secrets: Iterable[str] = ()) -> str:

@@ -556,6 +556,15 @@ class GoogleAccountStore:
                 if isinstance(entry, Mapping)
             ]
 
+    def access_token_client_id(self, token: str) -> Optional[str]:
+        """Read the issuing client without loading unrelated refresh tokens from the keychain."""
+        if not token:
+            return None
+        with self._locked():
+            accounts = self._read_raw()["accounts"]
+            return next((str(entry.get("client_id") or "") for entry in accounts.values()
+                         if isinstance(entry, Mapping) and entry.get("access_token") == token), None)
+
     def find_account_by_refresh_token(self, refresh_token: str) -> Optional[GoogleAccountRecord]:
         """Locate an account by refresh token or ``keychain:<sub>`` reference."""
         token = str(refresh_token or "").strip()
