@@ -1,5 +1,7 @@
 # Plugin import and rebranding record
 
+[Compatibility engineering and Phase 4 verification](compatibility-record.md) records the fixes made after this baseline.
+
 ## Revisions and inventory
 
 - Source snapshot: `NousResearch/hermes-official-plugins@006253fa6fd766b05461b44b28aa613111be701b`

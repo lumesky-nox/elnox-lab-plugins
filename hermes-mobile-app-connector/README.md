@@ -73,7 +73,7 @@ Pair your elnox install from the mobile app's notification and Device Access set
 
 Values the operator configured always win over stored pairing and are the way to configure push without the app: `relay_url` and `install_key` under `platforms.push` in the profile's `config.yaml` first, then environment variables (or elnox profile scoped secrets). `POST /pair` leaves operator values untouched and never writes them to `pairing.json`; it returns the configured install key, its `install_id`, and URL, and reports `"source": "config"` (from `platforms.push`) or `"source": "environment"`. A supplied `install_key` that differs from the configured one answers `409`. `GET /pair` reports the same settings without the key. `DELETE /pair` removes only the plugin's stored `pairing.json` and leaves configured values and the preview key intact.
 
-A running gateway reads the effective settings on every send, so a re-pair to a new relay URL or a `DELETE /pair` takes effect without a restart; after an unpair (with nothing configured) a send reports push as not configured and makes no request.
+A running gateway reads the effective settings on every send. Set the relay URL and install key together in operator configuration, or pair through the compatible mobile client. A stored install key is bound to its paired URL. To switch a stored pairing to another URL, unpair first and then pair the new relay. With no complete configuration, push delivery and background device wake stay disabled.
 
 `POST /pair` validates its body itself and answers `400` naming the offending field only (`relay_url` or `install_key`), never echoing the value; a body that is not a JSON object is also a `400`. The supplied `install_key` must be 32 to 256 URL-safe ASCII characters, checked before any comparison. A `relay_url` must be a plain `https://host[:port][/path]` (or `http://` to localhost): one carrying a user name or password (`https://user:pass@host`), a query string or fragment, a port outside 1–65535, or any space, tab, line break or other control character is refused with `400` and nothing is stored. An operator-configured URL that carries userinfo, a query or a fragment is used as configured but shown with only its scheme, host and path in every response. A `POST /pair` whose `Content-Type` is not JSON (`application/json` or `application/*+json`) answers `415`, so a cross-site form or `text/plain` post cannot pair.
 
@@ -85,6 +85,8 @@ Every relay request (`/notify`, `/activity`, device wakes) carries the install k
 | `HERMES_MOBILE_PUSH_INSTALL_KEY` | Install key pairing this elnox install with your devices; overrides `pairing.json` |
 | `HERMES_MOBILE_PUSH_HOME_CHANNEL` | Optional label so `deliver: push` resolves (default `device`) |
 | `HERMES_MOBILE_PUSH_HOOK_PLATFORMS` | Optional comma-separated gateway platforms whose finished turns notify; unset notifies every gateway platform except natively notifying messaging apps |
+
+The operator supplies the compatible mobile client and relay. The relay must implement the notification, Live Activity and device wake contracts and register device tokens with the APNs or FCM credentials for that client. The plugin sends relay requests and manages device pairing and its local queue. APNs and FCM credentials belong on the relay, separate from the profile’s install key.
 
 ### While you are at the computer
 

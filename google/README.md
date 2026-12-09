@@ -20,7 +20,13 @@ elnox plugins enable google
 
 ### Google AI Ultra plan
 
-The source includes the `google-ai-ultra` profile and its original desktop OAuth implementation. Leave this path inactive for elnox. It needs a Google-approved client registration owned by the elnox operator and a review of the OAuth configuration and credential lifecycle. The imported default identifies the upstream registration and reaches Nous Portal.
+Google AI Ultra starts inactive. Enable it only after Google approves your own Desktop OAuth client for the per-user-quota API and scope used by this plugin. Set the following in the intended elnox profile’s secret configuration:
+
+- `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` for that approved client
+- `ELNOX_GOOGLE_AI_ULTRA_APPROVED=true` after receiving approval
+
+Sign in with `elnox auth add google-ai-ultra` or use **Sign in with Google (AI Ultra)** in elnox desktop. Client credentials are read from the active profile. They are never downloaded from Nous Portal. Stored grants issued to other clients require a fresh sign-in with the approved client. Local sign-out and Google revocation remain available for existing grants.
+
 
 ### Gemini API key
 
