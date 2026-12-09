@@ -1,4 +1,4 @@
-"""register(ctx) wiring: the seven tools and the ``hermes spotify`` command go through the public plugin
+"""register(ctx) wiring: the seven tools and the ``elnox spotify`` command go through the public plugin
 API with the exact names, toolset and schemas a migrated install depends on."""
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def test_tools_are_unavailable_until_logged_in():
 
 
 def test_registers_one_spotify_slash_command_clear_of_core_names(ctx):
-    from hermes_cli.commands import resolve_command
+    from elnox_cli.commands import resolve_command
     from spotify_plugin.gateway_commands import spotify_command
 
     (cmd,) = ctx.commands

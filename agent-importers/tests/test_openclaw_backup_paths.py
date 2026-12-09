@@ -16,7 +16,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "openclaw-migration" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-import openclaw_to_hermes as oth  # noqa: E402
+import openclaw_to_elnox as oth  # noqa: E402
 
 
 def test_an_absolute_source_is_backed_up_under_a_shallow_name(tmp_path):

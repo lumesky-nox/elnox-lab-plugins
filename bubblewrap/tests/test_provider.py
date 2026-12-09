@@ -1,4 +1,4 @@
-"""The provider as Hermes sees it: real plugin discovery from a profile's plugins dir, the backend
+"""The provider as elnox sees it: real plugin discovery from a profile's plugins dir, the backend
 registry entry, the settings path, and the system prompt note. Runs on every OS: off Linux it checks
 that the backend reports itself unavailable instead of failing on missing bwrap pieces.
 """
@@ -40,7 +40,7 @@ def _install(home: Path, settings: dict | None = None) -> None:
 def discovered(hermes_home):
     """A fresh PluginManager that discovered the installed plugin; the registry is restored after."""
     import agent.terminal_env_registry as registry
-    from hermes_cli.plugins import PluginManager
+    from elnox_cli.plugins import PluginManager
 
     previous = registry.snapshot_registration("bubblewrap")
     manager = PluginManager()

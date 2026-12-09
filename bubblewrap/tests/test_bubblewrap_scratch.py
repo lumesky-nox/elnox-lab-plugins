@@ -1,7 +1,7 @@
 """Each sandbox gets its own scratch directory, in a real bwrap sandbox.
 
-Hermes points TMPDIR at its scratch directory (HERMES_HOME/cache/scratch),
-which every Hermes process and session shares, and names that path in its
+elnox points TMPDIR at its scratch directory (HERMES_HOME/cache/scratch),
+which every elnox process and session shares, and names that path in its
 system prompt. Inside a sandbox the sandbox's own scratch directory is
 mounted at that path: writable there, private, and without an environment
 key gone with the environment. These tests run real commands against a fake HOME with
@@ -51,12 +51,12 @@ def host_dir(tmp_path):
 
 @pytest.fixture(params=["under-home", "elsewhere"])
 def scratch(request, host_dir, monkeypatch):
-    """A fake HOME and Hermes home, with TMPDIR at the shared scratch dir as Hermes exports it.
+    """A fake HOME and elnox home, with TMPDIR at the shared scratch dir as elnox exports it.
 
-    The Hermes home sits under HOME (the default ~/.hermes) or elsewhere, where the overlay
+    The elnox home sits under HOME (the default ~/.hermes) or elsewhere, where the overlay
     over it is a writable tmpfs rather than the read-only HOME layout.
     """
-    from hermes_constants import SCRATCH_DIR_MARKER_ENV, SCRATCH_TMP_ENV_VARS, get_scratch_dir
+    from elnox_constants import SCRATCH_DIR_MARKER_ENV, SCRATCH_TMP_ENV_VARS, get_scratch_dir
 
     home = host_dir / "home"
     (home / "project").mkdir(parents=True)
@@ -128,7 +128,7 @@ def test_another_sessions_scratch_is_not_visible(scratch):
 
 
 def test_a_session_keeps_its_scratch_when_its_sandbox_is_made_again(scratch, bwrap_provider, monkeypatch):
-    """Hermes drops an idle environment and makes a new one for the same session; another session's differs."""
+    """elnox drops an idle environment and makes a new one for the same session; another session's differs."""
     home, _shared = scratch
     provider, _settings = bwrap_provider
     monkeypatch.setenv("TERMINAL_CWD", str(home / "project"))
@@ -194,11 +194,11 @@ def test_a_sandbox_sees_only_its_own_state_under_the_sandbox_dir(scratch, host_d
 
 def test_a_chat_attachment_staged_in_the_hermes_home_is_readable_not_writable(scratch):
     """file.attach stages into HERMES_HOME/attachments and the prompt names that host path (#430)."""
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
     from tools.file_operations import ShellFileOperations
 
     home, _shared = scratch
-    hermes_home = get_hermes_home()
+    hermes_home = get_elnox_home()
     (hermes_home / ".env").write_text(f"{SECRET}\n")
     env = _env(home)
     try:
@@ -221,10 +221,10 @@ def test_a_chat_attachment_staged_in_the_hermes_home_is_readable_not_writable(sc
 
 def test_a_staging_dir_linked_into_the_rest_of_the_hermes_home_is_not_bound(scratch):
     """A link from HERMES_HOME/attachments to another hidden part of the home must not show that part."""
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
     home, _shared = scratch
-    hermes_home = get_hermes_home()
+    hermes_home = get_elnox_home()
     sessions = hermes_home / "sessions"
     sessions.mkdir()
     (sessions / "transcript.json").write_text(f"{SECRET}\n")

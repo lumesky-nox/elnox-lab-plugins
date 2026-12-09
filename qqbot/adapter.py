@@ -47,7 +47,7 @@ from gateway.platforms.base import (
 from gateway.platforms.event import MessageEvent, MessageType
 from gateway.platforms.helpers import strip_markdown
 from gateway.platforms.helpers import cancel_task, platform_http_client, send_chunks
-from hermes_constants import get_hermes_home
+from elnox_constants import get_elnox_home
 from utils import atomic_json_write
 from gateway.platforms.access_policy_mixin import OwnAccessPolicyMixin
 from .constants import (
@@ -194,7 +194,7 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
         self._pending_responses: dict[str, asyncio.Future] = {}  # request/response correlation
         self._seen_message_ids: dict[str, float] = {}  # inbound message_id → seen_at (time.time())
         self._seen_message_order: list[str] = []
-        self._dedup_state_path = get_hermes_home() / "qqbot_seen_message_ids.json"
+        self._dedup_state_path = get_elnox_home() / "qqbot_seen_message_ids.json"
         self._load_seen_message_ids()
         self._last_msg_id: dict[str, str] = {}  # last inbound message ID per chat (send_typing)
         self._typing_sent_at: dict[str, float] = {}  # typing debounce: chat_id → last send_typing ts
@@ -222,7 +222,7 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
         for ok, code, what, hint in (
             (AIOHTTP_AVAILABLE, "qq_missing_dependency", "aiohttp not installed",
              f". Run: {install_hint('messaging')}"),
-            (HTTPX_AVAILABLE, "qq_missing_dependency", "httpx not installed", ". Run: hermes pm repair"),
+            (HTTPX_AVAILABLE, "qq_missing_dependency", "httpx not installed", ". Run: elnox pm repair"),
             (self._app_id and self._client_secret, "qq_missing_credentials",
              "QQ_APP_ID and QQ_CLIENT_SECRET are required", "")):
             if not ok:
@@ -847,10 +847,10 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
     @staticmethod
     def _write_update_response(answer: str, operator: str = "") -> None:
         """Atomically (tmp + rename) write the update-prompt answer to
-        ``.update_response``, polled by the detached ``hermes update --gateway`` watcher."""
+        ``.update_response``, polled by the detached ``elnox update --gateway`` watcher."""
         try:
-            from hermes_constants import get_hermes_home
-            response_path = get_hermes_home() / ".update_response"
+            from elnox_constants import get_elnox_home
+            response_path = get_elnox_home() / ".update_response"
             tmp = response_path.with_suffix(".tmp")
             tmp.write_text(answer, encoding="utf-8")
             tmp.replace(response_path)

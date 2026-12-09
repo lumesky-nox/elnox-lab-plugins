@@ -1,10 +1,10 @@
-"""Memory Wiki — Hermes Agent dashboard plugin.
+"""Memory Wiki — elnox agent dashboard plugin.
 
 The whole feature is a dashboard extension (``dashboard/manifest.json`` +
 ``dashboard/dist/index.js`` + ``dashboard/plugin_api.py``); the web server
 discovers and mounts it once this plugin is in ``plugins.enabled``.
 ``register()`` exists so the plugin has a standard loader surface and can be
-listed/enabled with ``hermes plugins``; it registers no tools or hooks.
+listed/enabled with ``elnox plugins``; it registers no tools or hooks.
 
 Dashboard routes can survive plugin reloads while their separately named core
 module stays cached. Evict only this plugin's core on registration so existing

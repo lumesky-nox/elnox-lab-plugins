@@ -1,4 +1,4 @@
-"""Hermes tool adapter. All Apple operations execute on an explicitly paired device."""
+"""elnox tool adapter. All Apple operations execute on an explicitly paired device."""
 import asyncio
 import importlib.util
 import json
@@ -34,15 +34,15 @@ def dumps(value):
 
 
 def setup_instruction(owner):
-    return (f"Ask the user to open Hermes Agent Settings → Device Access, select agent '{owner}', "
+    return (f"Ask the user to open elnox agent Settings → Device Access, select agent '{owner}', "
             "and choose the calendars or data categories to share. Stop here until they enable access. "
             "Retrying tools or inspecting server files cannot grant iPhone access.")
 
 
 def store():
-    """The store of the profile this tool call runs for: Hermes binds each call to its profile's home."""
-    from hermes_constants import get_hermes_home
-    return open_store(get_hermes_home())
+    """The store of the profile this tool call runs for: elnox binds each call to its profile's home."""
+    from elnox_constants import get_elnox_home
+    return open_store(get_elnox_home())
 
 
 _default_store = store
@@ -75,7 +75,7 @@ _pairing = _load_pairing()
 
 
 def secret(name):
-    """A credential of this profile, through Hermes' secret scope."""
+    """A credential of this profile, through elnox' secret scope."""
     return _pairing.read_secret(name)
 
 
@@ -86,12 +86,12 @@ def relay_url_allowed(relay_url):
 def wake(device_id):
     resolved = _pairing.resolve_relay_settings()
     if not resolved.raw_relay_url or not resolved.install_key:
-        return "Push is not configured; Hermes Agent will fetch this request when opened."
+        return "Push is not configured; elnox agent will fetch this request when opened."
     if resolved.url_refused:
         logging.getLogger(__name__).warning("Device wake skipped: HERMES_MOBILE_PUSH_RELAY_URL must start with https:// "
                                             "(http:// only for localhost), as the install key travels with the request.")
         return ("Background refresh unavailable: the push relay URL must start with https:// (http:// only for "
-                "localhost). Hermes Agent will fetch this request when opened.")
+                "localhost). elnox agent will fetch this request when opened.")
     try:
         request = urllib.request.Request(f"{resolved.relay_url}/devices/{quote(device_id, safe='')}/wake",
             data=b"{}", method="POST", headers={"Authorization": f"Bearer {resolved.install_key}", "Content-Type": "application/json",
@@ -101,7 +101,7 @@ def wake(device_id):
         return "Background refresh requested; iOS delivery is best effort."
     except Exception as error:
         logging.getLogger(__name__).debug("Device wake failed: %s", error)
-        return "Background refresh unavailable; Hermes Agent will fetch this request when opened."
+        return "Background refresh unavailable; elnox agent will fetch this request when opened."
 
 
 def can_deliver_followup():
@@ -128,8 +128,8 @@ def _paired_devices_readonly():
     """Paired devices for the active profile without creating bridge.db on disk."""
     if store is not _default_store:
         return store().devices()
-    from hermes_constants import get_hermes_home
-    return read_devices_readonly(store_path(get_hermes_home()))
+    from elnox_constants import get_elnox_home
+    return read_devices_readonly(store_path(get_elnox_home()))
 
 
 def _store_busy(error):
@@ -144,7 +144,7 @@ def _store_busy(error):
 def has_paired_device():
     """Whether at least one mobile device is paired with this profile.
 
-    Hermes caches check_fn verdicts (~30s) and memoizes per tool-definition pass, so
+    elnox caches check_fn verdicts (~30s) and memoizes per tool-definition pass, so
     sharing this function across the device tools costs one stat on an unpaired home
     and one short read-only lookup once paired, never creating bridge.db.
 
@@ -158,7 +158,7 @@ def has_paired_device():
             logging.getLogger(__name__).warning("Paired device check failed: %s", error)
             return False
         # Busy or locked for longer than the short read wait: the store exists, so a phone may well
-        # be paired. Hermes caches this verdict, and a False here would hide a paired phone's tools
+        # be paired. elnox caches this verdict, and a False here would hide a paired phone's tools
         # for the cache's lifetime; the bridge answers a request that finds no phone itself.
         return True
     except Exception:
@@ -169,7 +169,7 @@ def has_paired_device():
 def can_update_reminders():
     """Whether a phone whose app can edit reminders shares them with this profile.
 
-    Hermes asks before advertising mobile_reminder_update and caches the answer briefly;
+    elnox asks before advertising mobile_reminder_update and caches the answer briefly;
     the bridge still refuses the request when no such phone is there."""
     try:
         return any("reminders.update" in device.get("features", []) and "reminders.write" in device["grants"]
@@ -183,7 +183,7 @@ def can_defer_in_current_run(ctx=None):
     """Whether this tool call may schedule a follow-up reply. Outside a cron run it may. Inside one
     (a follow-up carries the device tools, so it could chain the next) only when the profile lets
     cron runs schedule jobs (``cron.allow_agent_scheduling``). Fails closed inside a cron run, and
-    when Hermes cannot say whether one is running: a Hermes without the seam, or one that raises."""
+    when elnox cannot say whether one is running: an elnox without the seam, or one that raises."""
     try:
         current = getattr(ctx, "current_cron_execution", None)
         if not callable(current):
@@ -191,7 +191,7 @@ def can_defer_in_current_run(ctx=None):
         if current() is None:
             return True
     except ImportError:
-        return True  # no Hermes cron here, so no cron run either
+        return True  # no elnox cron here, so no cron run either
     except Exception:
         logging.getLogger(__name__).debug("Could not tell whether a cron run is executing", exc_info=True)
         return False
@@ -273,7 +273,7 @@ def register(ctx):
                 return dumps({"status": "failed", "error": "Device access is temporarily unavailable."})
             finally:
                 await asyncio.to_thread(follow_up)
-        # Hermes Agent's chat shows tool calls as status rows without their data.
+        # elnox agent's chat shows tool calls as status rows without their data.
         description += " The user does not see this result: write out the data they asked for in your answer."
         options = {"check_fn": check_fn} if check_fn else {}
         ctx.register_tool(name=name, toolset="mobile_device", is_async=True,
@@ -297,7 +297,7 @@ def register(ctx):
         except (BridgeError, ValueError, KeyError) as error:
             return dumps(with_current_access(value, {"status": "failed", "error": str(error)}))
 
-    add("mobile_devices", "List current devices, selected calendars (IDs/names), Health categories shared with this Hermes profile (health_metrics to read, health_write_metrics to log). Refresh this after the user changes sharing and before claiming which calendars are accessible; earlier conversation may be stale. Enable individual access in Hermes Agent Settings → Device Access.", {}, [], list_devices, check_fn=has_paired_device)
+    add("mobile_devices", "List current devices, selected calendars (IDs/names), Health categories shared with this elnox profile (health_metrics to read, health_write_metrics to log). Refresh this after the user changes sharing and before claiming which calendars are accessible; earlier conversation may be stale. Enable individual access in elnox agent Settings → Device Access.", {}, [], list_devices, check_fn=has_paired_device)
     add("mobile_request_result", "Read a previous device request. Pending is not success. Check status and observed_at before using results.",
         {"request_id": {"type": "string"}, "wait_seconds": {"type": "number", "minimum": 0, "maximum": 20}}, ["request_id"], get_result, check_fn=has_paired_device)
 
@@ -352,7 +352,7 @@ def register(ctx):
         ("mobile_health_log", "health.log", "Log entries to Apple Health, only in categories this agent may log (health_write_metrics in mobile_devices), such as a glass of water, a coffee, a meal's nutrients, a weight reading or a meditation. Confirm amounts the user did not state before logging. Each entry becomes its own Health sample; nothing existing is changed or deleted.",
          {"entries": log_entries, "date": {"type": "string", "description": "ISO 8601 date and time with timezone when it happened. Defaults to now; at most a year ago."}, "food": {"type": "string", "description": "Optional food or drink name, saved with nutrition entries."}}, ["entries"]),
         ("mobile_location", "location.current", "Request current location. Background requests may be unavailable; inspect timestamp and accuracy.", {}, []),
-        ("mobile_alarms_list", "alarms.list", "List the alarms and timers Hermes Agent set on the device for this agent, with their id, label, kind, state, and schedule or fire time. Alarms in Apple's Clock app are not visible.", {}, []),
+        ("mobile_alarms_list", "alarms.list", "List the alarms and timers elnox agent set on the device for this agent, with their id, label, kind, state, and schedule or fire time. Alarms in Apple's Clock app are not visible.", {}, []),
         ("mobile_alarm_create", "alarms.create", "Set one alarm on the device that rings through Silent mode and Focus. Pass either at (one alarm at a date and time) or time (HH:MM on the device's clock, the next occurrence), optionally with weekdays to repeat weekly. The user can snooze it.", {"at": date, "time": {"type": "string", "description": "24-hour HH:MM in the device's local time"}, "weekdays": {"type": "array", "items": {"type": "string", "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]}, "description": "Repeat on these days. Only with time."}, "label": {"type": "string", "description": "Short title shown when it rings, at most 100 characters"}}, []),
         ("mobile_timer_start", "timers.start", "Start one countdown timer on the device. It shows on the Lock Screen and Dynamic Island and rings when it ends.", {"duration_seconds": {"type": "number", "minimum": 1, "maximum": 86400}, "label": {"type": "string", "description": "Short title, at most 100 characters"}}, ["duration_seconds"]),
         ("mobile_alarm_cancel", "alarms.cancel", "Cancel one alarm or timer identified by a previous mobile_alarms_list, mobile_alarm_create, or mobile_timer_start result.", {"id": text}, ["id"]),
@@ -361,7 +361,7 @@ def register(ctx):
     from .bridge import WRITES
     for name, operation, description, fields, required in definitions:
         fields = {**fields, "device_id": text, "wait_seconds": {"type": "number", "minimum": 0, "maximum": 20},
-                  "notify_when_ready": {"type": "boolean", "description": "Default true. When pending and push is configured, schedule one Hermes reply after data arrives or expires."}}
+                  "notify_when_ready": {"type": "boolean", "description": "Default true. When pending and push is configured, schedule one elnox reply after data arrives or expires."}}
         if operation in WRITES:
             fields["idempotency_key"] = {"type": "string", "description": "Unique key for this action. Reuse the same key for retries; never create a new key to retry."}
             required = [*required, "idempotency_key"]
@@ -381,16 +381,16 @@ def register(ctx):
                         result["wake_status"] = wake_status
                         if (args.get("notify_when_ready", True) and can_defer_in_current_run(ctx)
                                 and can_deliver_followup()):
-                            from hermes_constants import get_hermes_home
-                            value.defer_reply(request["id"], kwargs.get("user_task") or f"Report the result of {op}.", str(get_hermes_home()))
+                            from elnox_constants import get_elnox_home
+                            value.defer_reply(request["id"], kwargs.get("user_task") or f"Report the result of {op}.", str(get_elnox_home()))
                             follow_up_at_expiry(value, request["id"])
-                            result["followup"] = "A one-shot Hermes reply will be scheduled after the result arrives or the request expires."
+                            result["followup"] = "A one-shot elnox reply will be scheduled after the result arrives or the request expires."
                     return dumps(with_current_access(value, result))
                 except AccessUnavailable as error:
                     if error.update_required:
                         return dumps(with_current_access(value,
                             {"status": "unavailable", "error": str(error), "retryable": False, "update_required": True,
-                             "message": "Tell the user to update Hermes Agent on the iPhone. Stop here; retrying cannot help."}))
+                             "message": "Tell the user to update elnox agent on the iPhone. Stop here; retrying cannot help."}))
                     return dumps(with_current_access(value,
                         {"status": "unavailable", "error": str(error), "retryable": False,
                          "setup_required": True, "message": setup_instruction(value.profile)}))

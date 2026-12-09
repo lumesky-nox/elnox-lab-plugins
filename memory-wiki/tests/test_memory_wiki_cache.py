@@ -11,13 +11,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import hermes_state
+import elnox_state
 
 
 class CountingDB:
     """Delegates to a real SessionDB and counts get_messages per session id."""
 
-    def __init__(self, real: hermes_state.SessionDB):
+    def __init__(self, real: elnox_state.SessionDB):
         self._real = real
         self.scanned: list[str] = []
 
@@ -35,8 +35,8 @@ class CountingDB:
         self._real.close()
 
 
-def _seed_db(db_path: Path, sessions: dict[str, list[tuple[str, str]]]) -> hermes_state.SessionDB:
-    db = hermes_state.SessionDB(db_path=db_path)
+def _seed_db(db_path: Path, sessions: dict[str, list[tuple[str, str]]]) -> elnox_state.SessionDB:
+    db = elnox_state.SessionDB(db_path=db_path)
     try:
         for session_id, messages in sessions.items():
             db.create_session(session_id, "cli")
@@ -44,10 +44,10 @@ def _seed_db(db_path: Path, sessions: dict[str, list[tuple[str, str]]]) -> herme
                 db.append_message(session_id, role, text)
     finally:
         db.close()
-    return hermes_state.SessionDB(db_path=db_path, read_only=True)
+    return elnox_state.SessionDB(db_path=db_path, read_only=True)
 
 
-def _three_sessions(db_path: Path) -> hermes_state.SessionDB:
+def _three_sessions(db_path: Path) -> elnox_state.SessionDB:
     return _seed_db(
         db_path,
         {
@@ -120,7 +120,7 @@ def test_writing_one_session_rescans_only_that_session(tmp_path, memory_wiki_cor
         memory_wiki_core.build_memory_subjects(counting, limit=50, cache=cache)
         counting.scanned.clear()
 
-        writer = hermes_state.SessionDB(db_path=db_path)
+        writer = elnox_state.SessionDB(db_path=db_path)
         try:
             writer.append_message("s-beta", "assistant", "Shipped the FastAPI route fix too.")
         finally:
@@ -162,14 +162,14 @@ def test_multi_day_session_buckets_identically_cached_and_uncached(tmp_path, mem
 
     db_path = tmp_path / "state.db"
     day_a = datetime(2026, 10, 20, 12).timestamp()
-    writer = hermes_state.SessionDB(db_path=db_path)
+    writer = elnox_state.SessionDB(db_path=db_path)
     try:
         writer.create_session("s-forever", "cli")
         writer.append_message("s-forever", "user", "Update alpha/first.py", timestamp=day_a)
         writer.append_message("s-forever", "user", "Fix beta/third.py", timestamp=day_a + 86400)
     finally:
         writer.close()
-    db = hermes_state.SessionDB(db_path=db_path, read_only=True)
+    db = elnox_state.SessionDB(db_path=db_path, read_only=True)
     try:
         sidecar = tmp_path / "sidecar.json"
         cache = memory_wiki_cache.SessionUnitCache(sidecar)
@@ -302,7 +302,7 @@ def test_bounded_snippets_keep_the_user_evidence_the_finalizer_ranks_first(
 
     db_path = tmp_path / "state.db"
     now = time.time()
-    writer = hermes_state.SessionDB(db_path=db_path)
+    writer = elnox_state.SessionDB(db_path=db_path)
     try:
         writer.create_session("s-alpha", "cli")
         for index in range(6):
@@ -316,7 +316,7 @@ def test_bounded_snippets_keep_the_user_evidence_the_finalizer_ranks_first(
     finally:
         writer.close()
 
-    db = hermes_state.SessionDB(db_path=db_path, read_only=True)
+    db = elnox_state.SessionDB(db_path=db_path, read_only=True)
     try:
         sidecar = tmp_path / "cache" / "memory-wiki" / memory_wiki_cache.CACHE_FILENAME
         cache = memory_wiki_cache.SessionUnitCache(sidecar)
@@ -348,7 +348,7 @@ def test_non_conversation_units_omit_subject_only_fields_and_preserve_outputs(
 
     db_path = tmp_path / "state.db"
     day = datetime(2026, 11, 20, 10, 0).timestamp()
-    writer = hermes_state.SessionDB(db_path=db_path)
+    writer = elnox_state.SessionDB(db_path=db_path)
     try:
         writer.create_session("chat-1", "cli")
         writer.append_message("chat-1", "user", "Debug FastAPI router in src/app.py", timestamp=day)
@@ -373,7 +373,7 @@ def test_non_conversation_units_omit_subject_only_fields_and_preserve_outputs(
 
     monkeypatch.setattr(memory_wiki_core, "_snippets_for_candidates", _spy_snippets)
 
-    db = hermes_state.SessionDB(db_path=db_path, read_only=True)
+    db = elnox_state.SessionDB(db_path=db_path, read_only=True)
     try:
         sidecar = tmp_path / "cache" / "memory-wiki" / memory_wiki_cache.CACHE_FILENAME
         cache = memory_wiki_cache.SessionUnitCache(sidecar)

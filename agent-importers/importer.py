@@ -1,8 +1,8 @@
-"""Import another coding agent's setup (Claude Code, Codex CLI, Cursor) into a Hermes home.
+"""Import another coding agent's setup (Claude Code, Codex CLI, Cursor) into an elnox home.
 
 Secrets are NEVER imported: credential files are never read, and MCP env vars with secret-looking
 names (KEY, TOKEN, SECRET, PASSWORD, ...) are stripped and reported so the user re-adds them via
-``hermes setup`` or config.yaml.
+``elnox setup`` or config.yaml.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
 
-# Entry delimiter of the Hermes memory store (memories/MEMORY.md, as MemoryStore writes it).
+# Entry delimiter of the elnox memory store (memories/MEMORY.md, as MemoryStore writes it).
 ENTRY_DELIMITER = "\n§\n"
 # Memory store budgets: (config key, MemoryStore's own default) per store file. The merge must
 # honor the budget the memory tool enforces: against a larger one the imported store arrives
@@ -109,7 +109,7 @@ class ConfigReadError(RuntimeError):
 def load_config_file(path: Path) -> dict[str, Any]:
     """Read config.yaml for a merge: absent/empty -> ``{}``; unreadable/unparseable/non-mapping ->
     :class:`ConfigReadError` so the caller refuses and leaves the file byte-identical."""
-    from hermes_cli.config import require_readable_config_before_write
+    from elnox_cli.config import require_readable_config_before_write
     try:
         return require_readable_config_before_write(path)
     except RuntimeError as exc:
@@ -120,7 +120,7 @@ def write_config_file(path: Path, data: dict[str, Any]) -> None:
     """Comment-preserving atomic write of the whole mapping :func:`load_config_file` returned plus
     the import's changes. A full replace, because ``--overwrite`` deliberately replaces an MCP
     server entry, dropping keys the imported shape lacks."""
-    from hermes_cli.config import atomic_config_replace
+    from elnox_cli.config import atomic_config_replace
     atomic_config_replace(path, data)
 
 
@@ -242,7 +242,7 @@ def sanitize_mcp_env(env: Any) -> tuple[dict[str, str], list[str]]:
 
 
 def _translate_mcp_server(name: str, srv: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """Map one Claude/Codex MCP server entry to Hermes shape; returns (server, stripped secret paths)."""
+    """Map one Claude/Codex MCP server entry to elnox shape; returns (server, stripped secret paths)."""
     hermes_srv: dict[str, Any] = {}
     stripped: list[str] = []
     if srv.get("command"):
@@ -380,7 +380,7 @@ class AgentImporter:
         commands_dir = self.source_root / "commands"
         if commands_dir.is_dir() and any(commands_dir.glob("*.md")):
             self.record("slash-commands", commands_dir, None, "skipped",
-                        "Claude slash commands have no direct Hermes equivalent — "
+                        "Claude slash commands have no direct elnox equivalent — "
                         "consider converting them into skills")
 
     def _run_codex(self) -> None:
@@ -561,7 +561,7 @@ class AgentImporter:
                 continue
             if name in existing and not self.overwrite:
                 self.record(kind, name, f"mcp_servers.{name}", "conflict",
-                            "MCP server already exists in Hermes config")
+                            "MCP server already exists in elnox config")
                 continue
             hermes_srv, stripped = _translate_mcp_server(name, srv)
             self.stripped_secrets.extend(stripped)

@@ -64,7 +64,7 @@ Suggested flow:
 
 ## Scenario C: Game Engine (Unity/Unreal/Godot)
 Trigger: user mentions game, Unity, Unreal, Godot, game-ready.
-Format by engine (Hermes change: the server text picks FBX for every engine): Unity → FBX (GLB also works through glTFast); Unreal → FBX; Godot → GLB (glTF is Godot's native import); a Blender step in between → GLB; web engines → GLB.
+Format by engine (elnox change: the server text picks FBX for every engine): Unity → FBX (GLB also works through glTFast); Unreal → FBX; Godot → GLB (glTF is Godot's native import); a Blender step in between → GLB; web engines → GLB.
 Suggested flow:
 1. Before any paid call, ask: which engine; triangle budget per asset; units and forward/up axis the project expects (Meshy exports are metres, Y-up; scale with meshy_resize or in the engine); whether it needs textures, and whether it needs a rig or animation.
 2. Generate with target_formats for that engine (["fbx"] for Unity/Unreal, ["glb"] for Godot); Smart Topology by default (model_type "smart-topology", ai_model "meshy-t2.5", target_polycount = the budget, else per asset from "Pick the detail level" in SKILL.md: ~15000 characters, ~3000 weapons, ~1500 props; Scenario K), Standard for hero / close-up assets.
@@ -129,7 +129,7 @@ Suggested flow:
 2. Call meshy_image_to_3d or meshy_text_to_3d with model_type:"smart-topology", that ai_model, and target_polycount. Set should_texture false on the image route when only geometry is approved.
 3. Text preview is untextured; confirm refine separately, without a refine ai_model override.
 4. Report the actual triangle count: face_count from meshy_get_task_status when it is present; otherwise count it from the downloaded GLB: `python3 <plugin dir>/skills/meshy-3d/scripts/glb_stats.py <file.glb>` (stdlib, prints triangles/vertices; Desktop's card stats line also shows "N tris"). Meshy lands near, not on, the target (measured: 14,860 and 15,929 for a 15,000 target).
-Hermes notes (measured 2026-10-20, Smart meshy-t2.5 @15k vs Standard latest + remesh @15k, same prompt / image):
+elnox notes (measured 2026-10-20, Smart meshy-t2.5 @15k vs Standard latest + remesh @15k, same prompt / image):
 - Textured character from an image: near parity at viewing distance (face, hands, shield, belt) for 15 vs 30 credits; Smart dropped a thin cloth tail and came back as 8 separate parts.
 - Ornate prop from text (engraved runes, filigree guard): Standard kept crisp engraving and bevels; Smart smoothed the runes away and returned 11 parts with open edges.
 - So: Smart for game assets seen at distance; Standard (optionally remeshed, 5 credits, or the Blender copy) when fine sculpted detail, close-ups, renders or printing matter. Smart is triangle-only: quad topology needs Standard + meshy_remesh with topology "quad".

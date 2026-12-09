@@ -135,8 +135,8 @@ class TestFactory:
 
     @needs_bwrap
     def test_without_terminal_cwd_commands_start_in_the_host_cwd(self, isolated_tool, work_dir, monkeypatch):
-        # Hermes 0.22.3+ asks the provider (default_cwd); older cores hand it /root, which the
-        # environment maps to the same host default. Either way the command runs where Hermes started.
+        # elnox 0.22.3+ asks the provider (default_cwd); older cores hand it /root, which the
+        # environment maps to the same host default. Either way the command runs where elnox started.
         monkeypatch.delenv("TERMINAL_CWD", raising=False)
         monkeypatch.chdir(work_dir)
         r = json.loads(isolated_tool.terminal_tool("pwd", task_id="default-cwd"))
@@ -161,7 +161,7 @@ class TestFactory:
         assert r["output"].strip() == os.path.realpath(home)
 
     def test_a_cwd_that_is_not_a_host_directory_starts_in_the_default(self, isolated_tool, work_dir, monkeypatch):
-        # Hermes before 0.22.3 hands plugin backends the container default /root, and keeps passing
+        # elnox before 0.22.3 hands plugin backends the container default /root, and keeps passing
         # it with every command; the environment starts in the host default and maps it there.
         monkeypatch.chdir(work_dir)
         with _no_spawn(monkeypatch):
@@ -283,8 +283,8 @@ class TestToolIntegration:
         bundle.write_text("TRUST-ANCHORS\n")
         (hermes_home / "config.yaml").write_text("secret: yes\n")
         monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
-        # The venv stands in for the Python environment Hermes runs from, the one part of
-        # a Hermes home a trust anchor may be bound back from.
+        # The venv stands in for the Python environment elnox runs from, the one part of
+        # an elnox home a trust anchor may be bound back from.
         monkeypatch.setattr(bubblewrap, "python_env_roots", lambda: (str(hermes_home / "venv"),))
         r = json.loads(isolated_tool.terminal_tool(
             'cat "$SSL_CERT_FILE"; ls -A "$(dirname "$SSL_CERT_FILE")/../.."', task_id="ca-bundle",
@@ -296,7 +296,7 @@ class TestToolIntegration:
     def test_background_launch_is_refused_with_a_clear_error(self, isolated_tool, work_dir, monkeypatch):
         """terminal(background=true) used to report "Background process started" with a pollable
         session id while the job died with the launching command's sandbox (#236): a model that
-        trusts tool results waited on a process that no longer existed. Hermes core has no
+        trusts tool results waited on a process that no longer existed. elnox core has no
         "no background processes" flag for plugin backends, so the environment refuses core's
         launch wrapper in execute(); the tool result is the refusal, not a live process. The job
         runs nowhere: never spawn_local on the host, and no marker is ever written."""
@@ -314,7 +314,7 @@ class TestToolIntegration:
 
 @needs_bwrap
 class TestWritableRootIsConfiguration:
-    """Hermes recreates an environment from the session's recorded cwd (after the idle timeout, for
+    """elnox recreates an environment from the session's recorded cwd (after the idle timeout, for
     the file tools, for a delegated child). The writable root must stay terminal.cwd: a model's own
     `cd` moves where commands start, never what they may write."""
 

@@ -1,6 +1,6 @@
 """The plugin keeps working after core's frozen import copy is deleted under it (hermes-agent#156493).
 
-Hermes imports a provider plugin from a frozen copy in the temp directory. A temp cleaner (Hermes' scratch
+elnox imports a provider plugin from a frozen copy in the temp directory. A temp cleaner (elnox's scratch
 pruner, or macOS's daily cleanup of files older than three days) can remove that copy while the process runs.
 """
 import json
@@ -29,7 +29,7 @@ print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False, 'nu
 
 
 def test_requests_work_after_the_frozen_copy_is_deleted(profile, tmp_path, monkeypatch):
-    # In Hermes only the frozen copy holds the plugin's modules: hide the repo checkout the test bootstrap puts
+    # In elnox only the frozen copy holds the plugin's modules: hide the repo checkout the test bootstrap puts
     # on sys.path, or the flat-import fallback would load from it and mask the bug.
     repo = str(Path(__file__).resolve().parents[1])
     monkeypatch.setattr(sys, 'path', [entry for entry in sys.path if str(Path(entry or '.').resolve()) != repo])

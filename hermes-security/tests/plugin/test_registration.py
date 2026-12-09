@@ -50,7 +50,7 @@ def test_registration_is_lazy_and_exact(tmp_path, monkeypatch):
     assert set(ctx.skills) == {"security-audit", "threat-model", "security-diff-review", "validate-finding",
                               "fix-finding", "verify-fix", "define-security-policy"}
     assert set(ctx.commands) == {"security"}
-    # `hermes security` belongs to Hermes core; the plugin CLI must not collide with it.
+    # `elnox security` belongs to elnox core; the plugin CLI must not collide with it.
     assert set(ctx.cli) == {"security-review"}
     # Turn and worker hooks drive automatic continue; the plugin owns no timers or threads.
     assert set(ctx.hooks) == {"on_session_end", "subagent_start", "subagent_stop"}

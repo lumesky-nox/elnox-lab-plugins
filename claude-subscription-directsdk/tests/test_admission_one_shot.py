@@ -1,6 +1,6 @@
 """A tool-less one-shot pays no never-read message cache write.
 
-Hermes' auxiliary calls (compression summaries, titles) send one user turn and no tools. Native marks
+elnox' auxiliary calls (compression summaries, titles) send one user turn and no tools. Native marks
 that turn for its 1-hour cache, but no later request replays it, so the mark only bought a 2x input
 write. These fixtures use native's real 2.1.280 opening layout.
 """
@@ -47,7 +47,7 @@ def test_a_payload_that_does_not_parse_forwards_as_is():
 
 
 def test_only_hermes_auxiliary_calls_are_marked(profile):
-    # Hermes' call_llm passes no conversation context; its chat path always passes session_id (even None).
+    # elnox' call_llm passes no conversation context; its chat path always passes session_id (even None).
     aux = profile.build_api_kwargs_extras(reasoning_config={'effort': 'medium'}, supports_reasoning=True,
                                           model='claude-opus-5-5[1m]', base_url='process://claude')
     chat = profile.build_api_kwargs_extras(reasoning_config=None, supports_reasoning=False, model='claude-opus-5-5[1m]',

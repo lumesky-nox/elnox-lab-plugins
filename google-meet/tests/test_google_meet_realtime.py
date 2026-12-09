@@ -240,10 +240,10 @@ def _wait_until(predicate, timeout=10.0, interval=0.01, what=None):
 
 
 def _watch_file_lock_contention(monkeypatch):
-    """An event set when any thread is refused by ``hermes_cli.auth._file_lock`` (proof a writer waits)."""
+    """An event set when any thread is refused by ``elnox_cli.auth._file_lock`` (proof a writer waits)."""
     import threading
 
-    from hermes_cli import auth
+    from elnox_cli import auth
 
     contended = threading.Event()
     real_kernel_lock = auth._kernel_lock

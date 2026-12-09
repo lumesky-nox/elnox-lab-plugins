@@ -1,14 +1,14 @@
 """Exercise presets with the actual store, host facade and agent tool rebuild."""
 import shutil
 import pytest
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 
 pytest.importorskip("agent.delegation_backends")
 
 
 def test_same_backend_preset_rebuilds_live_schema(tmp_path, plugin_root, monkeypatch):
-    from hermes_cli.plugins import PluginManager
-    from hermes_cli.plugin_command_dispatch import invoke_plugin_command
+    from elnox_cli.plugins import PluginManager
+    from elnox_cli.plugin_command_dispatch import invoke_plugin_command
     from agent.delegation_backends import apply_requested_tool_rebuild
     from run_agent import AIAgent
 

@@ -55,12 +55,12 @@ LOGIN_HINT = "Claude Code is installed but not logged in. Run `claude auth login
 # How `auth status` says native would authenticate, for logins that bill API usage rather than the subscription.
 _METERED_AUTH = {"api_key": "an Anthropic API key", "api_key_helper": "an API key helper", "third_party": "a third-party cloud login"}
 METERED_HINT = ("Claude Code would sign in with {0}, which bills API usage instead of your Claude subscription. Run `claude auth login` "
-                "with your Claude account (and remove any Bedrock, Vertex or Foundry switch from Hermes' environment), then select "
+                "with your Claude account (and remove any Bedrock, Vertex or Foundry switch from elnox's environment), then select "
                 "this provider again.")
 CONSOLE_KEY_HINT = ("That is an Anthropic Console API key, not a Claude subscription login. Add a `claude "
                     "setup-token` token (sk-ant-oat…) or a Claude config directory you are signed in to.")
-LOGGED_OUT_HINT = ("Claude Code is installed but has no usable login in the environment Hermes runs it in. Run `claude auth login` "
-                   "as the user Hermes runs as, set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) in Hermes' environment, "
+LOGGED_OUT_HINT = ("Claude Code is installed but has no usable login in the environment elnox runs it in. Run `claude auth login` "
+                   "as the user elnox runs as, set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) in elnox's environment, "
                    "or point the claude_config_dir plugin setting (or CLAUDE_SUBSCRIPTION_DIRECTSDK_CONFIG_DIR) "
                    "at a logged-in config directory, then try again.")
 
@@ -129,14 +129,14 @@ def _resolve(command, env):
 
 
 # The plugin's settings live at plugins.entries.<manifest name>.settings in the active profile's
-# config.yaml (plugin.yaml `config_schema`; Desktop → Capabilities → Plugins, or `hermes config set`).
+# config.yaml (plugin.yaml `config_schema`; Desktop → Capabilities → Plugins, or `elnox config set`).
 PLUGIN_ID = "claude-subscription-directsdk-experimental"
-POOL_OUT_HINT = (f"Every Claude login in this profile's pool is rate-limited or signed out (`hermes auth list "
-                 f"{PLUGIN_ID}`), and Hermes does not fall back to another account.")
+POOL_OUT_HINT = (f"Every Claude login in this profile's pool is rate-limited or signed out (`elnox auth list "
+                 f"{PLUGIN_ID}`), and elnox does not fall back to another account.")
 TELEMETRY_SETTING = "claude_code_telemetry"
 CONFIG_DIR_SETTING = "claude_config_dir"
 # The install owner's switch (#481): on, a served profile with no Claude login of its own is refused instead of
-# using the login the Hermes process inherited (#313). Off by default: one person's profiles share one subscription.
+# using the login the elnox process inherited (#313). Off by default: one person's profiles share one subscription.
 ISOLATE_LOGINS_SETTING = "isolate_profile_logins"
 # Set on every child unless the user turns claude_code_telemetry on (#331).
 QUIET_TRAFFIC = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1"}
@@ -163,7 +163,7 @@ _OFF = ("false", "0", "no", "off")
 BACKEND_OVERRIDES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_FOUNDRY_API_KEY")
 BACKEND_SWITCHES = ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
 
-# Hermes loads `~/.hermes/.env` into its own process, so a key set there for its `anthropic` provider
+# elnox loads `~/.hermes/.env` into its own process, so a key set there for its `anthropic` provider
 # is inherited here too. Claude Code would sign in with it and bill API usage instead of the
 # subscription, so no child of this plugin receives one.
 API_CREDENTIAL_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_FOUNDRY_API_KEY")
@@ -187,7 +187,7 @@ def secret_source_bootstrap_env():
 
 
 def drop_api_credentials(env):
-    """Drop, in place, what Claude Code must not inherit from Hermes: API keys and secret-source bootstrap tokens."""
+    """Drop, in place, what Claude Code must not inherit from elnox: API keys and secret-source bootstrap tokens."""
     for key in (*API_CREDENTIAL_ENV, *secret_source_bootstrap_env()):
         env.pop(key, None)
     return env
@@ -197,9 +197,9 @@ _scrub_unavailable_logged = False
 
 
 def scrub_hermes_internal_env(env, keep=()):
-    """Strip the credential names a Hermes subprocess never carries (#514).
+    """Strip the credential names an elnox subprocess never carries (#514).
 
-    Hermes loads the launch profile's ``.env`` into ``os.environ``, and a multiplexed gateway serves
+    elnox loads the launch profile's ``.env`` into ``os.environ``, and a multiplexed gateway serves
     every profile from that one process, so any other credential in it - a custom endpoint's
     ``key_env``, ``HERMES_CUSTOM_*``/``HERMES_PROVIDER_*`` keys, ``GATEWAY_RELAY_*`` auth, Tier-1
     infrastructure and other-provider credentials - would reach every child this plugin spawns.
@@ -218,8 +218,8 @@ def scrub_hermes_internal_env(env, keep=()):
         global _scrub_unavailable_logged
         if not _scrub_unavailable_logged:
             _scrub_unavailable_logged = True
-            _logger.warning("claude-subscription-directsdk: Hermes' child-env policy is unavailable (%s); Claude Code "
-                            "children inherit Hermes' environment unscrubbed", error)
+            _logger.warning("claude-subscription-directsdk: elnox' child-env policy is unavailable (%s); Claude Code "
+                            "children inherit elnox's environment unscrubbed", error)
         return env
     kept = frozenset(name.upper() for name in keep)
     registered = _registry_adapter_secret_env() | _home_declared_key_env()
@@ -239,11 +239,11 @@ def _setting(key, default=None):
     """Read one plugin setting, with unreadable config or missing keys treated as not set.
 
     Read from the active profile's config on every call (``load_config_readonly`` resolves
-    ``get_hermes_home()`` per call and caches on the file signature), so a multi-profile gateway
+    ``get_elnox_home()`` per call and caches on the file signature), so a multi-profile gateway
     honors each profile's choice and a change applies to the next spawn without a restart.
     """
     try:
-        from hermes_cli.config import load_config_readonly
+        from elnox_cli.config import load_config_readonly
         value = load_config_readonly()
     except Exception:
         return default
@@ -306,7 +306,7 @@ OAUTH_TOKEN_ENV = "CLAUDE_CODE_OAUTH_TOKEN"
 # Per-profile secrets a child may carry: the login, and gateway auth headers native sends upstream.
 PROFILE_SECRETS = (OAUTH_TOKEN_ENV, "ANTHROPIC_CUSTOM_HEADERS")
 _CONFIG_DIR_ENV = ("CLAUDE_SUBSCRIPTION_DIRECTSDK_CONFIG_DIR", "CLAUDE_CONFIG_DIR")
-# A Hermes credential-pool row (`hermes auth add`, #441) names one Claude login: a `claude setup-token` token, or
+# A elnox credential-pool row (`elnox auth add`, #441) names one Claude login: a `claude setup-token` token, or
 # this prefix + a config directory logged in with `CLAUDE_CONFIG_DIR=<dir> claude auth login`. Core hands the row
 # the pool is on to every client it builds for this provider as `api_key`; any other value is core's placeholder.
 CONFIG_DIR_KEY_PREFIX = "claude-config-dir:"
@@ -434,7 +434,7 @@ def _scope_is_process_profile():
         return False
     try:
         from agent.secret_scope import current_secret_scope, current_secret_scope_home
-        from hermes_constants import get_hermes_home, get_routing_process_hermes_home, hermes_home_key
+        from elnox_constants import get_elnox_home, get_routing_process_elnox_home, elnox_home_key
     except ImportError:
         return False
     if current_secret_scope() is None:
@@ -443,8 +443,8 @@ def _scope_is_process_profile():
     if home is None:
         return False
     try:
-        key = hermes_home_key(home)
-        return key == hermes_home_key(get_routing_process_hermes_home()) == hermes_home_key(get_hermes_home())
+        key = elnox_home_key(home)
+        return key == elnox_home_key(get_routing_process_elnox_home()) == elnox_home_key(get_elnox_home())
     except Exception:
         return False
 
@@ -459,14 +459,14 @@ def isolate_profile_logins():
     one on, or one that can't be read (warned once per home), means on. A core without these names: off (it has no
     multiplexing either)."""
     try:
-        from hermes_cli.config import load_config_readonly
-        from hermes_constants import (get_default_hermes_root, get_routing_process_hermes_home, hermes_home_key,
-                                      reset_hermes_home_override, set_hermes_home_override)
+        from elnox_cli.config import load_config_readonly
+        from elnox_constants import (get_default_elnox_root, get_routing_process_elnox_home, elnox_home_key,
+                                      reset_elnox_home_override, set_elnox_home_override)
     except ImportError:
         return False
-    homes = {hermes_home_key(home): home for home in (get_default_hermes_root(), get_routing_process_hermes_home())}
+    homes = {elnox_home_key(home): home for home in (get_default_elnox_root(), get_routing_process_elnox_home())}
     for key, home in homes.items():
-        token = set_hermes_home_override(home)
+        token = set_elnox_home_override(home)
         try:
             value = load_config_readonly()
         except (Exception, SystemExit):  # a config backend's ConfigBackendUnavailable is a SystemExit
@@ -476,7 +476,7 @@ def isolate_profile_logins():
                                 home, ISOLATE_LOGINS_SETTING)
             return True
         finally:
-            reset_hermes_home_override(token)
+            reset_elnox_home_override(token)
         for segment in ("plugins", "entries", PLUGIN_ID, "settings", ISOLATE_LOGINS_SETTING):
             value = value.get(segment) if isinstance(value, Mapping) else None
         if value is True or (isinstance(value, str) and value.strip().lower() in ("true", "1", "yes", "on")):
@@ -490,19 +490,19 @@ def _scoped(get_secret, name):
 
 
 class ClaudeCodeLoggedOut(RuntimeError):
-    """Claude Code refused before any upstream request because it has no usable login where Hermes runs it."""
+    """Claude Code refused before any upstream request because it has no usable login where elnox runs it."""
     status_code = 401
-    # Core reads the reason from ``body``: a terminal one takes a pooled login out of rotation (`hermes auth list`
+    # Core reads the reason from ``body``: a terminal one takes a pooled login out of rotation (`elnox auth list`
     # shows it signed out) instead of benching it for an hour and failing it again (#37).
     body = {"type": "invalid_token"}
 
 
-PROFILE_LOGIN_HINT = (f"This profile has no Claude login of its own, and this Hermes install is set to isolate profile "
-                      f"logins ({ISOLATE_LOGINS_SETTING}), so it may not use the login of the profile this Hermes process "
+PROFILE_LOGIN_HINT = (f"This profile has no Claude login of its own, and this elnox install is set to isolate profile "
+                      f"logins ({ISOLATE_LOGINS_SETTING}), so it may not use the login of the profile this elnox process "
                       f"was started for. Give it one: put {{0}} (from `claude setup-token`) in this profile's .env, or set "
                       f"this profile's {CONFIG_DIR_SETTING} plugin setting to a directory logged in with "
                       f"`CLAUDE_CONFIG_DIR=<dir> claude auth login`. To let profiles share that login, turn "
-                      f"{ISOLATE_LOGINS_SETTING} off in the install's default profile and the profile Hermes was started for "
+                      f"{ISOLATE_LOGINS_SETTING} off in the install's default profile and the profile elnox was started for "
                       f"(and update any managed setting).")
 
 
@@ -559,7 +559,7 @@ def apply_profile_credential(env):
 def apply_traffic_policy(env, telemetry=None):
     """Set the plugin's Claude Code traffic flags on a child ``env`` (in place) and return it.
 
-    Never removes anything: a flag the user exported in Hermes' own environment
+    Never removes anything: a flag the user exported in elnox's own environment
     (``DISABLE_TELEMETRY``, ``DO_NOT_TRACK``, ...) still reaches the child with the setting on.
     The caller name is the one value replaced, whatever the parent set.
     """
@@ -574,7 +574,7 @@ def _child_env(env, *, flag_fetch=False, login=None):
     and usage fetches (``FLAG_FETCH_BLOCKERS``), except one the user exported in ``env``. ``login`` is the pooled
     login core handed the caller (else the pool's current row, else the profile's single login)."""
     child = drop_api_credentials(dict(env))
-    # A setup probe child drops the rest of Hermes' internal credential names too (#514), except the
+    # A setup probe child drops the rest of elnox's internal credential names too (#514), except the
     # backend overrides: _first_party reads them off the child to keep the probe behind the relay.
     scrub_hermes_internal_env(child, keep=BACKEND_OVERRIDES + BACKEND_SWITCHES)
     apply_config_dir(child)
@@ -704,7 +704,7 @@ def setup_status(command=None, env=None, timeout=20):
     logged_in, plan, metered = subscription_verdict(read_auth_status(resolved, child, timeout) or {})
     detail = "" if logged_in else LOGIN_HINT
     if metered:
-        # No login_command: Hermes setup would run `claude auth login` and print only "Login failed" when an
+        # No login_command: elnox setup would run `claude auth login` and print only "Login failed" when an
         # environment switch keeps the metered backend, so setup shows the whole instruction instead.
         detail, login_command = METERED_HINT.format(metered), None
     return {"available": True, "logged_in": logged_in, "plan": _plan_label(plan), "detail": detail,
@@ -742,7 +742,7 @@ def _first_party(env):
 
 
 def discover_models(command=None, env=None, timeout=40):
-    """The account's live picker as ``[{id, label, note, upstream_requests}]`` in Hermes route ids,
+    """The account's live picker as ``[{id, label, note, upstream_requests}]`` in elnox route ids,
     or ``None`` when the CLI is missing, logged out, or the handshake fails."""
     env = dict(env if env is not None else os.environ)
     resolved = _resolve(command, env)
@@ -1006,7 +1006,7 @@ def resolve_upstream():
         return Upstream(ANTHROPIC_UPSTREAM, None, None, False)
     url = _upstream_url(url_raw) if url_raw else ANTHROPIC_UPSTREAM
     proxy, credentials = _upstream_proxy(proxy_raw) if proxy_raw else (None, None)
-    # Absolute once: the relay loads it from Hermes' cwd, Claude Code runs in a scratch cwd.
+    # Absolute once: the relay loads it from elnox' cwd, Claude Code runs in a scratch cwd.
     ca_path = os.path.abspath(os.path.expanduser(ca_raw)) if ca_raw else None
     context = _upstream_context(ca_path) if ca_path else None
     child_env = {}
@@ -1020,8 +1020,8 @@ def resolve_upstream():
         child_env["NODE_EXTRA_CA_CERTS"] = ca_path
     host = urlsplit(url).hostname
     try:
-        from hermes_constants import get_hermes_home
-        home = str(get_hermes_home())
+        from elnox_constants import get_elnox_home
+        home = str(get_elnox_home())
     except ImportError:
         home = ""
     with _warned_lock:

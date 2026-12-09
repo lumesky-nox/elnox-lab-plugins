@@ -1,8 +1,6 @@
-<p align="center"><img src="../assets/teams-pipeline.jpg" alt="Teams Meeting Pipeline: official Hermes Agent plugin" width="100%"></p>
+# Teams Meeting Pipeline for elnox agent
 
-# Teams Meeting Pipeline for Hermes Agent
-
-> Part of the [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly bundled with Hermes core as `teams_pipeline`.
+> Part of [elnox plugins](../README.md). Formerly bundled with Hermes core as `teams_pipeline`.
 
 Turns Microsoft Teams meetings into summaries. Microsoft Graph change notifications arrive on the
 `msgraph_webhook` gateway platform; each one becomes a durable job that resolves the meeting, fetches
@@ -12,20 +10,20 @@ soon as the job is persisted; the work runs in the background, and duplicate not
 once.
 
 Enabled `notion` / `linear` sinks write with `NOTION_API_KEY` / `LINEAR_API_KEY` from the profile's `.env`.
-`hermes teams-pipeline run <job_id>` re-runs a stored job with the same `meeting_pipeline` config and sinks
+`elnox teams-pipeline run <job_id>` re-runs a stored job with the same `meeting_pipeline` config and sinks
 as the gateway; a sink that already delivered for that meeting is updated (Notion, Linear) or skipped (Teams).
 
 > **Tested with stand-ins only.** No real Microsoft 365 tenant, Notion workspace or Linear team has been
 > exercised. See [What the tests cover](#what-the-tests-cover) before relying on a sink or on replay.
 
-**Formerly built into Hermes core; existing users are migrated automatically.** `hermes update` (or
+**Formerly built into Hermes core.** Upstream migration behavior: `hermes update` (or
 the first start after updating) installs and enables this plugin for every profile that had
 `teams_pipeline` enabled. Config, credentials and the job store stay where they were.
 
 ## Install
 
 ```bash
-hermes plugins install teams-pipeline
+elnox plugins install lumesky-nox/elnox-lab-plugins#teams-pipeline
 ```
 
 Then enable the `msgraph_webhook` platform in the gateway (it needs `extra.client_state`, and either a
@@ -63,26 +61,26 @@ platforms:
         teams_delivery: {}              # overrides mirrored from platforms.teams.extra
 ```
 
-The job store defaults to `teams_pipeline_store.json` in the profile's Hermes home
+The job store defaults to `teams_pipeline_store.json` in the profile's elnox home
 (`MSGRAPH_WEBHOOK_STORE_PATH` overrides it).
 
 ## Operator CLI
 
 ```bash
-hermes teams-pipeline list                     # recent jobs
-hermes teams-pipeline show <job_id>
-hermes teams-pipeline run <job_id>             # re-run a stored job with the gateway's config and sinks
-hermes teams-pipeline fetch ...                # dry-run artifact resolution for a meeting
-hermes teams-pipeline subscribe ...            # create a Graph subscription
-hermes teams-pipeline subscriptions            # list stored subscriptions
-hermes teams-pipeline renew-subscription ...
-hermes teams-pipeline delete-subscription <subscription_id>
-hermes teams-pipeline maintain-subscriptions   # renew near-expiry subscriptions (cron-friendly)
-hermes teams-pipeline token-health [--force-refresh]
-hermes teams-pipeline validate                 # config snapshot check
+elnox teams-pipeline list                     # recent jobs
+elnox teams-pipeline show <job_id>
+elnox teams-pipeline run <job_id>             # re-run a stored job with the gateway's config and sinks
+elnox teams-pipeline fetch ...                # dry-run artifact resolution for a meeting
+elnox teams-pipeline subscribe ...            # create a Graph subscription
+elnox teams-pipeline subscriptions            # list stored subscriptions
+elnox teams-pipeline renew-subscription ...
+elnox teams-pipeline delete-subscription <subscription_id>
+elnox teams-pipeline maintain-subscriptions   # renew near-expiry subscriptions (cron-friendly)
+elnox teams-pipeline token-health [--force-refresh]
+elnox teams-pipeline validate                 # config snapshot check
 ```
 
-`hermes teams-pipeline <command> --help` lists each command's options.
+`elnox teams-pipeline <command> --help` lists each command's options.
 
 ## What the tests cover
 

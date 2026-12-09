@@ -46,7 +46,7 @@ def test_existing_router_uses_fresh_core_after_register(
     plugin_entrypoint, plugin_api, hermes_home, monkeypatch
 ):
     from fastapi import FastAPI
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
     from starlette.testclient import TestClient
 
     database = hermes_home / "state.db"

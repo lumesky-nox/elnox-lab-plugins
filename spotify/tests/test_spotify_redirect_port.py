@@ -1,7 +1,7 @@
 """A malformed or out-of-range loopback port is a shaped redirect error, not a ValueError."""
 import pytest
 
-from hermes_cli.auth_constants import AuthError
+from elnox_cli.auth_constants import AuthError
 from spotify_plugin import spotify_auth
 
 

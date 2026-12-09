@@ -20,7 +20,7 @@ SPILLING = {"status": "allowed_warning", "rateLimitType": "five_hour", "isUsingO
 
 
 def _settings(**values):
-    from hermes_cli.config import get_config_path
+    from elnox_cli.config import get_config_path
     lines = "".join(f"        {k}: '{v}'\n" for k, v in values.items())
     get_config_path().write_text(f"plugins:\n  enabled: []\n  entries:\n    {PLUGIN_NAME}:\n      settings:\n{lines}",
                                  encoding="utf-8")

@@ -764,7 +764,7 @@ class TestWeixinPollLoopSyncBuf:
 class TestWeixinVoiceAlwaysDownloaded:
     """Regression tests for #27300: when WeChat (Weixin) returns a
     ``voice_item.text`` (Tencent Cloud's STT) we must still download
-    the raw audio and route it through Hermes' own STT pipeline.
+    the raw audio and route it through elnox's own STT pipeline.
 
     Non-Chinese users currently see garbled transcriptions because the
     existing code short-circuits in two places: the voice download
@@ -821,7 +821,7 @@ class TestWeixinVoiceAlwaysDownloaded:
 
         assert len(media_paths) == 1, (
             "_collect_media dropped the voice attachment because "
-            "voice_item.text was set — Hermes' STT never gets a "
+            "voice_item.text was set — elnox' STT never gets a "
             "chance to re-transcribe (#27300)."
         )
         assert media_types == ["audio/silk"]
@@ -931,7 +931,7 @@ def _dead_named_home(root, move):
     """``<root>/.hermes/profiles/b`` after ``profile delete`` (tombstone + rmtree) or ``rename`` to ``c``
     (core's tests/fixtures/dead_profile_home.py; core's test tree is not importable from a plugin)."""
     import shutil
-    from hermes_constants import mark_named_profile_deleted
+    from elnox_constants import mark_named_profile_deleted
 
     home = root / ".hermes" / "profiles" / "b"
     home.mkdir(parents=True)

@@ -36,7 +36,7 @@ from gateway.platforms.base import (
     cache_audio_from_bytes_async, cache_document_from_bytes_async, cache_image_from_bytes_async,
 )
 from gateway.platforms.event import MessageEvent, MessageType
-from hermes_constants import get_hermes_home, mkdir_under_hermes_home
+from elnox_constants import get_elnox_home, mkdir_under_elnox_home
 from utils import atomic_json_write
 from gateway.platforms._shared import env_is_connected, extra_or_secret as _extra_or_env, get_scoped_secret as _wx_secret
 from gateway.platforms.send_targets import StandaloneSendPolicy, regex_groups_parser
@@ -170,7 +170,7 @@ def _headers(token: Optional[str], body: str) -> dict[str, str]:
 
 
 def _account_dir(hermes_home: str) -> Path:
-    return mkdir_under_hermes_home(Path(hermes_home) / "weixin" / "accounts")
+    return mkdir_under_elnox_home(Path(hermes_home) / "weixin" / "accounts")
 
 
 def _read_json(path: Path) -> Any:
@@ -811,7 +811,7 @@ class WeixinAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
     def __init__(self, config: PlatformConfig):
         super().__init__(config, Platform(PLATFORM_NAME))
         extra = config.extra or {}
-        self._hermes_home = hermes_home = str(get_hermes_home())
+        self._hermes_home = hermes_home = str(get_elnox_home())
         self._token_store = ContextTokenStore(hermes_home)
         self._typing_cache = TypingTicketCache()
         self._poll_session: Optional[aiohttp.ClientSession] = None
@@ -886,7 +886,7 @@ class WeixinAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
             logger.warning(
                 "[%s] WEIXIN_GROUP_POLICY=%s is set, but QR-login connects an iLink bot identity (e.g. ...@im.bot) "
                 "which typically cannot be invited into ordinary WeChat groups. iLink usually does not deliver "
-                "ordinary-group events for these accounts, so group messages may never reach Hermes regardless of "
+                "ordinary-group events for these accounts, so group messages may never reach elnox regardless of "
                 "this policy. If group delivery doesn't work, the limitation is on the iLink side, not in Hermes.",
                 self.name, self._group_policy)
         self._wire_plugin_handlers(None)  # plugin-registered native handlers
@@ -1017,7 +1017,7 @@ class WeixinAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
     def _persist_seen_message_ids(self) -> None:
         path = self._dedup_state_path
         try:
-            mkdir_under_hermes_home(path.parent)
+            mkdir_under_elnox_home(path.parent)
             recent = self._seen_message_order[-self._PERSISTENT_DEDUP_MAX:]
             atomic_json_write(path, {"message_ids": {k: self._seen_message_ids[k] for k in recent if k in self._seen_message_ids}}, indent=None)
         except OSError:
@@ -1435,7 +1435,7 @@ async def send_weixin_direct(
         return {"error": "Weixin token missing. Configure WEIXIN_TOKEN or platforms.weixin.token."}
     if not account_id:
         return {"error": "Weixin account ID missing. Configure WEIXIN_ACCOUNT_ID or platforms.weixin.extra.account_id."}
-    token_store = ContextTokenStore(str(get_hermes_home()))
+    token_store = ContextTokenStore(str(get_elnox_home()))
     token_store.restore(account_id)
     context_token = token_store.get(account_id, chat_id)
     live_adapter = _LIVE_ADAPTERS.get(resolved_token)
@@ -1452,7 +1452,7 @@ async def send_weixin_direct(
 
 # ---------------------------------------------------------------------------
 # Plugin wiring (formerly core: gateway/run.py _BUILTIN_ADAPTERS row, gateway/outbound/senders.py
-# ``_send_weixin``, hermes_cli/gateway_setup_wizard.py ``_setup_weixin``, then core's bundled
+# ``_send_weixin``, elnox_cli/gateway_setup_wizard.py ``_setup_weixin``, then core's bundled
 # plugins/platforms/weixin until Weixin left core for this official plugin).
 # ---------------------------------------------------------------------------
 
@@ -1462,7 +1462,7 @@ _INSTALL_HINT = "Weixin: aiohttp/cryptography not installed"
 _env_configured = env_is_connected("WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN")
 
 
-# Core's placeholder rule for platform tokens (``hermes_cli.auth.has_usable_secret(min_length=4)``, applied
+# Core's placeholder rule for platform tokens (``elnox_cli.auth.has_usable_secret(min_length=4)``, applied
 # by ``gateway.config._validate_gateway_config`` while Weixin was a core platform): a copied example value
 # never starts the adapter.
 _PLACEHOLDER_SECRET_VALUES = frozenset({
@@ -1531,40 +1531,40 @@ _WEIXIN_GROUP_NOTE = (
 
 
 def _print_info_lines(*lines: str) -> None:
-    from hermes_cli.cli_output import print_info
+    from elnox_cli.cli_output import print_info
     for line in lines:
         print_info(line)
 
 
 def interactive_setup() -> None:
-    """``hermes gateway setup`` flow for Weixin / WeChat personal accounts (QR login via :func:`qr_login`),
+    """``elnox gateway setup`` flow for Weixin / WeChat personal accounts (QR login via :func:`qr_login`),
     through the public setup helpers so the prompts and output match every other wizard."""
-    from hermes_cli.cli_output import print_error, print_info, print_success, print_warning
-    from hermes_cli.config import get_env_value, save_env_value
-    from hermes_cli.setup import prompt_choice, prompt_yes_no
-    from hermes_cli.gateway_setup_wizard import (
+    from elnox_cli.cli_output import print_error, print_info, print_success, print_warning
+    from elnox_cli.config import get_env_value, save_env_value
+    from elnox_cli.setup import prompt_choice, prompt_yes_no
+    from elnox_cli.gateway_setup_wizard import (
         confirm_reconfigure, offer_home_channel, print_setup_header, prompt_csv, save_env_values)
 
     print_setup_header("💬 Weixin / WeChat")
     print()
     _print_info_lines(
-        "  1. Hermes will open Tencent iLink QR login in this terminal.",
+        "  1. elnox will open Tencent iLink QR login in this terminal.",
         "  2. Use WeChat to scan and confirm the QR code.",
-        "  3. Hermes will store the returned account_id/token in ~/.hermes/.env.",
+        "  3. elnox will store the returned account_id/token in ~/.hermes/.env.",
         "  4. This adapter supports native text, image, video, and document delivery.",
     )
     if not confirm_reconfigure("Weixin", "WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN"):
         return
     if not check_weixin_requirements():
         print_error("  Missing dependencies: Weixin needs aiohttp and cryptography.")
-        print_info("  Install them, then rerun `hermes gateway setup`.")
+        print_info("  Install them, then rerun `elnox gateway setup`.")
         return
     print()
     if not prompt_yes_no("  Start QR login now?", True):
         print_info("  Cancelled.")
         return
     try:
-        credentials = asyncio.run(qr_login(str(get_hermes_home())))
+        credentials = asyncio.run(qr_login(str(get_elnox_home())))
     except KeyboardInterrupt:
         print()
         print_warning("  Weixin setup cancelled.")
@@ -1648,7 +1648,7 @@ def _standalone_send_policy() -> StandaloneSendPolicy:
 
 
 def core_ships_weixin() -> bool:
-    """True on a Hermes core that still bundles Weixin (``plugins/platforms/weixin``). Looks only inside the
+    """True on an elnox core that still bundles Weixin (``plugins/platforms/weixin``). Looks only inside the
     imported package's own ``__path__`` (a plain ``find_spec`` also consults meta-path finders, e.g. an
     editable install of another checkout); a directory holding only ``__pycache__`` is not a core that ships it."""
     import importlib
@@ -1672,7 +1672,7 @@ def platform_kwargs() -> dict[str, Any]:
         name=PLATFORM_NAME, label="Weixin / WeChat", adapter_factory=WeixinAdapter, check_fn=check_weixin_requirements,
         dashboard_label="Weixin / WeChat (Personal)",
         dashboard_description="Connect a personal WeChat account through Tencent's iLink Bot API.",
-        docs_url="https://github.com/NousResearch/hermes-official-plugins/tree/main/weixin",
+        docs_url="https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/weixin",
         dashboard_env_vars=("WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN", "WEIXIN_BASE_URL"),
         is_connected=_is_connected, required_env=["WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN"], install_hint=_INSTALL_HINT,
         config_connected_fn=_config_connected,
@@ -1689,9 +1689,9 @@ def platform_kwargs() -> dict[str, Any]:
 
 
 def register(ctx) -> None:
-    """Plugin entry point — called by the Hermes plugin loader."""
+    """Plugin entry point — called by the elnox plugin loader."""
     if core_ships_weixin():
         # Registering on top of the built-in would replace core's adapter with a second copy of it.
-        logger.info("weixin: this Hermes core still ships Weixin built in; the plugin stays inactive until core drops it")
+        logger.info("weixin: this elnox core still ships Weixin built in; the plugin stays inactive until core drops it")
         return
     ctx.register_platform(**platform_kwargs())

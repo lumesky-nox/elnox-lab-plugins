@@ -1,4 +1,4 @@
-"""hermes camofox signed-in: read-only per-origin cookie status, values never returned."""
+"""elnox camofox signed-in: read-only per-origin cookie status, values never returned."""
 
 from __future__ import annotations
 

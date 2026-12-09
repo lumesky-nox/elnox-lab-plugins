@@ -7,7 +7,7 @@ interface: accessibility snapshots with element refs, click/type/scroll by ref, 
 Every value is read per call through the active profile: ``CAMOFOX_*`` through
 ``agent.secret_scope.get_secret`` (the profile's ``.env`` under a multiplexed gateway, the process
 env otherwise) and ``browser.camofox.*`` / ``browser.command_timeout`` from that profile's
-``config.yaml``. Tab sessions are keyed by ``(hermes_home_key(), task_id)`` so one process serving
+``config.yaml``. Tab sessions are keyed by ``(elnox_home_key(), task_id)`` so one process serving
 several profiles never hands one profile's tab to another.
 """
 
@@ -25,8 +25,8 @@ from urllib.parse import SplitResult, urlsplit, urlunsplit
 import requests
 
 from agent.secret_scope import get_secret
-from hermes_cli.config import cfg_get, read_raw_config
-from hermes_constants import get_hermes_home, hermes_home_key
+from elnox_cli.config import cfg_get, read_raw_config
+from elnox_constants import get_elnox_home, elnox_home_key
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +107,7 @@ def _flag(env_name: str, camofox_cfg: dict[str, Any], cfg_key: str) -> bool:
 
 def get_camofox_state_dir() -> Path:
     """Profile-scoped root directory for Camofox persistence."""
-    return get_hermes_home() / "browser_auth" / "camofox"
+    return get_elnox_home() / "browser_auth" / "camofox"
 
 
 def get_camofox_identity(task_id: Optional[str] = None) -> dict[str, str]:
@@ -134,7 +134,7 @@ def get_agent_identity(agent_key: str) -> dict[str, str]:
 
 
 def status_identity() -> Optional[dict[str, str]]:
-    """The profile identity ``hermes camofox signed-in`` reports on, without creating a session.
+    """The profile identity ``elnox camofox signed-in`` reports on, without creating a session.
 
     Same precedence as ``get_session`` outside a task (external override → managed persistence),
     but nothing is registered and no server call is made. Returns ``None`` when only a random
@@ -175,7 +175,7 @@ def agent_key_from_task(task_id: Optional[str]) -> Optional[str]:
 
 def _camofox_identity_override(task_id: Optional[str], camofox_cfg: dict[str, Any]) -> Optional[dict[str, str]]:
     """Externally configured identity (an integration owning the visible Camofox browser shares a
-    user ID so Hermes works in the same browser profile), or None."""
+    user ID so elnox works in the same browser profile), or None."""
     user_id = _env_or_cfg("CAMOFOX_USER_ID", camofox_cfg, "user_id")
     if not user_id:
         return None
@@ -386,7 +386,7 @@ _sessions_lock = threading.Lock()
 
 
 def _session_key(task_id: Optional[str]) -> tuple[str, str]:
-    return hermes_home_key(), task_id or "default"
+    return elnox_home_key(), task_id or "default"
 
 
 def tab_path(session: dict[str, Any], suffix: str) -> str:
@@ -409,7 +409,7 @@ def _adopt_existing_tab(session: dict[str, Any], *, task_scoped: bool = False) -
         logger.debug("Camofox tab adoption failed for %s: %s", session.get("user_id"), exc)
         return session
     dict_tabs = [tab for tab in tabs if isinstance(tab, dict)] if isinstance(tabs, list) else []
-    # Only this session's own tabs: falling back to any tab of a shared userId attached Hermes to a tab
+    # Only this session's own tabs: falling back to any tab of a shared userId attached elnox to a tab
     # another session was driving. No match means browser_navigate opens a tab under our session key.
     candidates = [tab for tab in dict_tabs if tab.get("listItemId") == session.get("session_key")]
     tab_id = candidates[-1].get("tabId") if candidates else None
@@ -508,7 +508,7 @@ def forget_agent_identity(agent_key: str) -> dict[str, Any]:
     Run this after removing the agent (its cron job) so its tabs and session stop existing. Only the
     live session is torn down: the server owns the on-disk profile and exposes no route that deletes
     one, so the directory (one per userId under its profile dir) is left in place — remove it by hand
-    if the cookies must go too. See the README for the location and why Hermes does not touch it.
+    if the cookies must go too. See the README for the location and why elnox does not touch it.
     """
     identity = get_agent_identity(agent_key)
     user_id = identity["user_id"]

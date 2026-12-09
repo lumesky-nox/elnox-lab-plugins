@@ -14,7 +14,7 @@ import json
 from . import spotify_tools as _tools
 from .spotify_client import SpotifyAuthRequiredError
 
-NOT_CONFIGURED = "Spotify not configured — run `hermes spotify login`"
+NOT_CONFIGURED = "Spotify not configured — run `elnox spotify login`"
 PREMIUM_REQUIRED = "Spotify Premium required for playback control"
 UNAVAILABLE = "Spotify is unreachable right now"
 NOT_PLAYING = "Nothing is playing"

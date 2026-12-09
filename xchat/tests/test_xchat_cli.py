@@ -1,4 +1,4 @@
-"""Tests for the `hermes xchat` CLI — key-blob overwrite protection and
+"""Tests for the `elnox xchat` CLI — key-blob overwrite protection and
 secure blob writes. No network, no native SDK.
 """
 from __future__ import annotations

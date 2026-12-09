@@ -21,24 +21,24 @@ def find_singularity_executable() -> Optional[str]:
 
 
 def _terminal_config() -> dict:
-    from hermes_cli.config import load_config_readonly
+    from elnox_cli.config import load_config_readonly
     terminal = load_config_readonly().get("terminal")
     return terminal if isinstance(terminal, dict) else {}
 
 
 def _default_image() -> str:
     # Core's default sandbox image, as a docker:// reference Apptainer builds a SIF from.
-    from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
+    from elnox_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
     return f"docker://{DEFAULT_SANDBOX_IMAGE}"
 
 
 def configured_image() -> str:
     """``terminal.singularity_image`` from config.yaml, else ``TERMINAL_SINGULARITY_IMAGE`` (env or the
-    profile's ``.env``), else Hermes' default sandbox image. config.yaml wins over the env var, as it did
+    profile's ``.env``), else elnox' default sandbox image. config.yaml wins over the env var, as it did
     while core bridged the key."""
     value = _terminal_config().get("singularity_image")
     if value is None or not str(value).strip():
-        from hermes_cli.config import get_env_value
+        from elnox_cli.config import get_env_value
         value = get_env_value("TERMINAL_SINGULARITY_IMAGE")
     value = str(value or "").strip()
     return value or _default_image()
@@ -54,7 +54,7 @@ def as_apptainer_ref(image: str) -> str:
 
 
 def resolve_image(image: Optional[str]) -> str:
-    """The image for a new instance: the per-task override Hermes passes (batch runs register
+    """The image for a new instance: the per-task override elnox passes (batch runs register
     ``singularity_image``), else :func:`configured_image`."""
     return as_apptainer_ref((image or "").strip() or configured_image())
 
@@ -115,7 +115,7 @@ class SingularityProvider(TerminalEnvironmentProvider):
         exe = find_singularity_executable()
         lines = [f"Found {exe}." if exe else f"Singularity/Apptainer not found in PATH! Install: {_INSTALL_URL}"]
         lines.append(f"Image: {configured_image()} (change it with "
-                     "`hermes config set terminal.singularity_image <image>`).")
+                     "`elnox config set terminal.singularity_image <image>`).")
         return lines
 
     def doctor_checks(self) -> list[tuple[bool, str, str]]:

@@ -1,5 +1,5 @@
-"""The plugin next to a legacy mobile plugin, as Hermes loads both: found by Hermes' own plugin
-discovery in a temporary Hermes home, hooks fired through Hermes' own dispatch. What counts is who
+"""The plugin next to a legacy mobile plugin, as elnox loads both: found by elnox's own plugin
+discovery in a temporary elnox home, hooks fired through elnox's own dispatch. What counts is who
 sends a finished turn's notification: exactly one plugin, and this one whenever in doubt."""
 import json
 import logging
@@ -54,13 +54,13 @@ REPLY = "The draft is ready."
 
 def _hermes_plugins():
     try:
-        from hermes_cli import plugins
+        from elnox_cli import plugins
         return plugins
     except Exception:
         return None
 
 
-pytestmark = pytest.mark.skipif(_hermes_plugins() is None, reason="needs a Hermes checkout on PYTHONPATH")
+pytestmark = pytest.mark.skipif(_hermes_plugins() is None, reason="needs an elnox checkout on PYTHONPATH")
 
 
 def _install_old(home, name, source=None):
@@ -73,7 +73,7 @@ def _install_old(home, name, source=None):
 
 
 class Profile:
-    """One Hermes home with this plugin installed, loaded by Hermes' discovery."""
+    """One elnox home with this plugin installed, loaded by elnox' discovery."""
 
     def __init__(self, plugins, home, monkeypatch):
         self.plugins, self.home, self.monkeypatch = plugins, home, monkeypatch
@@ -82,7 +82,7 @@ class Profile:
         shutil.copytree(PUSH, home / "plugins" / CONNECTOR, ignore=shutil.ignore_patterns("tests", "__pycache__"))
 
     def load(self, enabled, install=(), config=None):
-        """Install the legacy stand-ins named, switch *enabled* on, and run Hermes' discovery."""
+        """Install the legacy stand-ins named, switch *enabled* on, and run elnox' discovery."""
         for name in install:
             _install_old(self.home, name)
         if config is None:
@@ -105,7 +105,7 @@ class Profile:
         return self
 
     def registered(self, plugin=CONNECTOR):
-        """What *plugin* holds in Hermes' registries now: {kind: sorted names}."""
+        """What *plugin* holds in elnox' registries now: {kind: sorted names}."""
         manager = self.plugins.get_plugin_manager()
         assert plugin in manager._plugins and not manager._plugins[plugin].error, manager._plugins.get(plugin)
         kinds = {}
@@ -123,7 +123,7 @@ class Profile:
         return entry.plugin_name if entry is not None else None
 
     def finish_turn(self, reply=REPLY):
-        """A whole app turn as Hermes fires it; returns who sent its notification:
+        """A whole app turn as elnox fires it; returns who sent its notification:
         ``{"connector": [bodies], "old": [bodies]}``."""
         self.monkeypatch.setenv("HERMES_HOME", str(self.home))
         self.turns += 1
@@ -154,7 +154,7 @@ class Profile:
 
 @pytest.fixture
 def hermes_home(tmp_path, monkeypatch):
-    """Makes temporary Hermes homes with this plugin installed, relay settings in the environment."""
+    """Makes temporary elnox homes with this plugin installed, relay settings in the environment."""
     plugins = _hermes_plugins()
     monkeypatch.setenv(RELAY_URL_ENV, "https://relay.example")
     monkeypatch.setenv(INSTALL_KEY_ENV, "k" * 43)
@@ -188,7 +188,7 @@ def test_without_a_legacy_plugin_this_plugin_sends(hermes):
 def test_a_sending_legacy_push_plugin_sends_alone(hermes, caplog):
     with caplog.at_level(logging.INFO):
         hermes.load([CONNECTOR, OLD_PUSH], install=[OLD_PUSH])
-        # Both registered: Hermes gives the platform to one of them, the legacy plugin.
+        # Both registered: elnox gives the platform to one of them, the legacy plugin.
         assert "post_llm_call" in hermes.registered().get("hook", [])
         assert hermes.push_owner() == OLD_PUSH
         # One finished turn sends once, from the legacy plugin; this plugin posts no activity either.
@@ -302,7 +302,7 @@ def test_reloading_after_the_legacy_push_plugin_is_removed_sends_again(hermes):
 
 @pytest.mark.parametrize("shape", ["manifest only", "import raises", "register raises"])
 def test_a_legacy_push_plugin_that_is_on_but_does_not_load_changes_nothing(hermes, shape):
-    """Switched on is not evidence: a legacy plugin Hermes could not load sends nothing."""
+    """Switched on is not evidence: a legacy plugin elnox could not load sends nothing."""
     broken = {"manifest only": False, "import raises": "raise RuntimeError('broken install')\n",
               "register raises": "def register(ctx):\n    raise RuntimeError('broken install')\n"}[shape]
     for name in (OLD_PUSH, OLD_DEVICE):
@@ -338,7 +338,7 @@ def test_a_legacy_plugin_that_is_installed_but_not_on_changes_nothing(hermes):
 @pytest.mark.skipif(sys.platform == "win32" or not hasattr(os, "geteuid") or os.geteuid() == 0,
                     reason="needs a file mode that denies reading")
 def test_with_an_unreadable_config_this_plugin_sends_once_hermes_loads_it(hermes):
-    """Whatever Hermes makes of a config it cannot read, a load of this plugin sends."""
+    """Whatever elnox makes of a config it cannot read, a load of this plugin sends."""
     hermes.load([CONNECTOR], install=[OLD_PUSH, OLD_DEVICE])
     (hermes.home / "config.yaml").chmod(0)
     try:
@@ -374,9 +374,9 @@ def test_push_goes_to_the_legacy_plugin_at_a_reload_and_comes_back_once_it_is_re
     enabled = [CONNECTOR, OLD_PUSH, OLD_DEVICE]
     hermes.pair_through_this_plugin()
     assert hermes.load(enabled).finish_turn() == CONNECTOR_SENDS
-    # What a released app does: it installs the legacy plugins; Hermes then loads its plugins again.
+    # What a released app does: it installs the legacy plugins; elnox then loads its plugins again.
     assert hermes.load(enabled, install=[OLD_PUSH, OLD_DEVICE]).finish_turn() == OLD_SENDS
-    # What the app's update does: remove the legacy folders; Hermes loads its plugins again.
+    # What the app's update does: remove the legacy folders; elnox loads its plugins again.
     shutil.rmtree(hermes.home / "plugins" / OLD_PUSH)
     shutil.rmtree(hermes.home / "plugins" / OLD_DEVICE)
     hermes.load(enabled)

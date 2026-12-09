@@ -1,6 +1,6 @@
-"""OpenClaw → Hermes migration: ``hermes import-agent openclaw`` and the older ``hermes claw``
+"""OpenClaw → elnox migration: ``elnox import-agent openclaw`` and the older ``elnox claw``
 spelling (``claw migrate`` / ``claw cleanup``). Formerly built into Hermes core
-(``hermes_cli/claw.py``); flags, defaults and the secrets posture are unchanged.
+(``elnox_cli/claw.py``); flags, defaults and the secrets posture are unchanged.
 
 The migration itself is the bundled skill's stdlib-only script, loaded by file path so the agent
 (via the ``openclaw-migration`` skill) and this command run the same code.
@@ -17,22 +17,22 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Optional
 
-from hermes_cli.cli_output import (print_error, print_header, print_info, print_success,
+from elnox_cli.cli_output import (print_error, print_header, print_info, print_success,
                                    print_warning, prompt_yes_no)
-from hermes_cli.colors import Colors, color
+from elnox_cli.colors import Colors, color
 
 logger = logging.getLogger(__name__)
 
-# Next to the skill's SKILL.md, so the skill's relative `scripts/openclaw_to_hermes.py` resolves.
+# Next to the skill's SKILL.md, so the skill's relative `scripts/openclaw_to_elnox.py` resolves.
 MIGRATION_SCRIPT = (Path(__file__).resolve().parent / "skills" / "openclaw-migration" / "scripts"
-                    / "openclaw_to_hermes.py")
+                    / "openclaw_to_elnox.py")
 
 # Known OpenClaw directory names (current + legacy)
 _OPENCLAW_DIR_NAMES = (".openclaw", ".clawdbot", ".moltbot")
 # pgrep -f ERE anchored on a node interpreter as argv[0] (``node /usr/local/bin/openclaw gateway``).
 _OPENCLAW_NODE_CMDLINE_RE = r"^(\S*/)?node(js)?\s.*(openclaw|clawd)"
 
-# `hermes import-agent openclaw` / `hermes claw migrate` flags/defaults (import-agent leaves the
+# `elnox import-agent openclaw` / `elnox claw migrate` flags/defaults (import-agent leaves the
 # openclaw-only flags at None so it can tell they were passed). Secrets are never included
 # implicitly: --migrate-secrets is required even under --preset full (OpenClaw's two-phase
 # posture); no silent API-key import.
@@ -61,7 +61,7 @@ def _print_banner(title: str) -> None:
     """Print the magenta boxed banner shared by the claw subcommands."""
     print()
     rule = "─" * 57
-    for line in (f"┌{rule}┐", f"│          ☤ Hermes — {title:<35s}│", f"└{rule}┘"):
+    for line in (f"┌{rule}┐", f"│          ☤ elnox — {title:<35s}│", f"└{rule}┘"):
         print(color(line, Colors.MAGENTA))
 
 
@@ -110,7 +110,7 @@ def _detect_openclaw_processes() -> list[str]:
         # bounded_probe_run: plain subprocess.run(timeout=...) can hang forever on Windows when a
         # conhost.exe descendant holds duplicated pipe handles — a hang is not an exception.
         # See #87134.
-        from hermes_cli._subprocess_compat import bounded_probe_run
+        from elnox_cli._subprocess_compat import bounded_probe_run
         try:
             for exe in ("openclaw.exe", "clawd.exe"):
                 result = bounded_probe_run(["tasklist", "/FI", f"IMAGENAME eq {exe}"], timeout=5)
@@ -162,7 +162,7 @@ def _warn_if_openclaw_running(auto_yes: bool) -> None:
         auto_yes, "OpenClaw appears to be running:", running,
         ("Messaging platforms (Telegram, Discord, Slack) only allow one "
          "active session per bot token. If you continue, both OpenClaw and "
-         "Hermes may try to use the same token, causing disconnects.",
+         "elnox may try to use the same token, causing disconnects.",
          "Recommendation: stop OpenClaw before migrating."),
         "Continue anyway?", declined="Migration cancelled. Stop OpenClaw and try again.",
         non_tty=("Non-interactive session — continuing to preview only.",),
@@ -185,7 +185,7 @@ def _warn_if_gateway_running(auto_yes: bool) -> None:
     if liveness.running:
         profile = None
         with contextlib.suppress(Exception):
-            from hermes_cli.profiles import get_active_profile_name
+            from elnox_cli.profiles import get_active_profile_name
             profile = get_active_profile_name()
         if liveness.source == "multiplexer" and profile and profile != "default":
             # Served profile: its platforms live under `<profile>:<platform>` in the host record.
@@ -195,11 +195,11 @@ def _warn_if_gateway_running(auto_yes: bool) -> None:
     connected = [name for name, info in platforms.items()
                  if isinstance(info, dict) and info.get("state") == "connected"]
     if connected and _warn_running(
-        auto_yes, "Hermes gateway is running with active connections: " + ", ".join(connected), [],
+        auto_yes, "elnox gateway is running with active connections: " + ", ".join(connected), [],
         ("Migrating bot tokens while the gateway is active will cause "
          "conflicts (Telegram, Discord, and Slack only allow one active "
          "session per token).",
-         "Recommendation: stop the host gateway first with 'hermes gateway stop'."),
+         "Recommendation: stop the host gateway first with 'elnox gateway stop'."),
         "Continue anyway?", declined="Migration cancelled. Stop the gateway and try again.",
     ) is False:
         sys.exit(0)
@@ -207,7 +207,7 @@ def _warn_if_gateway_running(auto_yes: bool) -> None:
 
 def _load_migration_module(script_path: Path):
     """Dynamically load the migration script as a module."""
-    spec = importlib.util.spec_from_file_location("openclaw_to_hermes", script_path)
+    spec = importlib.util.spec_from_file_location("openclaw_to_elnox", script_path)
     if spec is None or spec.loader is None:
         return None
     # Register in sys.modules so @dataclass can resolve the module (Python 3.11+ requires this).
@@ -251,18 +251,18 @@ def _archive_directory(source_dir: Path, dry_run: bool = False) -> Path:
 
 
 def claw_command(args):
-    """Route hermes claw subcommands."""
+    """Route elnox claw subcommands."""
     action = getattr(args, "claw_action", None)
     if action == "migrate":
         migrate_command(args)
     elif action in {"cleanup", "clean"}:
         cleanup_command(args)
     else:
-        print("Usage: hermes claw <command> [options]\n\nCommands:\n"
-              "  migrate          Migrate settings from OpenClaw to Hermes "
-              "(same as 'hermes import-agent openclaw')\n"
+        print("Usage: elnox claw <command> [options]\n\nCommands:\n"
+              "  migrate          Migrate settings from OpenClaw to elnox "
+              "(same as 'elnox import-agent openclaw')\n"
               "  cleanup          Archive leftover OpenClaw directories after migration\n\n"
-              "Run 'hermes claw <command> --help' for options.")
+              "Run 'elnox claw <command> --help' for options.")
 
 
 def _migrate_options(args) -> SimpleNamespace:
@@ -272,9 +272,9 @@ def _migrate_options(args) -> SimpleNamespace:
 
 
 def migrate_command(args):
-    """Run the OpenClaw → Hermes migration: preflight, preview, confirm, back up, apply."""
-    from hermes_cli.config import get_config_path, load_config, save_config
-    from hermes_constants import get_hermes_home
+    """Run the OpenClaw → elnox migration: preflight, preview, confirm, back up, apply."""
+    from elnox_cli.config import get_config_path, load_config, save_config
+    from elnox_constants import get_elnox_home
 
     opts = _migrate_options(args)
     # Explicit --source, else first existing of current + legacy names; default to ~/.openclaw.
@@ -285,8 +285,8 @@ def migrate_command(args):
         return _error_block(
             f"OpenClaw directory not found: {opts.source_dir}",
             "Make sure your OpenClaw installation is at the expected path.",
-            "You can specify a custom path: hermes import-agent openclaw --source /path/to/.openclaw")
-    opts.hermes_home = get_hermes_home()
+            "You can specify a custom path: elnox import-agent openclaw --source /path/to/.openclaw")
+    opts.hermes_home = get_elnox_home()
     print()
     print_header("Migration Settings")
     _info(f"Source:      {opts.source_dir}", f"Target:      {opts.hermes_home}",
@@ -308,9 +308,9 @@ def migrate_command(args):
     print()
     if _confirm(opts.yes, "Proceed with migration?", default=True, declined="Migration cancelled.",
                 non_tty=("Non-interactive session — preview only.",
-                         "To execute, re-run with: hermes import-agent openclaw --yes")):
+                         "To execute, re-run with: elnox import-agent openclaw --yes")):
         _apply_migration(run_migrator, opts)
-    # Source directory is left untouched — archiving is `hermes claw cleanup`'s job.
+    # Source directory is left untouched — archiving is `elnox claw cleanup`'s job.
 
 
 def _load_migrator(script_path: Path, opts: SimpleNamespace) -> Optional[Callable[[bool], dict]]:
@@ -353,17 +353,17 @@ def _preview_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespa
     _print_migration_report(preview_report, dry_run=True, compact_skipped=opts.from_setup)
     if opts.dry_run:  # only a real --dry-run is told how to run for real; otherwise the question follows
         _info("", "To execute the migration, run without --dry-run:",
-              f"  hermes import-agent openclaw --preset {preview_report.get('preset', 'full')}")
+              f"  elnox import-agent openclaw --preset {preview_report.get('preset', 'full')}")
     if opts.dry_run or (count == 0 and conflicts == 0):
         return False
     # Modelled on OpenClaw's assertConflictFreePlan(): apply is a safe no-op on conflicts unless
     # the user opts in to overwriting — otherwise "yes, proceed" would silently skip every
     # conflicting item.
     if conflicts > 0 and not opts.overwrite:
-        from hermes_constants import display_hermes_home
+        from elnox_constants import display_elnox_home
         _error_block(
             f"Plan has {conflicts} conflict(s). Refusing to apply.",
-            f"Each conflict is an item whose target already exists in {display_hermes_home()}/. "
+            f"Each conflict is an item whose target already exists in {display_elnox_home()}/. "
             "Re-run with --overwrite to replace conflicting targets (item-level "
             "backups are written to the migration report directory).",
             "Or re-run with --dry-run to review the full plan.")
@@ -378,8 +378,8 @@ def _apply_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespace
     backup_archive: Optional[Path] = None
     if not opts.no_backup:
         try:
-            from hermes_cli.backup import create_pre_migration_backup
-            from hermes_cli.sizefmt import format_bytes as _format_size
+            from elnox_cli.backup import create_pre_migration_backup
+            from elnox_cli.sizefmt import format_bytes as _format_size
             backup_archive = create_pre_migration_backup(hermes_home=opts.hermes_home)
             if backup_archive:
                 print()
@@ -394,7 +394,7 @@ def _apply_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespace
         except Exception as e:
             return _error_block(
                 f"Could not create pre-migration backup: {e}",
-                "Re-run with --no-backup to skip, or free up disk space under the Hermes home.",
+                "Re-run with --no-backup to skip, or free up disk space under the elnox home.",
                 debug="Pre-migration backup error")
     try:
         report = run_migrator(True)
@@ -425,7 +425,7 @@ def cleanup_command(args):
          "immediately recreate an empty skeleton directory, destroying your config.",
          "Stop OpenClaw first: systemctl --user stop openclaw-gateway.service"),
         "Proceed anyway?",
-        declined="Aborted. Stop OpenClaw first, then re-run: hermes claw cleanup",
+        declined="Aborted. Stop OpenClaw first, then re-run: elnox claw cleanup",
         non_tty=("Non-interactive session — aborting. Stop OpenClaw and re-run.",)):
         return
     total_archived = 0
@@ -436,7 +436,7 @@ def cleanup_command(args):
             print_info(f"Would archive: {source_dir} → {archive_path}")
         elif _confirm(auto_yes, f"Archive {source_dir}?", default=True, declined="Skipped.",
                       non_tty=(f"Non-interactive session — would archive: {source_dir}",
-                               "To execute, re-run with: hermes claw cleanup --yes")):
+                               "To execute, re-run with: elnox claw cleanup --yes")):
             try:
                 archive_path = _archive_directory(source_dir)
                 print_success(f"Archived: {source_dir} → {archive_path}")
@@ -491,7 +491,7 @@ def _print_rows(rows: list[str], shown: int) -> None:
 
 
 def _print_migration_report(report: dict, dry_run: bool, *, compact_skipped: bool = False):
-    """Print a formatted migration report. ``compact_skipped`` (inside ``hermes setup``) folds the
+    """Print a formatted migration report. ``compact_skipped`` (inside ``elnox setup``) folds the
     skipped items, mostly things this OpenClaw setup does not have, into one line; the report file
     written on apply still lists each one."""
     summary, items = report.get("summary", {}), report.get("items", [])
@@ -548,5 +548,5 @@ def _print_next_steps(items: list) -> None:
             "  Your OPENROUTER_API_KEY and other provider keys must be added manually."):
             print(color(line, Colors.YELLOW))
         _info("", "To migrate API keys, re-run with:",
-              "  hermes import-agent openclaw --migrate-secrets", "", "Or add your key manually:",
-              "  hermes config set OPENROUTER_API_KEY sk-or-v1-...")
+              "  elnox import-agent openclaw --migrate-secrets", "", "Or add your key manually:",
+              "  elnox config set OPENROUTER_API_KEY sk-or-v1-...")

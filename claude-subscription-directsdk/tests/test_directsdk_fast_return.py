@@ -231,7 +231,7 @@ def test_max_turns_tools_return_without_reading_exit_code(native_case):
 
 def test_a_tool_call_cut_at_max_tokens_returns_finish_length(native_case):
     """#164: native keeps the unparsable call and answers it locally (error_max_turns, exit 1). The answer reaches
-    Hermes as finish length with the call's raw arguments (never run, the request is re-sent), not a failed turn."""
+    elnox as finish length with the call's raw arguments (never run, the request is re-sent), not a failed turn."""
     with native_case(cut=True, subtype='error_max_turns', is_error=True, exitcode=1,
                      forbid_returncode=True) as state:
         result = state.client.create(**REQUEST)

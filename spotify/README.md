@@ -1,12 +1,10 @@
-<p align="center"><img src="../assets/spotify.jpg" alt="Spotify: official Hermes Agent plugin" width="100%"></p>
+# Spotify for elnox agent
 
-# Spotify for Hermes Agent
+> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-spotify`](https://github.com/NousResearch/hermes-spotify).
 
-> Part of the [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly [`NousResearch/hermes-spotify`](https://github.com/NousResearch/hermes-spotify), which is archived; this directory carries its full history.
-
-Official [Hermes Agent](https://github.com/NousResearch/hermes-agent) plugin for
+[elnox agent](https://github.com/lumesky-nox/elnox-lab) plugin for
 [Spotify](https://www.spotify.com/). It gives the agent seven tools over the Spotify Web API and adds
-a `hermes spotify` command for logging in:
+a `elnox spotify` command for logging in:
 
 | Tool | What it does |
 |---|---|
@@ -18,30 +16,30 @@ a `hermes spotify` command for logging in:
 | `spotify_albums` | Album metadata and track lists |
 | `spotify_library` | Saved tracks and albums: list, save, remove |
 
-This used to be built into Hermes core. It now ships as a standalone plugin with the same toolset
+This used to be built into elnox core. It now ships as a standalone plugin with the same toolset
 (`spotify`), tool names and schemas, env vars and stored login. **If you already used Spotify with
-Hermes, you don't need to do anything:** `hermes update` (or the first start after updating) installs
+elnox, you don't need to do anything:** `elnox update` (or the first start after updating) installs
 and enables this plugin for you and your login keeps working. The one change is the login command:
-`hermes auth spotify` is now `hermes spotify login`.
+`elnox auth spotify` is now `elnox spotify login`.
 
 ## Install
 
-From the Hermes plugin catalog:
+From the upstream plugin catalog:
 
 ```bash
-hermes plugins install spotify
-hermes tools enable spotify      # the toolset is opt-in
-hermes spotify login
+elnox plugins install lumesky-nox/elnox-lab-plugins#spotify
+elnox tools enable spotify      # the toolset is opt-in
+elnox spotify login
 ```
 
-Plugins are installed per profile: use `hermes -p <profile> plugins install spotify` for another
-profile. The only Python dependencies are `httpx` and `cryptography`, both of which Hermes already
+Plugins are installed per profile: use `elnox -p <profile> plugins install lumesky-nox/elnox-lab-plugins#spotify` for another
+profile. The only Python dependencies are `httpx` and `cryptography`, both of which elnox already
 ships.
 
 ## Logging in
 
 Spotify requires every user to register their own lightweight developer app (Spotify does not allow
-a shared public client). `hermes spotify login` walks you through it the first time:
+a shared public client). `elnox spotify login` walks you through it the first time:
 
 1. It opens <https://developer.spotify.com/dashboard>. Click **Create app** and use
    `http://127.0.0.1:43827/spotify/callback` as the **Redirect URI**, with **Web API** checked.
@@ -60,13 +58,13 @@ a shared public client). `hermes spotify login` walks you through it the first t
    `auth.json` and refreshed automatically.
 
 ```bash
-hermes spotify login [--client-id ID] [--redirect-uri URI] [--scope "..."] [--no-browser] [--timeout S]
-hermes spotify status
-hermes spotify logout
+elnox spotify login [--client-id ID] [--redirect-uri URI] [--scope "..."] [--no-browser] [--timeout S]
+elnox spotify status
+elnox spotify logout
 ```
 
 Over SSH, forward the callback port first (`ssh -N -L 43827:127.0.0.1:43827 user@host`) and run
-`hermes spotify login --no-browser`. See
+`elnox spotify login --no-browser`. See
 [OAuth over SSH](https://hermes-agent.nousresearch.com/docs/guides/oauth-over-ssh).
 
 | Variable | Purpose |
@@ -79,7 +77,7 @@ Over SSH, forward the callback port first (`ssh -N -L 43827:127.0.0.1:43827 user
 The requested scopes are fixed at login time. The default set includes
 `ugc-image-upload`, which the playlist cover upload needs. A profile that was
 logged in before that scope was added keeps its old token, so Spotify answers
-the upload with "insufficient client scope". Run `hermes spotify login` again
+the upload with "insufficient client scope". Run `elnox spotify login` again
 to pick up the new scope.
 
 ## Playlist covers
@@ -93,7 +91,7 @@ image. It takes an `image_url` - an `http(s)` URL or a `data:` URL - and
  "image_url": "https://example.com/cover.png"}
 ```
 
-The image is fetched through Hermes' image-source resolver, so the usual size
+The image is fetched through elnox's image-source resolver, so the usual size
 and URL-policy checks apply, and it is re-encoded as JPEG: Spotify's cover
 endpoint accepts only JPEG, in a base64 body of at most 256 KB. An image that
 does not fit is shrunk until it does. Local file paths are not accepted; host
@@ -114,8 +112,8 @@ messaging gateway (Discord, Telegram, Slack, ...):
 
 Anything else prints the usage line. The subcommands call the same tools the model does, so
 playback state, device selection and Premium restrictions behave identically; without a stored
-login they answer "Spotify not configured — run `hermes spotify login`". One `/spotify` command
-keeps clear of Hermes' own `/pause` and `/queue`.
+login they answer "Spotify not configured — run `elnox spotify login`". One `/spotify` command
+keeps clear of elnox's own `/pause` and `/queue`.
 
 ## Free vs Premium
 
@@ -141,7 +139,7 @@ the devices that are available, rather than silently falling back to Spotify's c
 
 ## Development
 
-The tests import Hermes core, so run them with a hermes-agent checkout on `PYTHONPATH`:
+The tests import elnox core, so run them with a hermes-agent checkout on `PYTHONPATH`:
 
 ```bash
 PYTHONPATH=/path/to/hermes-agent python -m pytest

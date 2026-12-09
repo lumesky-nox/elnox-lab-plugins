@@ -1,7 +1,7 @@
 """``/delegation`` against core's real ``ctx.delegation_backends`` and real choice picker.
 
 Skips on a core without them (``agent.delegation_backends.DelegationBackends``,
-``hermes_cli.plugin_choices``). The plugin is installed into a temp ``HERMES_HOME``, loaded by core's
+``elnox_cli.plugin_choices``). The plugin is installed into a temp ``HERMES_HOME``, loaded by core's
 ``PluginManager``, and its registered handler is called through ``invoke_plugin_command`` with a real
 asker bound (or none, as on a surface that cannot ask), the way a surface does.
 
@@ -17,11 +17,11 @@ import shutil
 import pytest
 
 backends = pytest.importorskip("agent.delegation_backends", reason="core without delegation backends API")
-plugin_choices = pytest.importorskip("hermes_cli.plugin_choices", reason="core without ctx.ask_choice")
+plugin_choices = pytest.importorskip("elnox_cli.plugin_choices", reason="core without ctx.ask_choice")
 if not hasattr(backends, "DelegationBackends"):
     pytest.skip("core without ctx.delegation_backends", allow_module_level=True)
 
-import hermes_yaml as yaml  # noqa: E402
+import elnox_yaml as yaml  # noqa: E402
 
 ROUTES = [{"name": "fast", "description": "Quick.", "provider": "openrouter", "model": "m1"}]
 KEY = "chat-core-1"
@@ -32,7 +32,7 @@ before_apply_now = pytest.mark.skipif(APPLY_NOW, reason="core with set_global_ba
 
 @pytest.fixture
 def handler(tmp_path, plugin_root):
-    from hermes_cli.plugins import PluginManager
+    from elnox_cli.plugins import PluginManager
 
     home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
@@ -54,7 +54,7 @@ def _saved(home):
 
 
 def _run(handler, args, asker=None):
-    from hermes_cli.plugin_command_dispatch import invoke_plugin_command
+    from elnox_cli.plugin_command_dispatch import invoke_plugin_command
     call = lambda: invoke_plugin_command(handler, args, source=None, session_id=KEY, session_key=KEY,  # noqa: E731
                                          platform="telegram")
     if asker is None:
@@ -102,8 +102,8 @@ def test_with_no_asker_bound_the_command_answers_with_the_text_listing(handler):
 
 def test_a_managed_install_reports_cores_refusal(handler, monkeypatch):
     fn, home = handler
-    monkeypatch.setattr("hermes_cli.config.is_managed", lambda: True)
-    monkeypatch.setattr("hermes_cli.config.get_managed_system", lambda: "nix")
+    monkeypatch.setattr("elnox_cli.config.is_managed", lambda: True)
+    monkeypatch.setattr("elnox_cli.config.get_managed_system", lambda: "nix")
     reply = _run(fn, "model_map")
     assert reply.startswith("Not switched:") and "nix" in reply.lower()
     assert _saved(home) == "default"
@@ -114,7 +114,7 @@ def test_now_on_a_core_before_apply_now_saves_and_says_it_needs_a_newer_hermes(h
     fn, home = handler
     reply = _run(fn, "model_map --now")
     assert _saved(home) == "model_map"
-    assert "newer Hermes" in reply and "next session" in reply
+    assert "newer elnox" in reply and "next session" in reply
 
 
 def _agent():

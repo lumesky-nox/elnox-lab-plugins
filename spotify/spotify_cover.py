@@ -2,7 +2,7 @@
 
 Spotify takes a cover as raw base64-encoded JPEG data in the request body
 (``Content-Type: image/jpeg``) and refuses anything over 256 KB. The bytes are
-resolved through Hermes' image-source safety path, then re-encoded as JPEG so
+resolved through elnox' image-source safety path, then re-encoded as JPEG so
 the body fits the limit.
 """
 
@@ -76,7 +76,7 @@ def resolve_cover_image(image_url: str) -> str:
 
     Only an http(s) URL or a ``data:`` URL is accepted: a local path is
     rejected rather than read from the host's filesystem. The bytes are
-    fetched through Hermes' image-source resolver, so the usual size, type
+    fetched through elnox' image-source resolver, so the usual size, type
     and URL-policy checks apply.
     """
     source = (image_url or "").strip()

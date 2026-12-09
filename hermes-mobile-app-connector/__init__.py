@@ -1,4 +1,4 @@
-"""Hermes Mobile plugin: push notifications and paired device capabilities."""
+"""Mobile Connector plugin: push notifications and paired device capabilities."""
 
 from .device import register as _register_device
 from .legacy import note_installed_legacy_plugins, standing_aside_for_legacy_push

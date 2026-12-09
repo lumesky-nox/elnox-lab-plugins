@@ -1,5 +1,5 @@
 """Waits on a person in a gateway session, as the gateway reports them (``on_session_prompt`` /
-``on_session_prompt_settled``), with Hermes' modules stubbed and the contract's keyword arguments."""
+``on_session_prompt_settled``), with elnox' modules stubbed and the contract's keyword arguments."""
 import json
 import os
 import sys
@@ -20,7 +20,7 @@ ROUTE = "agent:main:local:dm:" + LIVE
 
 
 class GatewayPromptTestCase(unittest.TestCase):
-    """The plugin as register() hooks it up, in a profile's home, on a Hermes with the session
+    """The plugin as register() hooks it up, in a profile's home, on an elnox with the session
     prompt hooks; the session context is the gateway's for an app session (platform ``local``)."""
 
     def setUp(self):
@@ -36,7 +36,7 @@ class GatewayPromptTestCase(unittest.TestCase):
         redactor.redact_sensitive_text = lambda text, *, force: text.replace("sk-live-123", "[REDACTED]")
         self.adapter, constants = load_push_adapter(self.home)
         modules = patch.dict(sys.modules, {
-            "hermes_constants": constants, "gateway": types.ModuleType("gateway"),
+            "elnox_constants": constants, "gateway": types.ModuleType("gateway"),
             "gateway.session_context": context,
             "agent": types.ModuleType("agent"), "agent.redact": redactor,
             "persistence_assembly": None,
@@ -125,13 +125,13 @@ class SessionPromptNotificationTests(GatewayPromptTestCase):
         self.turn()
         cases = [
             ("sudo", {"command": "sudo apt install ffmpeg"}, "sudo", "Password needed",
-             "Hermes needs your administrator password to continue.\nCommand: sudo apt install ffmpeg"),
+             "elnox needs your administrator password to continue.\nCommand: sudo apt install ffmpeg"),
             ("secret", {"env_var": "OPENAI_API_KEY", "prompt": "Enter your OpenAI API key"}, "secret",
              "Secret needed", "Enter your OpenAI API key"),
             ("vault.unlock_prompt", {"backend": "bitwarden", "display_name": "Bitwarden"}, "input", "Input needed",
              "Unlock Bitwarden to continue."),
             ("vault.code", {"site": "github.com", "hint": "Check the authenticator"}, "input", "Input needed",
-             "Hermes needs a one-time code for github.com.\nCheck the authenticator"),
+             "elnox needs a one-time code for github.com.\nCheck the authenticator"),
             ("vault.save_login", {"site": "example.com"}, "input", "Input needed", "Save a login for example.com?"),
         ]
         for number, (method, params, kind, title, body) in enumerate(cases):
@@ -398,7 +398,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.prompt("sudo", "srq-sudo0000000", {"command": "sudo make install"})
         self.assertEqual([(p["kind"], p["hermes"]["request_id"]) for p, _ in self.sent],
                          [("approval", "appr-1"), ("clarify", "clar-1"), ("sudo", "srq-sudo0000000")])
-        # On a Hermes without the prompt hooks the human-input hook notifies, exactly as before.
+        # On an elnox without the prompt hooks the human-input hook notifies, exactly as before.
         self.sent.clear()
         self.reported.clear()
         self.adapter._SESSION_PROMPT_HOOKS = False
@@ -444,7 +444,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.assertEqual((self.sent, self.reported), ([], []))
 
     def hermes_platform(self):
-        """``on_human_input_request``'s ``platform`` as Hermes derives it (``tools/human_input_hooks.py``
+        """``on_human_input_request``'s ``platform`` as elnox derives it (``tools/human_input_hooks.py``
         ``_identity``): the process's ``HERMES_PLATFORM`` first, then the session's platform and source."""
         return (os.getenv("HERMES_PLATFORM") or self.env.get("HERMES_SESSION_PLATFORM")
                 or self.env.get("HERMES_SESSION_SOURCE") or "cli")
@@ -491,7 +491,7 @@ class CapabilityTests(unittest.TestCase):
         hooks = types.ModuleType("gateway.session_prompt_hooks")
         hooks.__spec__ = importlib.machinery.ModuleSpec("gateway.session_prompt_hooks", None)
         with tempfile.TemporaryDirectory() as home:
-            # Whichever Hermes is importable here: present, then absent (None in sys.modules: not importable).
+            # Whichever elnox is importable here: present, then absent (None in sys.modules: not importable).
             with patch.dict(sys.modules, {"gateway.session_prompt_hooks": hooks}):
                 adapter, _ = load_push_adapter(Path(home))
             self.assertIs(getattr(adapter, "_SESSION_PROMPT_HOOKS", None), True)

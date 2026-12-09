@@ -1,57 +1,57 @@
 ---
 name: openclaw-migration
-description: Import an OpenClaw setup (memories, skills) into Hermes.
+description: Import an OpenClaw setup (memories, skills) into elnox.
 version: 1.0.0
 author: Hermes Agent (Nous Research)
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [Migration, OpenClaw, Hermes, Memory, Persona, Import]
+    tags: [Migration, OpenClaw, elnox, Memory, Persona, Import]
     related_skills: [hermes-agent]
 ---
 
-# OpenClaw -> Hermes Migration
+# OpenClaw -> elnox Migration
 
-Use this skill when a user wants to move their OpenClaw setup into Hermes Agent with minimal manual cleanup.
+Use this skill when a user wants to move their OpenClaw setup into elnox agent with minimal manual cleanup.
 
 ## CLI Command
 
 For a quick, non-interactive migration, use the CLI command the agent-importers plugin provides:
 
 ```bash
-hermes import-agent openclaw              # Full interactive migration
-hermes import-agent openclaw --dry-run    # Preview what would be migrated
-hermes import-agent openclaw --preset user-data   # Migrate without secrets
-hermes import-agent openclaw --overwrite  # Overwrite existing conflicts
-hermes import-agent openclaw --source /custom/path/.openclaw  # Custom source
+elnox import-agent openclaw              # Full interactive migration
+elnox import-agent openclaw --dry-run    # Preview what would be migrated
+elnox import-agent openclaw --preset user-data   # Migrate without secrets
+elnox import-agent openclaw --overwrite  # Overwrite existing conflicts
+elnox import-agent openclaw --source /custom/path/.openclaw  # Custom source
 ```
 
-The older spelling `hermes claw migrate` (same flags) still works, and `hermes claw cleanup` archives the leftover OpenClaw directory afterwards. The CLI command runs the same migration script described below. Use this skill (via the agent) when you want an interactive, guided migration with dry-run previews and per-item conflict resolution.
+The older spelling `elnox claw migrate` (same flags) still works, and `elnox claw cleanup` archives the leftover OpenClaw directory afterwards. The CLI command runs the same migration script described below. Use this skill (via the agent) when you want an interactive, guided migration with dry-run previews and per-item conflict resolution.
 
-**First-time setup:** `hermes setup` offers to import from another agent (OpenClaw, Claude Code, Codex CLI, Cursor).
+**First-time setup:** `elnox setup` offers to import from another agent (OpenClaw, Claude Code, Codex CLI, Cursor).
 
 ## What this skill does
 
-It uses `scripts/openclaw_to_hermes.py` to:
+It uses `scripts/openclaw_to_elnox.py` to:
 
-- import `SOUL.md` into the Hermes home directory as `SOUL.md`
-- transform OpenClaw `MEMORY.md` and `USER.md` into Hermes memory entries
-- merge OpenClaw command approval patterns into Hermes `command_allowlist`
-- migrate Hermes-compatible messaging settings such as `TELEGRAM_ALLOWED_USERS`, and map OpenClaw's workspace folder to Hermes' `terminal.cwd` in `config.yaml`
+- import `SOUL.md` into the elnox home directory as `SOUL.md`
+- transform OpenClaw `MEMORY.md` and `USER.md` into elnox memory entries
+- merge OpenClaw command approval patterns into elnox `command_allowlist`
+- migrate Hermes-compatible messaging settings such as `TELEGRAM_ALLOWED_USERS`, and map OpenClaw's workspace folder to elnox' `terminal.cwd` in `config.yaml`
 - copy OpenClaw skills into `~/.hermes/skills/openclaw-imports/`
-- optionally copy the OpenClaw workspace instructions file into a chosen Hermes workspace
+- optionally copy the OpenClaw workspace instructions file into a chosen elnox workspace
 - mirror compatible workspace assets such as `workspace/tts/` into `~/.hermes/tts/`
-- archive non-secret docs that do not have a direct Hermes destination
+- archive non-secret docs that do not have a direct elnox destination
 - produce a structured report listing migrated items, conflicts, skipped items, and reasons
 
 ## Path resolution
 
 The helper script lives next to this `SKILL.md`, inside the agent-importers plugin:
 
-- `scripts/openclaw_to_hermes.py` (relative to this skill's directory)
+- `scripts/openclaw_to_elnox.py` (relative to this skill's directory)
 
-This skill ships with the plugin; it is not copied into the Hermes skills directory, so do not look for it there.
+This skill ships with the plugin; it is not copied into the elnox skills directory, so do not look for it there.
 
 Before running the helper:
 
@@ -79,7 +79,7 @@ With `--migrate-secrets`, it will also import a small allowlisted set of Hermes-
 
 ## User interaction protocol
 
-Hermes CLI supports the `clarify` tool for interactive prompts, but it is limited to:
+elnox CLI supports the `clarify` tool for interactive prompts, but it is limited to:
 
 - one choice at a time
 - up to 4 predefined choices
@@ -154,9 +154,9 @@ Execution gate:
 Use these exact `clarify` payload shapes as the default pattern:
 
 - `{"question":"Your existing SOUL.md conflicts with the imported one. What should I do?","choices":["keep existing","overwrite with backup","review first"]}`
-- `{"question":"One or more imported OpenClaw skills already exist in Hermes. How should I handle those skill conflicts?","choices":["keep existing skills","overwrite conflicting skills with backup","import conflicting skills under renamed folders"]}`
+- `{"question":"One or more imported OpenClaw skills already exist in elnox. How should I handle those skill conflicts?","choices":["keep existing skills","overwrite conflicting skills with backup","import conflicting skills under renamed folders"]}`
 - `{"question":"Choose migration mode: migrate only user data, or run the full compatible migration including allowlisted secrets?","choices":["user-data only","full compatible migration","cancel"]}`
-- `{"question":"Do you want to copy the OpenClaw workspace instructions file into a Hermes workspace?","choices":["skip workspace instructions","copy to a workspace path","decide later"]}`
+- `{"question":"Do you want to copy the OpenClaw workspace instructions file into an elnox workspace?","choices":["skip workspace instructions","copy to a workspace path","decide later"]}`
 - `{"question":"Please provide an absolute path where the workspace instructions should be copied."}`
 
 ## Decision-to-command mapping
@@ -192,7 +192,7 @@ After execution, treat the script's JSON output as the source of truth.
 10. If `report.skill_conflict_mode` is present, use it as the source of truth for the selected imported-skill conflict policy.
 11. If an item has `status="skipped"`, do not describe it as overwritten, backed up, migrated, or resolved.
 12. If `kind="soul"` has `status="skipped"` with reason `Target already matches source`, say it was left unchanged and do not mention a backup.
-13. If a renamed imported skill has an empty `details.backup`, do not imply the existing Hermes skill was renamed or backed up. Say only that the imported copy was placed in the new destination and reference `details.renamed_from` as the pre-existing folder that remained in place.
+13. If a renamed imported skill has an empty `details.backup`, do not imply the existing elnox skill was renamed or backed up. Say only that the imported copy was placed in the new destination and reference `details.renamed_from` as the pre-existing folder that remained in place.
 
 ## Migration presets
 
@@ -221,7 +221,7 @@ The helper script still supports category-level `--include` / `--exclude`, but t
 
 ## Commands
 
-Run the helper with Hermes' Python environment, which includes `ruamel.yaml`.
+Run the helper with elnox' Python environment, which includes `ruamel.yaml`.
 For a standalone Python environment, install `ruamel.yaml==0.18.17` first.
 
 In the commands below, `<skill-dir>` is the absolute directory holding this `SKILL.md` (see Path resolution above).
@@ -229,37 +229,37 @@ In the commands below, `<skill-dir>` is the absolute directory holding this `SKI
 Dry run with full discovery:
 
 ```bash
-python <skill-dir>/scripts/openclaw_to_hermes.py
+python <skill-dir>/scripts/openclaw_to_elnox.py
 ```
 
 When using the terminal tool, prefer an absolute invocation pattern such as:
 
 ```json
-{"command":"python /absolute/path/to/openclaw-migration/scripts/openclaw_to_hermes.py","workdir":"/home/USER"}
+{"command":"python /absolute/path/to/openclaw-migration/scripts/openclaw_to_elnox.py","workdir":"/home/USER"}
 ```
 
 Dry run with the user-data preset:
 
 ```bash
-python <skill-dir>/scripts/openclaw_to_hermes.py --preset user-data
+python <skill-dir>/scripts/openclaw_to_elnox.py --preset user-data
 ```
 
 Execute a user-data migration:
 
 ```bash
-python <skill-dir>/scripts/openclaw_to_hermes.py --execute --preset user-data --skill-conflict skip
+python <skill-dir>/scripts/openclaw_to_elnox.py --execute --preset user-data --skill-conflict skip
 ```
 
 Execute a full compatible migration:
 
 ```bash
-python <skill-dir>/scripts/openclaw_to_hermes.py --execute --preset full --migrate-secrets --skill-conflict skip
+python <skill-dir>/scripts/openclaw_to_elnox.py --execute --preset full --migrate-secrets --skill-conflict skip
 ```
 
 Execute with workspace instructions included:
 
 ```bash
-python <skill-dir>/scripts/openclaw_to_hermes.py --execute --preset user-data --skill-conflict rename --workspace-target "/absolute/workspace/path"
+python <skill-dir>/scripts/openclaw_to_elnox.py --execute --preset user-data --skill-conflict rename --workspace-target "/absolute/workspace/path"
 ```
 
 Do not use `$PWD` or the home directory as the workspace target by default. Ask for an explicit workspace path first.
@@ -267,11 +267,11 @@ Do not use `$PWD` or the home directory as the workspace target by default. Ask 
 ## Important rules
 
 1. Run a dry run before writing unless the user explicitly says to proceed immediately.
-2. Do not migrate secrets by default. Tokens, auth blobs, device credentials, and raw gateway config should stay out of Hermes unless the user explicitly asks for secret migration.
-3. Do not silently overwrite non-empty Hermes targets unless the user explicitly wants that. The helper script will preserve backups when overwriting is enabled.
+2. Do not migrate secrets by default. Tokens, auth blobs, device credentials, and raw gateway config should stay out of elnox unless the user explicitly asks for secret migration.
+3. Do not silently overwrite non-empty elnox targets unless the user explicitly wants that. The helper script will preserve backups when overwriting is enabled.
 4. Always give the user the skipped-items report. That report is part of the migration, not an optional extra.
 5. Prefer the primary OpenClaw workspace (`~/.openclaw/workspace/`) over `workspace.default/`. Only use the default workspace as fallback when the primary files are missing.
-6. Even in secret-migration mode, only migrate secrets with a clean Hermes destination. Unsupported auth blobs must still be reported as skipped.
+6. Even in secret-migration mode, only migrate secrets with a clean elnox destination. Unsupported auth blobs must still be reported as skipped.
 7. If the dry run shows a large asset copy, a conflicting `SOUL.md`, or overflowed memory entries, call those out separately before execution.
 8. Default to `user-data only` if the user is unsure.
 9. Only include `workspace-agents` when the user has explicitly provided a destination workspace path.
@@ -292,7 +292,7 @@ Do not use `$PWD` or the home directory as the workspace target by default. Ask 
 
 After a successful run, the user should have:
 
-- Hermes persona state imported
-- Hermes memory files populated with converted OpenClaw knowledge
+- elnox persona state imported
+- elnox memory files populated with converted OpenClaw knowledge
 - OpenClaw skills available under `~/.hermes/skills/openclaw-imports/`
 - a migration report showing any conflicts, omissions, or unsupported data

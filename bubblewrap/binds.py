@@ -2,7 +2,7 @@
 
 Some binds name a host path that configuration or the environment chose
 rather than the backend: the trust-anchor files of CA_BUNDLE_VARS
-(SSL_CERT_FILE and the rest), the Hermes scratch directory under
+(SSL_CERT_FILE and the rest), the elnox scratch directory under
 HERMES_HOME, the profile home under ``terminal.home_mode: profile`` and
 the operator's ``binds`` setting. bwrap resolves a bind
 source on the host at every spawn, with symlinks followed, so a name that
@@ -52,9 +52,9 @@ class BindGuard:
     safety policy refuses); never bound.
     *hermes_homes*: HERMES_HOME and the default HOME/.hermes, hidden as a
     whole; a bind resolving inside one is refused unless it lies under a
-    public root the caller names (the Python environment Hermes runs from,
+    public root the caller names (the Python environment elnox runs from,
     the scratch directory itself).
-    *masks*: every hidden path, the Hermes homes included. A path below one
+    *masks*: every hidden path, the elnox homes included. A path below one
     of them is out of a sandbox's reach even inside a writable root: the
     overlay covers it and the pins hold its parents in place.
     *writable*: directories a sandbox of this profile can write to: the
@@ -145,7 +145,7 @@ def _refusal(
         if _is_within(real, hermes_home):
             if any(_is_within(real, p) and _strictly_within(p, hermes_home) for p in public):
                 return None
-            return f"{real} lies in the Hermes home {hermes_home}, which the sandbox hides"
+            return f"{real} lies in the elnox home {hermes_home}, which the sandbox hides"
     unit = guard.home_hidden_unit(real)
     if unit is not None:
         entry = "a dot entry" if unit.startswith(".") else "an entry"
@@ -177,7 +177,7 @@ def bind_refusal(
     host, one that is not of *kind*, one that lies in a directory a sandbox
     can write to (unless bound at its own path, *dest*, directly under such
     a root), and with *hidden_rules* one that lies in a credential store,
-    in a hidden Hermes home outside the *public* roots, or in an entry of
+    in a hidden elnox home outside the *public* roots, or in an entry of
     HOME the sandbox hides, and a directory that holds any of those.
     """
     real = os.path.realpath(os.path.abspath(os.path.expanduser(path)))

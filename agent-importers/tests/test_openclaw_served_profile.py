@@ -1,6 +1,6 @@
 """Multiplex: one host gateway serves N profiles, and a served profile owns no ``gateway.pid`` of its
 own. The migration's "gateway is running with active connections" warning must still fire for it
-(ported from core's ``tests/hermes_cli/test_multiplex_host_topology_reporting.py``)."""
+(ported from core's ``tests/elnox_cli/test_multiplex_host_topology_reporting.py``)."""
 
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ def served_host(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_PROFILE", "served")
     monkeypatch.setenv("HERMES_GATEWAY_LOCK_DIR", str(locks))
-    monkeypatch.setattr("hermes_constants.get_default_hermes_root", lambda: root)
-    monkeypatch.setattr("hermes_cli.gateway.find_gateway_pids", list)
+    monkeypatch.setattr("elnox_constants.get_default_elnox_root", lambda: root)
+    monkeypatch.setattr("elnox_cli.gateway.find_gateway_pids", list)
     monkeypatch.setattr("gateway.status.is_gateway_runtime_lock_active", lambda lock_path=None: False)
     assert hr.claim_host_lock(hr.ROLE_GATEWAY)[0] is hr.HostLockOutcome.ACQUIRED
     hr.publish_record(hr.ROLE_GATEWAY, profiles=("default", "served"))

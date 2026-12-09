@@ -1,5 +1,5 @@
-"""``hermes import-agent grok-bot`` end to end through the plugin's own parser and handler, against a
-Bot's pasted export reply, the real cron store and a real Hermes home (no mocks)."""
+"""``elnox import-agent grok-bot`` end to end through the plugin's own parser and handler, against a
+Bot's pasted export reply, the real cron store and a real elnox home (no mocks)."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _jobs(home: Path) -> list[dict]:
 def test_pasted_export_becomes_paused_cron_jobs_skills_memories_and_soul(tmp_path, capsys):
     """The Bot's whole reply pasted into a file imports: a scheduled routine becomes a paused cron job
     with its skill attached, the event routine is kept as notes, and a re-run adds no duplicate."""
-    from hermes_cli.default_soul import DEFAULT_SOUL_MD
+    from elnox_cli.default_soul import DEFAULT_SOUL_MD
     home = tmp_path / ".hermes"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     reply = tmp_path / "reply.md"
@@ -77,21 +77,21 @@ def test_the_resume_hint_is_pasteable_from_a_named_profile(tmp_path, monkeypatch
     """Importing into a named profile prints `hermes cron resume` with that profile's `-p` selector,
     so the hint works when pasted anywhere (#265); the default profile keeps the bare form."""
     home = tmp_path / ".hermes" / "profiles" / "scout"
-    home.mkdir(parents=True)  # `hermes profile create scout` ran first, as the issue's repro does
+    home.mkdir(parents=True)  # `elnox profile create scout` ran first, as the issue's repro does
 
     def profiled_home():
         return home
 
     monkeypatch.setenv("HERMES_HOME", str(home))
-    import hermes_constants
-    monkeypatch.setattr(hermes_constants, "get_hermes_home", profiled_home)
+    import elnox_constants
+    monkeypatch.setattr(elnox_constants, "get_elnox_home", profiled_home)
     reply = tmp_path / "reply.json"
     reply.write_text(json.dumps(EXPORT), encoding="utf-8")
 
     _run(["grok-bot", "--source", str(reply), "-y"])
     out = capsys.readouterr().out
-    assert "hermes -p scout cron resume" in out and "hermes cron resume" not in out.replace(
-        "hermes -p scout cron resume", "")
+    assert "elnox -p scout cron resume" in out and "hermes cron resume" not in out.replace(
+        "elnox -p scout cron resume", "")
 
 
 def test_without_an_export_it_prints_the_prompt_and_failures_exit_non_zero(tmp_path, capsys):
@@ -102,7 +102,7 @@ def test_without_an_export_it_prints_the_prompt_and_failures_exit_non_zero(tmp_p
     home = tmp_path / ".hermes"
     _run(["grok-bot", "--dry-run"])
     out = capsys.readouterr().out
-    assert '"format": "grok-bot-export"' in out and "hermes import-agent grok-bot --source" in out
+    assert '"format": "grok-bot-export"' in out and "elnox import-agent grok-bot --source" in out
     assert not _jobs(home) and not (home / "grok-bot-import").exists()
 
     with pytest.raises(SystemExit) as missing:
@@ -172,7 +172,7 @@ def test_several_bots_are_offered_one_profile_each(tmp_path, monkeypatch, capsys
     carries the selector that makes it work when pasted (#265)."""
     import sys
 
-    from hermes_cli.default_soul import DEFAULT_SOUL_MD
+    from elnox_cli.default_soul import DEFAULT_SOUL_MD
     home = tmp_path / ".hermes"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     (home / ".env").write_text("OPENROUTER_API_KEY=sk-test\n", encoding="utf-8")
@@ -189,7 +189,7 @@ def test_several_bots_are_offered_one_profile_each(tmp_path, monkeypatch, capsys
     path.write_text(json.dumps(export), encoding="utf-8")
 
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
-    monkeypatch.setattr("hermes_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
+    monkeypatch.setattr("elnox_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
 
     _run(["grok-bot", "--source", str(path)])
 
@@ -198,23 +198,23 @@ def test_several_bots_are_offered_one_profile_each(tmp_path, monkeypatch, capsys
     assert "You are Scout" in (scout / "SOUL.md").read_text(encoding="utf-8")
     assert [j["name"] for j in _jobs(ava)] == ["Ava: Morning"]
     assert [j["name"] for j in _jobs(scout)] == ["Scout: Digest"]
-    # Cloned like `hermes profile create --clone`: credentials travel, so the profile chats at once.
+    # Cloned like `elnox profile create --clone`: credentials travel, so the profile chats at once.
     assert "OPENROUTER_API_KEY=sk-test" in (ava / ".env").read_text(encoding="utf-8")
     assert not _jobs(home)  # nothing was merged into the profile that ran the import
     out = capsys.readouterr().out
-    assert "hermes -p ava cron resume" in out and "hermes -p scout cron resume" in out
+    assert "elnox -p ava cron resume" in out and "elnox -p scout cron resume" in out
 
 
 def test_bot_profiles_are_created_through_the_public_cli(tmp_path, monkeypatch):
-    """The profiles are made by `hermes profile create --clone`, not by reaching into
-    `hermes_cli.profiles`: those functions are private core with no compatibility promise, so a
+    """The profiles are made by `elnox profile create --clone`, not by reaching into
+    `elnox_cli.profiles`: those functions are private core with no compatibility promise, so a
     routine release could move them and break the importer (catalog rule 9)."""
     import sys
 
-    import hermes_cli.profiles as profiles_mod
+    import elnox_cli.profiles as profiles_mod
 
     def _private(*args, **kwargs):
-        raise AssertionError("the importer called hermes_cli.profiles directly")
+        raise AssertionError("the importer called elnox_cli.profiles directly")
 
     for name in ("create_profile", "profile_exists", "get_profile_dir", "validate_profile_name"):
         monkeypatch.setattr(profiles_mod, name, _private, raising=False)
@@ -228,7 +228,7 @@ def test_bot_profiles_are_created_through_the_public_cli(tmp_path, monkeypatch):
     path.write_text(json.dumps(export), encoding="utf-8")
 
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
-    monkeypatch.setattr("hermes_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
+    monkeypatch.setattr("elnox_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
 
     _run(["grok-bot", "--source", str(path)])
 
@@ -238,7 +238,7 @@ def test_bot_profiles_are_created_through_the_public_cli(tmp_path, monkeypatch):
 
 def test_a_bot_profile_gets_its_role_even_when_this_profile_has_its_own_soul(tmp_path, monkeypatch):
     """`--clone` copies this profile's SOUL.md, and a Bot's role only replaces a SOUL.md that still
-    holds Hermes' default: a cloned personality would keep the role out and send it to memory —
+    holds elnox' default: a cloned personality would keep the role out and send it to memory —
     the merge #265 is about — so the Bot's profile must not start from this profile's identity."""
     import sys
 
@@ -252,7 +252,7 @@ def test_a_bot_profile_gets_its_role_even_when_this_profile_has_its_own_soul(tmp
     path.write_text(json.dumps(export), encoding="utf-8")
 
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
-    monkeypatch.setattr("hermes_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
+    monkeypatch.setattr("elnox_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
 
     _run(["grok-bot", "--source", str(path)])
 
@@ -264,7 +264,7 @@ def test_a_bot_profile_gets_its_role_even_when_this_profile_has_its_own_soul(tmp
 
 
 def test_a_bot_profile_that_cannot_be_created_stops_the_import(tmp_path, monkeypatch):
-    """Accepted one-profile-per-Bot but `hermes profile create` fails: exit 1 and import nothing,
+    """Accepted one-profile-per-Bot but `elnox profile create` fails: exit 1 and import nothing,
     never fall back to merging every Bot into this profile (the merge the user declined)."""
     import subprocess
     import sys
@@ -280,7 +280,7 @@ def test_a_bot_profile_that_cannot_be_created_stops_the_import(tmp_path, monkeyp
     path = tmp_path / "grok-bot-export.json"
     path.write_text(json.dumps(export), encoding="utf-8")
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
-    monkeypatch.setattr("hermes_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
+    monkeypatch.setattr("elnox_cli.cli_output.prompt_yes_no", lambda *a, **k: True)
     monkeypatch.setattr("agent_importers_plugin.cli._profile_cli", lambda *a: subprocess.CompletedProcess(
         a, 1, stdout="", stderr="Error: disk full"))
 
@@ -323,7 +323,7 @@ def test_imported_routine_delivers_to_the_configured_home_channel(tmp_path, monk
     job's output folder. The running process's env is the launch profile's: another profile's
     jobs only deliver through channels that profile itself configures."""
     from agent_importers_plugin.grok_bot import _delivery_target
-    from hermes_cli.default_soul import DEFAULT_SOUL_MD
+    from elnox_cli.default_soul import DEFAULT_SOUL_MD
     home = tmp_path / ".hermes"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     reply = tmp_path / "reply.md"
@@ -380,7 +380,7 @@ def test_schedule_text_only_routine_needs_a_schedule_and_import_is_recorded(tmp_
     """#266: a scheduled routine whose time is only in words is counted as needing a schedule
     (not silently filed as an event routine), and the import leaves a memory record naming the
     paused jobs so the agent does not offer to recreate them."""
-    from hermes_cli.default_soul import DEFAULT_SOUL_MD
+    from elnox_cli.default_soul import DEFAULT_SOUL_MD
     home = tmp_path / ".hermes"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     export = {"format": "grok-bot-export", "version": 1, "bots": [{

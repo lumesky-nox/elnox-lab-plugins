@@ -17,13 +17,13 @@ readiness or provider commands.
 
 ## Connect only when needed
 
-In Hermes this skill ships inside the `rea` plugin, and the same plugin
+In elnox this skill ships inside the `rea` plugin, and the same plugin
 registers the REA MCP server (`rea-agents@6.7.0`, stdio over `npx`). Nothing
 else needs registering: never run `rea-agents setup`, `rea setup` or
-`hermes mcp add rea`. Setup would add a second `mcp_servers.rea` entry to
+`elnox mcp add rea`. Setup would add a second `mcp_servers.rea` entry to
 `config.yaml` that replaces the plugin's server and its pinned version.
 
-Hermes loads MCP tools on demand. REA's tools (about 200) are behind the
+elnox loads MCP tools on demand. REA's tools (about 200) are behind the
 `tool_search` / `tool_describe` / `tool_call` bridge, not in the visible tool
 list. Search by capability (`rea open binary`, `rea javascript application`,
 `rea android package`), load the schema with `tool_describe`, then invoke it
@@ -206,7 +206,7 @@ selected provider. Do not treat those scopes as interchangeable.
 Before the first Ghidra-backed query, explain that importing and analyzing a
 large executable can take several minutes. `open_binary` validates the target;
 it does not mean native analysis has completed. This plugin allows 900 seconds
-for Ghidra startup; each Hermes MCP call uses Hermes' normal tool deadline (300
+for Ghidra startup; each elnox MCP call uses elnox' normal tool deadline (300
 seconds by default). The user can still cancel. Do not invent progress percentages or promise a fixed completion time.
 
 Keep the target open for related queries: the first native query does the
@@ -267,7 +267,7 @@ that static analysis observed execution. Runtime requests execute the declared
 target and lifecycle; do not broaden the target or action beyond those fields.
 
 Within the user's requested investigation, call static analysis tools
-directly. Hermes does not prompt before REA tools run, so ask the user first,
+directly. elnox does not prompt before REA tools run, so ask the user first,
 naming the exact command, process, app or device, before any call that
 executes or changes something outside REA's own session:
 

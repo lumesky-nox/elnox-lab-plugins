@@ -43,20 +43,20 @@ def test_no_default_is_configured_by_default(monkeypatch):
 
 def test_the_setting_is_read_from_the_spotify_config_section(monkeypatch):
     monkeypatch.setattr(
-        "hermes_cli.config.load_config_readonly",
+        "elnox_cli.config.load_config_readonly",
         lambda: {"spotify": {"default_device_name": "Kitchen Sonos"}})
     assert spotify_device.configured_default_device_name() == "Kitchen Sonos"
 
 
 def test_a_missing_section_reads_as_no_default(monkeypatch):
-    monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: {})
+    monkeypatch.setattr("elnox_cli.config.load_config_readonly", lambda: {})
     assert spotify_device.configured_default_device_name() == ""
 
 
 def test_an_unreadable_config_reads_as_no_default(monkeypatch):
     def boom():
         raise RuntimeError("no config")
-    monkeypatch.setattr("hermes_cli.config.load_config_readonly", boom)
+    monkeypatch.setattr("elnox_cli.config.load_config_readonly", boom)
     assert spotify_device.configured_default_device_name() == ""
 
 

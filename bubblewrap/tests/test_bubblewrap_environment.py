@@ -180,7 +180,7 @@ class TestSandboxIntegration:
 
     def test_secret_export_reaches_the_next_command_but_never_the_snapshot_file(self, env):
         # Cores with an in-memory secret channel (LocalEnvironment._secret_handoff) hand the shell
-        # its pipes as fds; the sandbox passes them through bwrap. Hermes 0.23 keeps exports in the
+        # its pipes as fds; the sandbox passes them through bwrap. elnox 0.23 keeps exports in the
         # snapshot file, so only the carry-over holds there.
         assert env.execute("export HERMES_PROBE_TOKEN=s3cr3t-probe")["returncode"] == 0
         result = env.execute('printf %s "$HERMES_PROBE_TOKEN"')
@@ -611,9 +611,9 @@ class TestEnvPassthroughParity:
 
     @pytest.mark.parametrize("mode", ["auto", "profile"])
     def test_passthrough_home_follows_home_mode_as_for_local(self, clean_passthrough, monkeypatch, sandbox_root, work_dir, mode):
-        from hermes_constants import get_hermes_home
+        from elnox_constants import get_elnox_home
 
-        profile_home = get_hermes_home() / "home"
+        profile_home = get_elnox_home() / "home"
         profile_home.mkdir(exist_ok=True)
         monkeypatch.setenv("TERMINAL_HOME_MODE", mode)
         local = LocalEnvironment(cwd=str(work_dir), timeout=30)
@@ -1795,7 +1795,7 @@ class TestBindSourceGuard:
 
 
 # The terminal tool's own commands may follow a dead cwd. Later cores make that opt-in per call
-# (execute(allow_cwd_fallback=True), which the terminal tool passes); Hermes 0.23 always follows it.
+# (execute(allow_cwd_fallback=True), which the terminal tool passes); elnox 0.23 always follows it.
 TERMINAL_EXECUTE_KWARGS = (
     {"allow_cwd_fallback": True} if "allow_cwd_fallback" in inspect.signature(LocalEnvironment.execute).parameters
     else {})

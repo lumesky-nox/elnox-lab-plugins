@@ -1,6 +1,6 @@
-"""#377: a vendor-prefixed model id from Hermes core must route to the bare native id.
+"""#377: a vendor-prefixed model id from elnox core must route to the bare native id.
 
-Hermes core can pass an OpenRouter-style canonical id (`anthropic/claude-sonnet-5`) even when the
+elnox core can pass an OpenRouter-style canonical id (`anthropic/claude-sonnet-5`) even when the
 config names `claude-sonnet-5`. The plugin used to send it through verbatim; the native CLI 404s,
 and because a 404 is not an auth error `_allows_auth_retry()` denies every retry. The turn then
 silently falls back to another provider.

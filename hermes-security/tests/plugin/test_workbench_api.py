@@ -1,4 +1,4 @@
-"""Real profile-local workbench HTTP acceptance; no live Hermes required."""
+"""Real profile-local workbench HTTP acceptance; no live elnox required."""
 import importlib.util
 import json
 from pathlib import Path
@@ -17,8 +17,8 @@ PREFIX = '/api/plugins/hermes-security'
 def api(tmp_path, monkeypatch):
     import types
     # Never import/start the real gateway transport during offline tests, even
-    # when earlier host-parser tests have added the Hermes source to sys.path.
-    monkeypatch.setitem(sys.modules, 'hermes_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=lambda *args: None))
+    # when earlier host-parser tests have added the elnox source to sys.path.
+    monkeypatch.setitem(sys.modules, 'elnox_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=lambda *args: None))
     monkeypatch.setenv('HERMES_HOME', str(tmp_path / 'profile'))
     monkeypatch.chdir('/')
     spec = importlib.util.spec_from_file_location('test_security_dashboard', ROOT / 'dashboard/plugin_api.py')
@@ -166,7 +166,7 @@ def test_scan_actions_policy_and_events(api, tmp_path, monkeypatch):
     import types
     module, client = api
     events = []
-    monkeypatch.setitem(sys.modules, 'hermes_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=lambda *args: events.append(args)))
+    monkeypatch.setitem(sys.modules, 'elnox_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=lambda *args: events.append(args)))
     root = tmp_path / 'repo'; root.mkdir(); (root / 'a.py').write_text('x = 1\n')
     # The "Run tests to confirm findings" checkbox is the only consent needed.
     response = client.post(PREFIX + '/scans', json={'path': str(root), 'allow_tests': True})
@@ -187,7 +187,7 @@ def test_scan_actions_policy_and_events(api, tmp_path, monkeypatch):
     assert all(r['id'] > after for r in client.get(PREFIX + '/scans/' + sid + '/activity', params={'after_id': after}).json()['items'])
     def broken(*args):
         raise RuntimeError('no transport')
-    monkeypatch.setitem(sys.modules, 'hermes_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=broken))
+    monkeypatch.setitem(sys.modules, 'elnox_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=broken))
     assert client.post(PREFIX + '/scans/' + sid + '/cancel').status_code == 200
 
 
@@ -326,7 +326,7 @@ def test_triage_event_and_output_bound(populated, monkeypatch):
     import types
     module, client, root, sid, fid, secret = populated
     events = []
-    monkeypatch.setitem(sys.modules, 'hermes_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=lambda *args: events.append(args)))
+    monkeypatch.setitem(sys.modules, 'elnox_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=lambda *args: events.append(args)))
     assert client.post(PREFIX + '/findings/' + fid + '/triage', json={'state': 'closed'}).status_code == 200
     assert events == [('hermes-security', 'finding.updated', {'findingId': fid})]
     monkeypatch.setattr(module.get_service(), 'summary', lambda: {'tooLarge': 'a' * module.MAX_JSON_BYTES})
@@ -706,12 +706,12 @@ def _fake_host(monkeypatch, config, registered=()):
     import types
     backends = types.ModuleType('agent.delegation_backends')
     backends.list_backends = lambda: [types.SimpleNamespace(name=n, available=a) for n, a in registered]
-    cfg = types.ModuleType('hermes_cli.config')
+    cfg = types.ModuleType('elnox_cli.config')
     cfg.load_config_readonly = lambda: config
     monkeypatch.setitem(sys.modules, 'agent', types.ModuleType('agent'))
     monkeypatch.setitem(sys.modules, 'agent.delegation_backends', backends)
-    monkeypatch.setitem(sys.modules, 'hermes_cli', types.ModuleType('hermes_cli'))
-    monkeypatch.setitem(sys.modules, 'hermes_cli.config', cfg)
+    monkeypatch.setitem(sys.modules, 'elnox_cli', types.ModuleType('elnox_cli'))
+    monkeypatch.setitem(sys.modules, 'elnox_cli.config', cfg)
 
 
 def test_delegation_routes_come_from_config_when_the_dashboard_loaded_no_plugins(api, monkeypatch):

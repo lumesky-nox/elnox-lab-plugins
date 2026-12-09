@@ -16,7 +16,7 @@ from .adapter import PLATFORM_NAME, _lark_sdk_installed, app_credentials
 current_client: contextvars.ContextVar = contextvars.ContextVar("feishu_lark_client", default=None)
 
 # The tools only work inside a comment run, so their toolsets default on for the Feishu platform alone
-# (elsewhere they would be dead weight in every request); ``hermes tools`` can still turn them on anywhere.
+# (elsewhere they would be dead weight in every request); ``elnox tools`` can still turn them on anywhere.
 DEFAULT_PLATFORMS = (PLATFORM_NAME,)
 
 
@@ -30,7 +30,7 @@ def _profile_extra() -> dict:
     merges (``gateway.platforms.feishu``, ``platforms.feishu``, ``gateway.feishu``; later wins), with
     top-level keys folded into ``extra`` as ``PlatformConfig.from_dict`` does."""
     from gateway.config import PlatformConfig
-    from hermes_cli.config import load_config_readonly
+    from elnox_cli.config import load_config_readonly
 
     config = load_config_readonly() or {}
     gateway = config.get("gateway") if isinstance(config.get("gateway"), dict) else {}

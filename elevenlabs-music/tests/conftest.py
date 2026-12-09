@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``elevenlabs_music_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Hermes core
-(``hermes_cli``, ``tools``, ``agent``) must be importable: run with a hermes-agent checkout on
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
+(``elnox_cli``, ``tools``, ``agent``) must be importable: run with a hermes-agent checkout on
 ``PYTHONPATH``.
 """
 

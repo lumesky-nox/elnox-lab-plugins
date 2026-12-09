@@ -70,7 +70,7 @@ def test_config_context_and_importable_hermes_state(tmp_path, monkeypatch):
     import sys
     import types
     assert resolve_data_dir(SimpleNamespace(state=SimpleNamespace(data_dir=tmp_path / 'context'))) == tmp_path / 'context'
-    module = types.ModuleType('hermes_cli.plugins_state')
+    module = types.ModuleType('elnox_cli.plugins_state')
     class PluginState:
         def __init__(self, plugin_id):
             assert plugin_id == 'hermes-security'
@@ -79,8 +79,8 @@ def test_config_context_and_importable_hermes_state(tmp_path, monkeypatch):
             from pathlib import Path
             return Path(os.environ['HERMES_HOME']) / 'plugin-data/hermes-security'
     module.PluginState = PluginState
-    monkeypatch.setitem(sys.modules, 'hermes_cli', types.ModuleType('hermes_cli'))
-    monkeypatch.setitem(sys.modules, 'hermes_cli.plugins_state', module)
+    monkeypatch.setitem(sys.modules, 'elnox_cli', types.ModuleType('elnox_cli'))
+    monkeypatch.setitem(sys.modules, 'elnox_cli.plugins_state', module)
     for label in ('A', 'B'):
         monkeypatch.setenv('HERMES_HOME', str(tmp_path / label))
         assert resolve_data_dir() == tmp_path / label / 'plugin-data/hermes-security'
@@ -93,17 +93,17 @@ def test_standalone_data_dir_matches_hermes_plugin_state(tmp_path, monkeypatch):
     from pathlib import Path
     from hermes_security.config import data_namespace, resolve_data_dir
     monkeypatch.setenv('HERMES_HOME', str(tmp_path))
-    monkeypatch.setitem(sys.modules, 'hermes_cli.plugins_state', None)
+    monkeypatch.setitem(sys.modules, 'elnox_cli.plugins_state', None)
     fallback = resolve_data_dir()
     assert fallback == tmp_path / 'plugin-data' / data_namespace()
     agent = Path(os.environ.get('HERMES_AGENT_SRC', Path.home() / '.hermes' / 'hermes-agent'))
-    if not (agent / 'hermes_cli' / 'plugins_manifest.py').is_file():
-        pytest.skip('Hermes source not available')
+    if not (agent / 'elnox_cli' / 'plugins_manifest.py').is_file():
+        pytest.skip('elnox source not available')
     monkeypatch.syspath_prepend(str(agent))
     try:
-        from hermes_cli.plugins_manifest import _portable_skill_namespace
+        from elnox_cli.plugins_manifest import _portable_skill_namespace
     except ImportError:
-        pytest.skip('Hermes manifest module not importable here')
+        pytest.skip('elnox manifest module not importable here')
     assert data_namespace() == _portable_skill_namespace('hermes-security')
 
 

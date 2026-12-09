@@ -128,7 +128,7 @@ def test_https_loopback_receives_the_authorization_code(monkeypatch):
 
 
 def test_tls_context_ignores_a_tls_verifying_sslcontext_shim(monkeypatch):
-    """Hermes injects ``truststore``, whose server-side ``wrap_socket`` raises; we must not use it."""
+    """elnox injects ``truststore``, whose server-side ``wrap_socket`` raises; we must not use it."""
     truststore = pytest.importorskip("truststore")
     truststore.inject_into_ssl()
     assert spotify_auth._server_ssl_context_class().__module__ == "ssl"
@@ -145,8 +145,8 @@ def test_default_redirect_uri_stays_http_on_the_loopback_literal():
 # --- the cached pair itself: owner-only, atomic, and regenerated when corrupt -------------------
 
 def _cache_pair():
-    from hermes_constants import get_hermes_home
-    cache = get_hermes_home() / "cache" / "spotify-loopback"
+    from elnox_constants import get_elnox_home
+    cache = get_elnox_home() / "cache" / "spotify-loopback"
     return cache, cache / "cert.pem", cache / "key.pem"
 
 

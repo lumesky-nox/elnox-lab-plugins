@@ -10,12 +10,12 @@ import json
 import shutil
 from pathlib import Path
 
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 
 import pytest
 
 from agent.secret_scope import reset_secret_scope, set_multiplex_active, set_secret_scope
-from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
 FEISHU_TOOLS = {"feishu_doc_read", "feishu_drive_list_comments", "feishu_drive_list_comment_replies",
                 "feishu_drive_reply_comment", "feishu_drive_add_comment"}
@@ -99,35 +99,35 @@ def test_each_multiplexed_profile_sees_only_its_own_setup(model_tool_names, monk
     set_multiplex_active(True)
     try:
         assert model_tool_names() == set()
-        home = set_hermes_home_override(secondary)
+        home = set_elnox_home_override(secondary)
         scope = set_secret_scope({"FEISHU_APP_ID": "cli_b", "FEISHU_APP_SECRET": "b-secret"},
                                  profile_home=str(secondary))
         try:
             assert model_tool_names() == FEISHU_TOOLS
         finally:
             reset_secret_scope(scope)
-            reset_hermes_home_override(home)
+            reset_elnox_home_override(home)
 
         monkeypatch.setenv("FEISHU_APP_ID", "cli_default")
         monkeypatch.setenv("FEISHU_APP_SECRET", "default-secret")
-        home = set_hermes_home_override(secondary)
+        home = set_elnox_home_override(secondary)
         scope = set_secret_scope({}, profile_home=str(secondary))
         try:
             assert model_tool_names() == set()
         finally:
             reset_secret_scope(scope)
-            reset_hermes_home_override(home)
+            reset_elnox_home_override(home)
     finally:
         set_multiplex_active(False)
 
 
 @pytest.mark.plugin_registry  # the real loader: on a core that still bundles Feishu the plugin registers nothing
 def test_configured_home_offers_the_tools_on_feishu_only(monkeypatch, tmp_path):
-    """A new home that sets Feishu up (no saved ``hermes tools`` choice): the five tools ride in
+    """A new home that sets Feishu up (no saved ``elnox tools`` choice): the five tools ride in
     ``tools[]`` for the Feishu platform and nowhere else, through the real plugin loader."""
     import model_tools
-    from hermes_cli.plugins import discover_plugins
-    from hermes_cli.tools_config import _get_platform_tools
+    from elnox_cli.plugins import discover_plugins
+    from elnox_cli.tools_config import _get_platform_tools
     from tools.registry import invalidate_check_fn_cache
 
     home = tmp_path / "home"
@@ -137,7 +137,7 @@ def test_configured_home_offers_the_tools_on_feishu_only(monkeypatch, tmp_path):
     monkeypatch.setenv("HERMES_HOME", str(home))
     # The suite runs against a core without Feishu (see conftest), whichever version string it carries.
     floor = yaml.safe_load((home / "plugins" / "feishu" / "plugin.yaml").read_text(encoding="utf-8"))["requires_hermes"]
-    monkeypatch.setattr("hermes_cli.plugins_manifest.running_hermes_version", lambda: floor.lstrip(">="))
+    monkeypatch.setattr("elnox_cli.plugins_manifest.running_hermes_version", lambda: floor.lstrip(">="))
     monkeypatch.setenv("FEISHU_APP_ID", "cli_a")
     monkeypatch.setenv("FEISHU_APP_SECRET", "s3cret")
     discover_plugins()

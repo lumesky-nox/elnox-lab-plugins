@@ -591,7 +591,7 @@ def _get_timezone_config() -> str:
     """
     if _HASS_TIMEZONE:
         return _HASS_TIMEZONE.strip()
-    from hermes_cli.config import cfg_get, read_raw_config_readonly
+    from elnox_cli.config import cfg_get, read_raw_config_readonly
     value = cfg_get(read_raw_config_readonly(), "platforms", "homeassistant", "extra", "timezone")
     return value.strip() if isinstance(value, str) else ""
 

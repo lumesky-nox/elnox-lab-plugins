@@ -1,10 +1,8 @@
-<p align="center"><img src="../assets/touchdesigner.jpg" alt="TouchDesigner: official Hermes Agent plugin" width="100%"></p>
+# TouchDesigner for elnox
 
-# hermes-plugin-touchdesigner
+> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-plugin-touchdesigner`](https://github.com/NousResearch/hermes-plugin-touchdesigner).
 
-> Part of [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly [`NousResearch/hermes-plugin-touchdesigner`](https://github.com/NousResearch/hermes-plugin-touchdesigner), which is archived; this directory carries its full history.
-
-Drive a live [TouchDesigner](https://derivative.ca) session from Hermes Agent
+Drive a live [TouchDesigner](https://derivative.ca) session from elnox agent
 through 404.zero's free **twozero** plugin, which embeds an MCP server inside
 the running TouchDesigner process (Streamable HTTP on `127.0.0.1:40404`).
 
@@ -20,8 +18,8 @@ ships two things in one install:
 ## Install
 
 ```bash
-hermes plugins install touchdesigner     # catalog name
-hermes plugins enable td                 # manifest name (kept short: see below)
+elnox plugins install lumesky-nox/elnox-lab-plugins#touchdesigner
+elnox plugins enable td                 # manifest name (kept short: see below)
 ```
 
 Then, once per machine, inside TouchDesigner (2025.32280+, Windows/macOS):
@@ -30,7 +28,7 @@ Then, once per machine, inside TouchDesigner (2025.32280+, Windows/macOS):
 2. Drag `twozero.tox` into the TD network editor and click **Install**.
 3. twozero icon → Settings → mcp → "auto start MCP" → **Yes**.
 
-Start TD first, then a new Hermes session. The skill is available as
+Start TD first, then a new elnox session. The skill is available as
 `agent-plugin-td-<hash>:touchdesigner-mcp` via `skill_view` (`skills_list` shows the exact name); health check:
 
 ```bash
@@ -39,7 +37,7 @@ curl -s http://127.0.0.1:40404/mcp
 
 ## Why the manifest name is `td`
 
-Hermes registers portable MCP tools as
+elnox registers portable MCP tools as
 `mcp__agent_plugin_<name>_<hash>__<server>__<tool>`. twozero's longest tool
 name (`td_screen_point_to_global`) plus a `touchdesigner` namespace lands at
 71 characters, past the 64-character function-name cap on OpenAI-compatible
@@ -60,9 +58,9 @@ and Bedrock wire formats. `td` keeps every tool name at or under 60.
 
 ## Migrating from the bundled skill
 
-Earlier Hermes versions shipped `touchdesigner-mcp` as an optional skill whose
+Earlier elnox versions shipped `touchdesigner-mcp` as an optional skill whose
 `setup.sh` wrote a `twozero_td` entry into `mcp_servers`. Remove that entry (or
-a `touchdesigner` one written by `hermes mcp install`) so the server is not
+a `touchdesigner` one written by `elnox mcp install`) so the server is not
 loaded twice.
 
 ## Credits

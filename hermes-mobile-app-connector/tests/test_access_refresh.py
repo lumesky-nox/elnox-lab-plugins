@@ -108,9 +108,9 @@ def test_a_reply_for_a_request_the_phone_never_answers_is_scheduled_at_expiry(tm
         def register_tool(self, **tool):
             handlers[tool["name"]] = tool["handler"]
     plugin.register(Context())
-    constants = types.ModuleType("hermes_constants")
-    constants.get_hermes_home = lambda: tmp_path
-    monkeypatch.setitem(sys.modules, "hermes_constants", constants)
+    constants = types.ModuleType("elnox_constants")
+    constants.get_elnox_home = lambda: tmp_path
+    monkeypatch.setitem(sys.modules, "elnox_constants", constants)
     monkeypatch.setattr(plugin, "store", lambda: store)
     monkeypatch.setattr(plugin, "wake", lambda _: None)
     monkeypatch.setattr(plugin, "can_deliver_followup", lambda: True)

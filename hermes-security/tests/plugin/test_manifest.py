@@ -1,4 +1,4 @@
-"""Scaffold contracts; no Hermes runtime or network required."""
+"""Scaffold contracts; no elnox runtime or network required."""
 import importlib.util
 import hashlib
 import json
@@ -73,7 +73,7 @@ def test_provenance_pins_match_the_shipped_files():
 
 
 def test_register_is_lazy_and_forwards_context(monkeypatch):
-    # Load the way Hermes does: synthetic package name with the plugin dir as its search path.
+    # Load the way elnox does: synthetic package name with the plugin dir as its search path.
     name = "security_scaffold_entry"
     spec = importlib.util.spec_from_file_location(name, ROOT / "__init__.py", submodule_search_locations=[str(ROOT)])
     module = importlib.util.module_from_spec(spec)

@@ -62,7 +62,7 @@ export async function uploadModel(rest: UploadRest, file: { name: string; bytes:
     }
   }
   if (size > JSON_UPLOAD_MAX_BYTES) {
-    throw new Error(`Update Hermes Desktop to send models over ${fmtMb(JSON_UPLOAD_MAX_BYTES)} to a remote Hermes`)
+    throw new Error(`Update elnox desktop to send models over ${fmtMb(JSON_UPLOAD_MAX_BYTES)} to a remote elnox`)
   }
   return rest<UploadedModel>('upload', { method: 'POST', body: { filename: file.name, data: bytesToBase64(file.bytes) }, timeoutMs })
 }

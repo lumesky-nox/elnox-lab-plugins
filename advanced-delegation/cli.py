@@ -1,8 +1,8 @@
-"""``hermes delegation config``: pick the delegation mode and set it up.
+"""``elnox delegation config``: pick the delegation mode and set it up.
 
 * **Default**: sets ``delegation.backend: default``; ``delegation.model`` / ``delegation.provider``
   apply again.
-* **Model routes**: a route editor built from ``hermes model``'s own pieces (the curses menus, the
+* **Model routes**: a route editor built from ``elnox model``'s own pieces (the curses menus, the
   configured-provider inventory, the model picker with its selection guards, the reasoning picker).
   Each route is a name + description (what the agent reads), a provider or endpoint, a model and an
   optional reasoning effort, speed tier and Daybreak switch (where the account's Codex catalog lists
@@ -21,9 +21,9 @@ from typing import Any, Mapping, Optional
 
 from . import store
 
-_NO_TTY = ("`hermes delegation config` needs an interactive terminal to edit routes.\n"
-           "Print the current setup with `hermes delegation config --show`, or set keys directly with\n"
-           "`hermes config set delegation.backend default|model_map|profile_routes`.")
+_NO_TTY = ("`elnox delegation config` needs an interactive terminal to edit routes.\n"
+           "Print the current setup with `elnox delegation config --show`, or set keys directly with\n"
+           "`elnox config set delegation.backend default|model_map|profile_routes`.")
 _TIERS = (("fast", "priority"), ("ultrafast", "ultrafast"))  # word users write -> tier core checks
 
 
@@ -57,7 +57,7 @@ def handle(args) -> int:
     if getattr(args, "delegation_command", None) == "preset":
         return _handle_preset(args)
     if getattr(args, "delegation_command", None) != "config":
-        print("usage: hermes delegation config [--show]")
+        print("usage: elnox delegation config [--show]")
         return 0
     if getattr(args, "show", False):
         print(store.describe(store.delegation_section()))
@@ -76,7 +76,7 @@ def handle(args) -> int:
 def _handle_preset(args) -> int:
     command = getattr(args, "preset_command", None)
     if not command:
-        print("usage: hermes delegation preset {save,list,show,use,rename,delete} ...", file=sys.stderr)
+        print("usage: elnox delegation preset {save,list,show,use,rename,delete} ...", file=sys.stderr)
         return 1
     try:
         if command == "list":
@@ -84,11 +84,11 @@ def _handle_preset(args) -> int:
             names = store.list_presets(section)
             active = store.active_preset(section)
             if not names:
-                print("No presets saved. Use `hermes delegation preset save NAME` to create one.")
+                print("No presets saved. Use `elnox delegation preset save NAME` to create one.")
             for name in names:
                 print(f"{name}{' (active)' if name == active else ''}")
         elif command == "show":
-            from hermes_cli.config import redact_config_value
+            from elnox_cli.config import redact_config_value
             preset = store.get_preset(store.delegation_section(), args.name)
             print(f"Preset {args.name}:\n{pformat(redact_config_value(preset), sort_dicts=False)}")
         elif command == "save":
@@ -115,13 +115,13 @@ def _handle_preset(args) -> int:
 def _radio(title: str, rows: list, selected: int = 0, description: Optional[str] = None,
            searchable: bool = False) -> int:
     """Index picked in core's radio list, -1 when cancelled."""
-    from hermes_cli.curses_ui import curses_radiolist
+    from elnox_cli.curses_ui import curses_radiolist
     return curses_radiolist(title, rows, selected=selected, cancel_returns=-1, description=description,
                             searchable=searchable)
 
 
 def _ask(question: str, default: str = "") -> str:
-    from hermes_cli.cli_output import prompt
+    from elnox_cli.cli_output import prompt
     return prompt(question, default or None).strip()
 
 
@@ -201,7 +201,7 @@ def _model_routes() -> None:
 
 
 def _route_actions(options: list[dict[str, Any]], default: str, idx: int) -> None:
-    from hermes_cli.curses_ui import curses_single_select
+    from elnox_cli.curses_ui import curses_single_select
     route = options[idx]
     name = _text(route.get("name"))
     is_default = name == default
@@ -289,8 +289,8 @@ def _edit_route(existing: Mapping[str, Any], others: list[dict[str, Any]]) -> Op
 
 
 def _pick_where(existing: Mapping[str, Any]) -> Optional[dict[str, str]]:
-    """Provider + model the way ``hermes model`` picks them; ``{provider, model}`` or ``{base_url, model}``."""
-    from hermes_cli.inventory import build_aux_picker_rows, format_aux_picker_entries
+    """Provider + model the way ``elnox model`` picks them; ``{provider, model}`` or ``{base_url, model}``."""
+    from elnox_cli.inventory import build_aux_picker_rows, format_aux_picker_entries
     current_provider, current_url = _text(existing.get("provider")), _text(existing.get("base_url"))
     current_model = _text(existing.get("model"))
     try:
@@ -305,7 +305,7 @@ def _pick_where(existing: Mapping[str, Any]) -> Optional[dict[str, str]]:
     selected = slugs.index(current_provider) if current_provider in slugs else (
         len(entries) - 1 if current_url else 0)
     idx = _radio("Provider for this route:", [label for _, label, _ in entries], selected=selected, searchable=True,
-                 description="  Providers with credentials on this profile. Set up another with `hermes model`.\n")
+                 description="  Providers with credentials on this profile. Set up another with `elnox model`.\n")
     if idx < 0:
         return None
     slug, _, models = entries[idx]
@@ -320,8 +320,8 @@ def _pick_where(existing: Mapping[str, Any]) -> Optional[dict[str, str]]:
 def _pick_model(provider: str, models: list[str], current: str) -> str:
     if not models:
         return _ask(f"Model on {provider}", current)
-    from hermes_cli.auth_model_picker import prompt_model_selection
-    from hermes_cli.models_pricing import get_pricing_for_provider
+    from elnox_cli.auth_model_picker import prompt_model_selection
+    from elnox_cli.models_pricing import get_pricing_for_provider
     try:
         pricing = get_pricing_for_provider(provider) or {}
     except Exception:  # prices are decoration; the picker works without them
@@ -331,8 +331,8 @@ def _pick_model(provider: str, models: list[str], current: str) -> str:
 
 
 def _pick_effort(route: dict[str, Any], current: str) -> None:
-    from hermes_cli.main_provider_setup import _prompt_reasoning_effort_selection
-    from hermes_constants import VALID_REASONING_EFFORTS
+    from elnox_cli.main_provider_setup import _prompt_reasoning_effort_selection
+    from elnox_constants import VALID_REASONING_EFFORTS
     effort = _prompt_reasoning_effort_selection(list(VALID_REASONING_EFFORTS), current_effort=current,
                                                 default_label="Inherit parent")
     effort = current if effort is None else effort
@@ -370,14 +370,14 @@ def _pick_daybreak(route: dict[str, Any], current: bool) -> None:
 # --- profile routes ---------------------------------------------------------------------------
 
 def _profile_routes() -> None:
-    from hermes_cli.curses_ui import curses_checklist
-    from hermes_cli.profiles import get_active_profile_name, list_profile_names
+    from elnox_cli.curses_ui import curses_checklist
+    from elnox_cli.profiles import get_active_profile_name, list_profile_names
     section = store.delegation_section()
     listed = {_text(e.get("name")): _text(e.get("description")) for e in store.listed_profiles(section)}
     me = get_active_profile_name()
     names = [n for n in list_profile_names() if n != me]
     if not names:
-        print("There are no other profiles to route to yet. Create one with `hermes profile create <name>`, "
+        print("There are no other profiles to route to yet. Create one with `elnox profile create <name>`, "
               "give it a model, then run this again.")
         return
     items = [f"{n}  {listed[n]}".rstrip() if listed.get(n) else n for n in names]
@@ -412,7 +412,7 @@ def _clear_profiles(section: Mapping[str, Any], had_profiles: bool) -> None:
     if not had_profiles:
         print("No profiles picked; nothing changed.")
         return
-    from hermes_cli.curses_ui import curses_single_select
+    from elnox_cli.curses_ui import curses_single_select
     active = store.current_mode(section) == "profile_routes"
     title = "Clear the profile list? The agent will have no profiles to pick" + (
         "; the mode goes back to Default." if active else ".")

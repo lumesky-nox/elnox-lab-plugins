@@ -129,8 +129,8 @@ def continue_scan(service, scan, *, interrupted, inject):
         _set_reason(service, scan, PAUSED_OFF)
         service.store.add_event(scan_id, 'autoresume.paused',
                                 'Could not continue automatically: automatic continue is off or the chat is closed. '
-                                'Turn it on with `hermes config set plugins.entries.hermes-security.allow_gateway_injection '
-                                'true` and restart Hermes, or press Continue scan.',
+                                'Turn it on with `elnox config set plugins.entries.hermes-security.allow_gateway_injection '
+                                'true` and restart elnox, or press Continue scan.',
                                 {'step': nxt['step'], 'progressKey': key})
     return 'not-delivered'
 

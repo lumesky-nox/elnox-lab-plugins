@@ -1,10 +1,10 @@
-"""Several Claude logins in one Hermes profile, through Hermes' credential pool (#441, #499, #37).
+"""Several Claude logins in one elnox profile, through elnox' credential pool (#441, #499, #37).
 
-`hermes auth add <provider>` stores one pool row per login: a Claude config directory (logged in with
+`elnox auth add <provider>` stores one pool row per login: a Claude config directory (logged in with
 `CLAUDE_CONFIG_DIR=<dir> claude auth login`) or a long-lived `claude setup-token` token. Core then hands
 the row the pool is on to every client it builds for this provider (`directsdk_setup.pool_login`), rotates
 to the next row when a login reports its plan limit, and skips a row whose login is signed out. This
-module owns only the provider's `hermes auth add` / `hermes auth status` steps; `list`, `remove`,
+module owns only the provider's `elnox auth add` / `elnox auth status` steps; `list`, `remove`,
 `reset` and `priority` are core's own. The plugin never reads, copies or refreshes a config directory's
 token: a directory row only points at a login Claude Code keeps.
 """
@@ -30,13 +30,13 @@ except ImportError:
 BASE_URL = f"process://{PLUGIN_ID}"
 SOURCES = {"config_dir": "manual:claude_config_dir", "token": "manual:claude_setup_token"}
 PROMPT = "Claude config directory (e.g. ~/.claude-work) or a `claude setup-token` token: "
-NEEDS_CORE = (f"`hermes auth add {PLUGIN_ID}` needs a Hermes release whose credential pool serves external-process "
-              "providers (agent.credential_pool_plugin.external_process_pool_key). Update Hermes, or keep one login per "
+NEEDS_CORE = (f"`elnox auth add {PLUGIN_ID}` needs an elnox release whose credential pool serves external-process "
+              "providers (agent.credential_pool_plugin.external_process_pool_key). Update elnox, or keep one login per "
               "profile with the claude_config_dir setting or CLAUDE_CODE_OAUTH_TOKEN.")
 
 
 def pool_supported():
-    """Whether this Hermes hands pooled rows to external-process clients (main, rotation rebuild, auxiliary)."""
+    """Whether this elnox hands pooled rows to external-process clients (main, rotation rebuild, auxiliary)."""
     try:
         from agent.credential_pool_plugin import external_process_pool_key  # noqa: F401
     except ImportError:
@@ -97,8 +97,8 @@ def _state(status, login, label):
 def _relogin_hint(login, label):
     kind, value = login
     step = (f"CLAUDE_CONFIG_DIR={value} claude auth login" if kind == "config_dir"
-            else f"claude setup-token, then `hermes auth remove {PLUGIN_ID} {label}` and add the new token")
-    return f"{step}; then `hermes auth reset {PLUGIN_ID} {label}`"
+            else f"claude setup-token, then `elnox auth remove {PLUGIN_ID} {label}` and add the new token")
+    return f"{step}; then `elnox auth reset {PLUGIN_ID} {label}`"
 
 
 def _record(pool, entry, status):
@@ -124,7 +124,7 @@ def add_login(args):
     login = pool_login(key)
     pool = load_pool(PLUGIN_ID)
     if any(entry.access_token == key for entry in pool.entries()):
-        raise SystemExit(f"That Claude login is already in this profile's pool (`hermes auth list {PLUGIN_ID}`).")
+        raise SystemExit(f"That Claude login is already in this profile's pool (`elnox auth list {PLUGIN_ID}`).")
     status = login_status(login)
     if login[0] == "config_dir" and not status["known"]:
         raise SystemExit(
@@ -146,7 +146,7 @@ def add_login(args):
     print(f"  {_state(status, login, label)}")
     if count == 0:
         print(f"  Requests now use this login instead of the profile's default Claude login. Add another login and "
-              f"Hermes moves to it when this one reaches its plan limit.")
+              f"elnox moves to it when this one reaches its plan limit.")
     return True
 
 
@@ -212,6 +212,6 @@ ACTIONS = {"add": add_login, "status": report_status}
 
 
 def auth_handler(action, args):
-    """`hermes auth <action> <provider>`: True when this plugin handled it, False for core's built-in path."""
+    """`elnox auth <action> <provider>`: True when this plugin handled it, False for core's built-in path."""
     handler = ACTIONS.get(action)
     return bool(handler(args)) if handler else False

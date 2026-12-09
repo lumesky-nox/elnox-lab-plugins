@@ -1,7 +1,7 @@
-"""ElevenLabs Sound Effects backend: what the Desktop half needs from the machine Hermes runs on.
+"""ElevenLabs Sound Effects backend: what the Desktop half needs from the machine elnox runs on.
 
 Mounted at ``/api/plugins/elevenlabs-sound-effects/`` once the plugin is in ``plugins.enabled``. The
-Desktop renderer never reads files itself (Desktop may be connected to a remote Hermes, where the
+Desktop renderer never reads files itself (Desktop may be connected to a remote elnox, where the
 sounds live on another machine), so audio is streamed from here as a ``data:`` URL. The host scopes
 each request to the requesting profile; every path below is resolved per request, never at import.
 
@@ -161,7 +161,7 @@ def audio(id: str = Query(""), format: str = Query("original")) -> dict:  # noqa
     row = _record(id)
     if format != "original" and format not in _CONVERSIONS:
         raise HTTPException(status_code=400, detail=f"format must be original or one of {', '.join(sorted(_CONVERSIONS))}")
-    gone = HTTPException(status_code=410, detail="the sound file is no longer on the Hermes host")
+    gone = HTTPException(status_code=410, detail="the sound file is no longer on the elnox host")
     path = _prov.audio_path(row)
     if path is None:
         raise _refused(row) or gone
@@ -181,7 +181,7 @@ def audio(id: str = Query(""), format: str = Query("original")) -> dict:  # noqa
     else:
         ffmpeg = _ffmpeg()
         if not ffmpeg:
-            raise HTTPException(status_code=409, detail="ffmpeg is not installed on the Hermes host, so only "
+            raise HTTPException(status_code=409, detail="ffmpeg is not installed on the elnox host, so only "
                                                         "the original format can be downloaded")
         data, ext = _convert(ffmpeg, path, format), format
     mime = _MIME.get(ext, "application/octet-stream")

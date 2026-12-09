@@ -2,9 +2,9 @@
 
 Each call site (the adapter's /notify, the Live Activity report, the device wake) posts to a local
 "relay" that answers 301, 302 or 303 pointing at a second local server on another port, which is
-another origin. That server must never see the Authorization header: with Hermes' credentialed
+another origin. That server must never see the Authorization header: with elnox' credentialed
 opener the redirect may be followed with the credentials stripped, and without it (standalone, or
-a Hermes without ``hermes_cli.urllib_security``) the redirect is not followed at all.
+an elnox without ``elnox_cli.urllib_security``) the redirect is not followed at all.
 """
 import http.server
 import importlib.util
@@ -78,13 +78,13 @@ def redirecting_relay(request, no_proxy):
 
 @pytest.fixture(params=["hermes", "standalone"])
 def opener_mode(request, monkeypatch):
-    """Run once through Hermes' credentialed opener (when this Hermes has it) and once without."""
+    """Run once through elnox' credentialed opener (when this elnox has it) and once without."""
     if request.param == "hermes":
-        if importlib.util.find_spec("hermes_cli") is None or importlib.util.find_spec("hermes_cli.urllib_security") is None:
-            pytest.skip("needs a Hermes with hermes_cli.urllib_security on PYTHONPATH")
+        if importlib.util.find_spec("elnox_cli") is None or importlib.util.find_spec("elnox_cli.urllib_security") is None:
+            pytest.skip("needs an elnox with elnox_cli.urllib_security on PYTHONPATH")
     else:
-        # A None entry makes `from hermes_cli.urllib_security import ...` raise ImportError.
-        monkeypatch.setitem(sys.modules, "hermes_cli.urllib_security", None)
+        # A None entry makes `from elnox_cli.urllib_security import ...` raise ImportError.
+        monkeypatch.setitem(sys.modules, "elnox_cli.urllib_security", None)
     return request.param
 
 
@@ -102,7 +102,7 @@ def _assert_key_stayed_home(relay, elsewhere, mode, outcome):
     # The install key never reaches the other origin.
     assert all(auth is None for _, _, auth in elsewhere.seen), elsewhere.seen
     if mode == "standalone":
-        # Without Hermes' opener the redirect is refused outright.
+        # Without elnox' opener the redirect is refused outright.
         assert elsewhere.seen == []
         assert outcome in REDIRECT_CODES
 
@@ -136,7 +136,7 @@ def test_a_device_wake_never_takes_the_install_key_through_a_redirect(monkeypatc
 
 
 def test_a_relay_answering_directly_still_works_without_hermes(monkeypatch, no_proxy):
-    monkeypatch.setitem(sys.modules, "hermes_cli.urllib_security", None)
+    monkeypatch.setitem(sys.modules, "elnox_cli.urllib_security", None)
     relay = _Server(lambda path: (200, {}))
     try:
         activity = load_activity()
@@ -152,11 +152,11 @@ def test_a_relay_answering_directly_still_works_without_hermes(monkeypatch, no_p
 def test_hermes_credentialed_opener_is_used_when_present(monkeypatch):
     activity = load_activity()
     calls = []
-    fake = type(sys)("hermes_cli.urllib_security")
+    fake = type(sys)("elnox_cli.urllib_security")
     fake.open_credentialed_url = lambda request, *, timeout: calls.append((request, timeout)) or "opened"
-    if "hermes_cli" not in sys.modules:
-        monkeypatch.setitem(sys.modules, "hermes_cli", type(sys)("hermes_cli"))
-    monkeypatch.setitem(sys.modules, "hermes_cli.urllib_security", fake)
+    if "elnox_cli" not in sys.modules:
+        monkeypatch.setitem(sys.modules, "elnox_cli", type(sys)("elnox_cli"))
+    monkeypatch.setitem(sys.modules, "elnox_cli.urllib_security", fake)
     request = urllib.request.Request("https://relay.example/notify")
     assert activity.pairing.open_relay_request(request, timeout=7) == "opened"
     assert calls == [(request, 7)]

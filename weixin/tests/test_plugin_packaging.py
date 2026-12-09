@@ -25,7 +25,7 @@ def test_registers_the_weixin_platform_with_core_s_setup_and_authz_fields(monkey
     adapter.register(ctx)
     kw = ctx.kwargs
     assert kw["name"] == "weixin" and kw["adapter_factory"] is adapter.WeixinAdapter
-    assert kw["setup_fn"] is adapter.interactive_setup  # the QR login of `hermes gateway setup`
+    assert kw["setup_fn"] is adapter.interactive_setup  # the QR login of `elnox gateway setup`
     assert kw["required_env"] == ["WEIXIN_ACCOUNT_ID", "WEIXIN_TOKEN"]
     assert kw["cron_deliver_env_var"] == "WEIXIN_HOME_CHANNEL"
     assert kw["allowed_users_env"] == "WEIXIN_ALLOWED_USERS"
@@ -109,10 +109,10 @@ def test_every_language_core_shipped_is_carried():
 
 
 def test_gateway_setup_runs_the_qr_login_and_saves_core_s_env_names(monkeypatch, _isolated_hermes_home):
-    """`hermes gateway setup` → Weixin: the QR login's credentials land in the profile's .env under the same
+    """`elnox gateway setup` → Weixin: the QR login's credentials land in the profile's .env under the same
     WEIXIN_* names core's wizard wrote, through the public setup helpers only."""
-    import hermes_cli.setup as setup
-    from hermes_cli.config import get_env_value
+    import elnox_cli.setup as setup
+    from elnox_cli.config import get_env_value
 
     async def fake_qr_login(home, **_):
         assert home == str(_isolated_hermes_home)
@@ -120,7 +120,7 @@ def test_gateway_setup_runs_the_qr_login_and_saves_core_s_env_names(monkeypatch,
     monkeypatch.setattr(adapter, "qr_login", fake_qr_login)
     monkeypatch.setattr(setup, "prompt_yes_no", lambda *a, **k: True)
     monkeypatch.setattr(setup, "prompt_choice", lambda question, choices, default=0, **k: 0)
-    import hermes_cli.gateway_setup_wizard as wizard
+    import elnox_cli.gateway_setup_wizard as wizard
     monkeypatch.setattr(wizard, "offer_home_channel", lambda *a, **k: None)
     monkeypatch.setattr(wizard, "confirm_reconfigure", lambda *a, **k: True)
     adapter.interactive_setup()

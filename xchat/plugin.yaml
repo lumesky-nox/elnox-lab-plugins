@@ -3,10 +3,10 @@ label: X Chat (encrypted DMs)
 kind: platform
 version: 0.1.2
 description: >
-  X Chat gateway adapter for Hermes Agent.
+  X Chat gateway adapter for elnox agent.
   Connects the agent to X's end-to-end encrypted direct messages via the
-  official X Chat API. Hermes runs as the X account you connect: use your
-  own account and chat with Hermes in your self-chat ("message yourself"),
+  official X Chat API. elnox runs as the X account you connect: use your
+  own account and chat with elnox in your self-chat ("message yourself"),
   or connect a separate account made for the agent and DM it. Message bodies are encrypted/decrypted locally with
   the Chat XDK (chatxdk) — X only ever routes ciphertext.  Inbound messages
   arrive through a polling loop over the conversation-events endpoint, or
@@ -14,17 +14,17 @@ description: >
   poll then runs as a slow backstop); outbound replies are encrypted,
   signed, and POSTed back.
 
-  One-time onboarding runs through `hermes xchat setup`: it stores the
-  OAuth2 user token, shows which account Hermes will run as, adds that
+  One-time onboarding runs through `elnox xchat setup`: it stores the
+  OAuth2 user token, shows which account elnox will run as, adds that
   account to the allowlist so the self-chat works, generates + registers the
   E2EE keypairs, and persists the private-key blob under
   ``~/.hermes/xchat/`` (mode 600).
 author: NousResearch
-homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/xchat
+homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/xchat
 requires_hermes: ">=0.21.5"
 requires_env:
   - name: XCHAT_ACCESS_TOKEN
-    description: "OAuth2 user access token for the X account Hermes runs as (scopes dm.read, dm.write, users.read, tweet.read; set by `hermes xchat setup`)"
+    description: "OAuth2 user access token for the X account elnox runs as (scopes dm.read, dm.write, users.read, tweet.read; set by `elnox xchat setup`)"
     prompt: "X OAuth2 user access token"
     url: "https://developer.x.com/en/portal/dashboard"
     password: true
@@ -42,11 +42,11 @@ optional_env:
     prompt: "X app OAuth2 client secret (or empty)"
     password: true
   - name: XCHAT_USER_ID
-    description: "Numeric id of the X account Hermes runs as (derived automatically by `hermes xchat setup`)"
+    description: "Numeric id of the X account elnox runs as (derived automatically by `elnox xchat setup`)"
     prompt: "Account X user id (or empty to derive)"
     password: false
   - name: XCHAT_SIGNING_KEY_VERSION
-    description: "Registered public-key version for signing (written by `hermes xchat setup`)"
+    description: "Registered public-key version for signing (written by `elnox xchat setup`)"
     prompt: "Signing key version (default 1)"
     password: false
   - name: XCHAT_PRIVATE_KEYS_B64
@@ -58,7 +58,7 @@ optional_env:
     prompt: "Allow self-chat? (true/false)"
     password: false
   - name: XCHAT_ALLOWED_USERS
-    description: "Comma-separated numeric X user ids allowed to talk to Hermes (setup adds the account itself)"
+    description: "Comma-separated numeric X user ids allowed to talk to elnox (setup adds the account itself)"
     prompt: "Allowed user ids (comma-separated)"
     password: false
   - name: XCHAT_ALLOW_ALL_USERS
@@ -82,7 +82,7 @@ optional_env:
     prompt: "Require a mention in group chats?"
     password: false
   - name: XCHAT_MENTION_PATTERNS
-    description: "Mention wake-word regexes for group chats (JSON list or comma/newline-separated; defaults to Hermes wake words)"
+    description: "Mention wake-word regexes for group chats (JSON list or comma/newline-separated; defaults to elnox wake words)"
     prompt: "Group mention patterns"
     password: false
   - name: XCHAT_HOME_CHANNEL

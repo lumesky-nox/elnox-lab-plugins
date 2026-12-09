@@ -1,4 +1,4 @@
-"""``store``: what ``hermes delegation config`` and ``/delegation`` read and write.
+"""``store``: what ``elnox delegation config`` and ``/delegation`` read and write.
 
 Writes go through core's ``atomic_config_write`` (comment-preserving, refuses to drop settings), so
 everything outside the touched keys survives byte-for-byte in meaning.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 
 from advanced_delegation_plugin import store
 
@@ -140,8 +140,8 @@ def test_describe_profile_routes_lists_profiles():
 
 def test_a_package_manager_managed_install_refuses_the_write(home, monkeypatch):
     store.delegation_section()  # create the home layout first: a managed install never creates it
-    monkeypatch.setattr("hermes_cli.config.is_managed", lambda: True)
-    monkeypatch.setattr("hermes_cli.config.get_managed_system", lambda: "nix")
+    monkeypatch.setattr("elnox_cli.config.is_managed", lambda: True)
+    monkeypatch.setattr("elnox_cli.config.get_managed_system", lambda: "nix")
     with pytest.raises(RuntimeError, match="(?i)nix"):
         store.set_mode("model_map")
     assert not (home / "config.yaml").exists()

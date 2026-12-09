@@ -1,25 +1,23 @@
-<p align="center"><img src="../assets/blender.jpg" alt="Blender: official Hermes Agent plugin" width="100%"></p>
+# Blender integration for elnox
 
-# Blender integration for Hermes
+> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-plugin-blender`](https://github.com/NousResearch/hermes-plugin-blender).
 
-> Part of [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly [`NousResearch/hermes-plugin-blender`](https://github.com/NousResearch/hermes-plugin-blender), which is archived; this directory carries its full history.
-
-A portable Hermes plugin containing MCP launch configuration and a workflow skill for the [official Blender Lab MCP server](https://www.blender.org/lab/mcp-server/).
+A portable elnox plugin containing MCP launch configuration and a workflow skill for the [official Blender Lab MCP server](https://www.blender.org/lab/mcp-server/).
 
 ## Install
 
 ```sh
-hermes plugins install blender
-hermes plugins enable blender
+elnox plugins install lumesky-nox/elnox-lab-plugins#blender
+elnox plugins enable blender
 ```
 
-Choose the destination profile with the global `hermes -p <profile>` option.
+Choose the destination profile with the global `elnox -p <profile>` option.
 
 ## Prerequisites
 
-- Blender 5.1 or newer on the same machine as the Hermes backend. If none is found, the skill offers to install the newest official release from download.blender.org into your own folders (no administrator rights), checked against blender.org's sha256 list. Blender 5.1+ has no build for Intel Macs or Linux on ARM.
+- Blender 5.1 or newer on the same machine as the elnox backend. If none is found, the skill offers to install the newest official release from download.blender.org into your own folders (no administrator rights), checked against blender.org's sha256 list. Blender 5.1+ has no build for Intel Macs or Linux on ARM.
 - The official Blender Lab MCP add-on in Blender. The skill offers to install it (the pinned v1.0.3 extension, through Blender's own command line), in the same question when it also installs Blender, or walks you through the official page.
-- Hermes opens Blender itself when a task needs it, with `--online-mode` so the add-on can start its bridge on loopback port 9876 without changing your saved preferences. A Blender you open yourself needs **Allow Online Access** turned on for the bridge to start.
+- elnox opens Blender itself when a task needs it, with `--online-mode` so the add-on can start its bridge on loopback port 9876 without changing your saved preferences. A Blender you open yourself needs **Allow Online Access** turned on for the bridge to start.
 - Git and uv available to the backend. Network access is required for the initial MCP environment setup.
 - Optional, for the `*_for_cli` tools that open a saved `.blend` file in a separate background Blender: a `blender` command on the backend's `PATH`. `BLENDER_PATH` set in a shell or `.env` does not reach the server.
 
@@ -27,17 +25,17 @@ See [setup and troubleshooting](skills/blender/references/setup.md). Installing 
 
 ## Prepare the server before first activation
 
-The first upstream download/build took several minutes in our Windows checks. Warm its isolated uv environment before asking Hermes to connect, so a normal MCP connection timeout does not interrupt the download:
+The first download and build took several minutes in the upstream Windows checks. Warm its isolated uv environment before asking elnox to connect, so a normal MCP connection timeout does not interrupt the download:
 
 ```sh
 uv tool run --from "git+https://projects.blender.org/lab/blender_mcp.git@2cea8d566dde07fbac28a61d698909d69724e853#subdirectory=mcp" blender-mcp --help
 ```
 
-Restart Hermes, or use the explicit plugin/MCP reload commands supported by your release. The package's skill is available through `skills_list` and its qualified name via `skill_view`. Verify a real `get_objects_summary` response before treating Blender as ready.
+Restart elnox, or use the explicit plugin/MCP reload commands supported by your release. The package's skill is available through `skills_list` and its qualified name via `skill_view`. Verify a real `get_objects_summary` response before treating Blender as ready.
 
 ## What runs
 
-Hermes launches the official server over stdio with the same pinned source as the preparation command. The MCP server connects to the Blender add-on over `127.0.0.1:9876`. No native Hermes Python hooks, tool overrides, desktop JavaScript or self-updater are included.
+elnox launches the official server over stdio with the same pinned source as the preparation command. The MCP server connects to the Blender add-on over `127.0.0.1:9876`. No native elnox Python hooks, tool overrides, desktop JavaScript or self-updater are included.
 
 The upstream revision is fixed to `2cea8d566dde07fbac28a61d698909d69724e853` (v1.0.3). uv resolves its Python dependencies in an isolated tool environment; those transitive dependencies are not fully locked by this package.
 

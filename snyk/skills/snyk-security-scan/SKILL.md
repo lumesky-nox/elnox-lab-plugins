@@ -30,19 +30,19 @@ tells you how to remediate them.
 
 ## Prerequisites
 
-- The `snyk` plugin installed and enabled (`hermes plugins install snyk`, `hermes plugins enable snyk`,
-  then a NEW Hermes session so the MCP tools load). The server is launched with
+- The `snyk` plugin installed and enabled (`elnox plugins install lumesky-nox/elnox-lab-plugins#snyk`, `elnox plugins enable snyk`,
+  then a NEW elnox session so the MCP tools load). The server is launched with
   `npx -y snyk@<pinned> mcp -t stdio --profile full --DISABLE_ANALYTICS`, so Node.js/npm must be
   on `PATH`. Usage analytics are disabled in the manifest; the scans themselves are network calls.
 - A Snyk account (free tier covers code + open-source scanning). Nothing is prompted at install:
   the `snyk_auth` tool runs Snyk's browser login on demand and stores the token in the Snyk CLI's
-  own config, never in Hermes.
+  own config, never in elnox.
 - For SCA, the project's package manager (npm, pip/uv, maven, gradle, ...) must be installed so
   Snyk can resolve the dependency tree.
 
 ## How to Run
 
-Tool names are prefixed by Hermes: `mcp__agent_plugin_snyk_8cb0f11d__sn__<tool>` when installed
+Tool names are prefixed by elnox: `mcp__agent_plugin_snyk_8cb0f11d__sn__<tool>` when installed
 from the catalog (the hash derives from the install directory name; `tool_search` for "snyk"
 finds them either way). The suffix after `__sn__` is the Snyk tool name used below.
 
@@ -117,5 +117,5 @@ finds them either way). The suffix after `__sn__` is the Snyk tool name used bel
   account before the first scan.
 - A scan on a known-vulnerable fixture (e.g. `npm init -y && npm i lodash@4.17.15`) reports
   findings; after upgrading, the re-scan reports fewer.
-- `hermes plugins list` shows `snyk` enabled and a new session lists tools ending in
+- `elnox plugins list` shows `snyk` enabled and a new session lists tools ending in
   `__sn__snyk_code_scan`.

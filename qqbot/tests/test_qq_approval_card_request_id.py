@@ -24,7 +24,7 @@ def _qq():
 
 def _queue(monkeypatch, *request_ids):
     from tools import approval
-    try:  # approval.gateway_wait since Hermes 0.23.6; tools.approval_gateway_wait before
+    try:  # approval.gateway_wait since elnox 0.23.6; tools.approval_gateway_wait before
         from approval.gateway_wait import _ApprovalEntry
     except ImportError:
         from tools.approval_gateway_wait import _ApprovalEntry
@@ -129,7 +129,7 @@ def test_a_card_tap_checks_and_settles_in_one_step(monkeypatch):
     """Nothing can join the queue between a tap's check and its settle: an id-less tap that found no
     pending request never settles a Deny-only one enqueued right after the check."""
     from tools import approval
-    try:  # approval.gateway_wait since Hermes 0.23.6; tools.approval_gateway_wait before
+    try:  # approval.gateway_wait since elnox 0.23.6; tools.approval_gateway_wait before
         from approval.gateway_wait import _ApprovalEntry
     except ImportError:
         from tools.approval_gateway_wait import _ApprovalEntry

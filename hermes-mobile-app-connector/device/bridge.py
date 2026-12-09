@@ -1,4 +1,4 @@
-"""Durable device requests of one Hermes profile. Shared by agent and dashboard processes."""
+"""Durable device requests of one elnox profile. Shared by agent and dashboard processes."""
 from __future__ import annotations
 
 import hashlib
@@ -43,7 +43,7 @@ HEALTH_INTERVALS = {"hour", "day", "week", "month"}
 WRITES = {"calendar.create", "reminders.create", "reminders.complete", "reminders.update", "health.log",
           "alarms.create", "timers.start", "alarms.cancel"}
 # What an app version can do beyond its grants. A phone registers the features it
-# supports; one that sends none (older Hermes Agent) has none of them, so a request that
+# supports; one that sends none (older elnox agent) has none of them, so a request that
 # needs one is refused rather than run by an app that would ignore its arguments.
 FEATURES = {"reminders.update", "reminders.query"}
 REMINDER_STATUSES = {"incomplete", "completed", "all"}
@@ -137,19 +137,19 @@ def read_devices_readonly(path):
 
 
 def open_store(home):
-    """The store of the profile whose Hermes home is home, in Hermes' per-plugin storage
+    """The store of the profile whose elnox home is home, in elnox' per-plugin storage
     (<home>/plugin-data/<plugin>/bridge.db)."""
-    from hermes_constants import (
+    from elnox_constants import (
         profile_name_for_home,
-        reset_hermes_home_override,
-        set_hermes_home_override,
+        reset_elnox_home_override,
+        set_elnox_home_override,
     )
     from plugins.plugin_storage import plugin_data_dir
-    token = set_hermes_home_override(home)
+    token = set_elnox_home_override(home)
     try:
         directory = plugin_data_dir(NAME)
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
     return Store(directory / "bridge.db", profile_name_for_home(home) or "custom")
 
 
@@ -179,11 +179,11 @@ class Store:
         self.path.parent.chmod(0o700)
         with self.db() as db:
             # WAL lets the dashboard's writes and the agent's polling reads run side by side.
-            # Hermes decides whether it may, as for its own plugin databases: it keeps new files
+            # elnox decides whether it may, as for its own plugin databases: it keeps new files
             # out of WAL on SQLite builds with the WAL-reset bug and on network filesystems.
             try:
                 from sqlite_support import apply_wal_with_fallback
-            except ImportError:  # outside Hermes: SQLite's rollback journal
+            except ImportError:  # outside elnox: SQLite's rollback journal
                 pass
             else:
                 apply_wal_with_fallback(db, db_label=f"plugin-data/{NAME}/{self.path.name}")
@@ -313,7 +313,7 @@ class Store:
     def _outdated(needed):
         what = "edit reminders" if "reminders.update" in needed else (
             "choose a Reminders list or priority, or filter and page reminders")
-        raise AccessUnavailable(f"The Hermes Agent app on the iPhone is too old to {what}. Ask the user to update Hermes Agent "
+        raise AccessUnavailable(f"The elnox agent app on the iPhone is too old to {what}. Ask the user to update elnox agent "
                                 "from the App Store, then try again.", update_required=True)
 
     @staticmethod

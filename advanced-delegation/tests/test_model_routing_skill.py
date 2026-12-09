@@ -72,7 +72,7 @@ def _cli(*args, env=None):
 # --- SKILL.md -----------------------------------------------------------------------------------
 
 def test_frontmatter_meets_the_skill_standards():
-    import hermes_yaml as yaml
+    import elnox_yaml as yaml
     fm_text, body = _split_frontmatter(_text(SKILL_MD))
     fm = yaml.safe_load(fm_text)
     assert fm["name"] == "model-routing"
@@ -154,7 +154,7 @@ def test_script_is_portable_stdlib():
     stdlib = getattr(sys, "stdlib_module_names", None)
     if stdlib:
         assert imports - {"__future__"} <= set(stdlib), imports - set(stdlib)
-    assert "hermes_constants" not in imports and "hermes_cli" not in imports
+    assert "elnox_constants" not in imports and "elnox_cli" not in imports
 
 
 # --- locations ----------------------------------------------------------------------------------
@@ -175,11 +175,11 @@ def test_default_home_mirrors_hermes(rl, tmp_path):
         tmp_path / "Local" / "hermes"
     assert rl.default_hermes_home("win32", {}, home) == tmp_path / "AppData" / "Local" / "hermes"
     try:
-        from hermes_constants import _platform_default_hermes_home
+        from elnox_constants import _platform_default_elnox_home
     except ImportError:
         return
     for env in ({}, {"LOCALAPPDATA": str(tmp_path / "L")}, {"HERMES_DATA_DIR_SUFFIX": "-x"}):
-        assert rl.default_hermes_home(sys.platform, env, home) == _platform_default_hermes_home(env, home)
+        assert rl.default_hermes_home(sys.platform, env, home) == _platform_default_elnox_home(env, home)
 
 
 # --- difficulty mapping -------------------------------------------------------------------------
@@ -267,7 +267,7 @@ def test_missing_ladder_tells_the_user_to_sync(ledger):
                  ["add", "--class", "summary", "--difficulty", "1", "--route", "fast", "--outcome", "pass",
                   "--task", "t", "--evidence", "e"]):
         done = _cli(*args)
-        assert done.returncode != 0 and "sync-routes" in done.stderr and "hermes delegation config" in done.stderr
+        assert done.returncode != 0 and "sync-routes" in done.stderr and "elnox delegation config" in done.stderr
 
 
 def test_add_validates_route_and_records_the_model(rl, ledger):
@@ -475,7 +475,7 @@ class _RecordingCtx:
 
 
 def test_register_ships_the_skill_with_the_providers():
-    pytest.importorskip("agent.delegation_provider", reason="Hermes core without pluggable delegation providers")
+    pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
     ctx = _RecordingCtx()
     advanced_delegation_plugin.register(ctx)
     (skill,) = ctx.skills
@@ -485,7 +485,7 @@ def test_register_ships_the_skill_with_the_providers():
 
 
 def test_a_failing_skill_registration_keeps_the_delegation_modes(caplog):
-    pytest.importorskip("agent.delegation_provider", reason="Hermes core without pluggable delegation providers")
+    pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
 
     class _FailingSkillCtx(_RecordingCtx):
         def __init__(self):
@@ -517,11 +517,11 @@ def test_no_skill_on_a_core_without_delegation_providers(monkeypatch, caplog):
 
 
 def test_skill_loads_through_the_real_plugin_manager(tmp_path, plugin_root):
-    pytest.importorskip("agent.delegation_provider", reason="Hermes core without pluggable delegation providers")
+    pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
     import shutil
 
-    import hermes_yaml as yaml
-    from hermes_cli.plugins import PluginManager
+    import elnox_yaml as yaml
+    from elnox_cli.plugins import PluginManager
 
     home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",

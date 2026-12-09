@@ -91,12 +91,12 @@ async def test_run_blocking_propagates_caller_contextvars(tmp_path, monkeypatch)
     would flush dedup state / look up threads under the wrong profile."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     from gateway.config import PlatformConfig
-    from hermes_constants import get_hermes_home_override, reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import get_elnox_home_override, reset_elnox_home_override, set_elnox_home_override
 
     adapter = FeishuAdapter(PlatformConfig())
-    token = set_hermes_home_override(str(tmp_path / "profiles" / "secondary"))
+    token = set_elnox_home_override(str(tmp_path / "profiles" / "secondary"))
     try:
-        assert await adapter._run_blocking(get_hermes_home_override) == str(tmp_path / "profiles" / "secondary")
+        assert await adapter._run_blocking(get_elnox_home_override) == str(tmp_path / "profiles" / "secondary")
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
         adapter._shutdown_sdk_executor()

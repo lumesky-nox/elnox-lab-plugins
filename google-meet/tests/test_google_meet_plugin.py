@@ -387,7 +387,7 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
         set_secret_scope,
     )
     from google_meet_plugin import process_manager as pm
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     launch = tmp_path / ".hermes"
     served = launch / "profiles" / "b"
@@ -409,13 +409,13 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
     monkeypatch.setattr(pm.subprocess, "Popen", lambda cmd, **kw: (captured.update(kw["env"]), _FakeProc())[1])
 
     set_multiplex_active(True)
-    home_token = set_hermes_home_override(str(served))
+    home_token = set_elnox_home_override(str(served))
     scope_token = set_secret_scope({}, profile_home=str(served))
     try:
         assert pm.start("https://meet.google.com/abc-defg-hij", mode="realtime")["ok"] is True
     finally:
         reset_secret_scope(scope_token)
-        reset_hermes_home_override(home_token)
+        reset_elnox_home_override(home_token)
         set_multiplex_active(False)
 
     assert "OPENAI_API_KEY" not in captured
@@ -513,11 +513,11 @@ def test_looks_like_human_speaker():
     from google_meet_plugin.meet_bot import _looks_like_human_speaker
 
     # Blank, "unknown", "you", and the bot's own name → not human (no barge-in)
-    for s in ("", "   ", "Unknown", "unknown", "You", "you", "Hermes Agent", "hermes agent"):
-        assert not _looks_like_human_speaker(s, "Hermes Agent"), f"{s!r} should NOT be human"
+    for s in ("", "   ", "Unknown", "unknown", "You", "you", "elnox agent", "hermes agent"):
+        assert not _looks_like_human_speaker(s, "elnox agent"), f"{s!r} should NOT be human"
     # Real names → human (barge-in)
     for s in ("Alice", "Bob Lee", "@teknium"):
-        assert _looks_like_human_speaker(s, "Hermes Agent"), f"{s!r} SHOULD be human"
+        assert _looks_like_human_speaker(s, "elnox agent"), f"{s!r} SHOULD be human"
 
 
 def test_detect_admission_returns_false_on_error():

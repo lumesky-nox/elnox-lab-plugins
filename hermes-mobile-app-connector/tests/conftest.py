@@ -12,10 +12,10 @@ import pytest
 TESTS_DIR = Path(__file__).resolve().parent
 PLUGIN_ROOT = TESTS_DIR.parent
 
-# Importing a Hermes entry point (gateway.run, cli, ...) points TMPDIR/TMP/TEMP at
+# Importing an elnox entry point (gateway.run, cli, ...) points TMPDIR/TMP/TEMP at
 # <HERMES_HOME>/cache/scratch unless a temp var is already set. Tests that import one under a
-# temporary Hermes home would leave tempfile aimed at a directory deleted with that home. Drop a
-# value Hermes itself exported (HERMES_SCRATCH_DIR marks it), then pin the system default so the
+# temporary elnox home would leave tempfile aimed at a directory deleted with that home. Drop a
+# value elnox itself exported (HERMES_SCRATCH_DIR marks it), then pin the system default so the
 # import-time redirect stays a no-op for the whole run.
 _HERMES_EXPORTED_TMP = os.environ.pop("HERMES_SCRATCH_DIR", "")
 for _key in ("TMPDIR", "TMP", "TEMP"):

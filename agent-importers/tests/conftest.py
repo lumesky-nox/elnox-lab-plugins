@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``agent_importers_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Hermes core
-(``hermes_cli``, ``tools``) must be importable — run with a hermes-agent checkout on ``PYTHONPATH``.
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
+(``elnox_cli``, ``tools``) must be importable — run with a hermes-agent checkout on ``PYTHONPATH``.
 """
 
 from __future__ import annotations
@@ -41,9 +41,9 @@ def _isolated_home(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))
     (tmp_path / ".hermes").mkdir()
-    # Importing hermes_cli.config seeds the profile home (SOUL.md, dirs). A real `hermes` process has
+    # Importing elnox_cli.config seeds the profile home (SOUL.md, dirs). A real `hermes` process has
     # done that before any plugin command runs; doing it here keeps the dry-run snapshots honest.
-    importlib.import_module("hermes_cli.config")
+    importlib.import_module("elnox_cli.config")
 
 
 class _RepoRootIsNotATestPackage:

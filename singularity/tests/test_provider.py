@@ -40,7 +40,7 @@ def test_env_var_image_when_config_has_none(monkeypatch):
 
 
 def test_default_is_hermes_sandbox_image(monkeypatch):
-    from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
+    from elnox_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
     monkeypatch.setattr(provider_mod, "_terminal_config", dict)
     assert resolve_image(None) == f"docker://{DEFAULT_SANDBOX_IMAGE}"
 

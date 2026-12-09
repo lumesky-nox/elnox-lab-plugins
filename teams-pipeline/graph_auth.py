@@ -18,7 +18,7 @@ _REQUIRED_ENV = ("MSGRAPH_TENANT_ID", "MSGRAPH_CLIENT_ID", "MSGRAPH_CLIENT_SECRE
 
 
 class _ScopedEnv:
-    """``env.get(name)`` through Hermes' per-profile secret scope."""
+    """``env.get(name)`` through elnox' per-profile secret scope."""
 
     def get(self, name: str, default: str | None = None) -> str | None:
         from agent.secret_scope import get_secret

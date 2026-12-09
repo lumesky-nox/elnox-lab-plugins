@@ -1,4 +1,4 @@
-"""``hermes xchat ...`` CLI subcommands — registered by the plugin via
+"""``elnox xchat ...`` CLI subcommands — registered by the plugin via
 ``ctx.register_cli_command()``.
 
 Subcommands:
@@ -40,9 +40,9 @@ def color(text: str, code: str) -> str:
 
 
 def _state_dir() -> Path:
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
-    d = get_hermes_home() / "xchat"
+    d = get_elnox_home() / "xchat"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -92,7 +92,7 @@ def _write_private_blob(path: Path, blob_b64: str) -> None:
 
 
 def register_cli(parser: argparse.ArgumentParser) -> None:
-    """Wire up `hermes xchat ...` subcommands."""
+    """Wire up `elnox xchat ...` subcommands."""
     subs = parser.add_subparsers(dest="xchat_command", required=False)
 
     p_setup = subs.add_parser(
@@ -129,7 +129,7 @@ def dispatch(args: argparse.Namespace) -> int:
 
 
 def gateway_setup() -> None:
-    """Zero-arg hook for the unified `hermes gateway setup` wizard."""
+    """Zero-arg hook for the unified `elnox gateway setup` wizard."""
     cmd_setup(force=False)
 
 
@@ -143,7 +143,7 @@ def _get_env(key: str) -> str:
         return val
     # Fall back to the persisted .env (the CLI may run before env load).
     try:
-        from hermes_cli.config import get_env_value
+        from elnox_cli.config import get_env_value
 
         return (get_env_value(key) or "").strip()
     except Exception:
@@ -151,7 +151,7 @@ def _get_env(key: str) -> str:
 
 
 def _save_env(key: str, value: str) -> None:
-    from hermes_cli.config import save_env_value
+    from elnox_cli.config import save_env_value
 
     save_env_value(key, value)
     os.environ[key] = value
@@ -179,20 +179,20 @@ def cmd_status() -> int:
     print(color("X Chat integration status", Colors.BOLD))
     print(f"  access token:  {'✓ set' if token else '✗ missing'}")
     print(f"  refresh token: {'✓ set' if _get_env('XCHAT_REFRESH_TOKEN') else '– not set (no auto-renew)'}")
-    print(f"  account id:    {user_id or '– not set'} (Hermes reads and replies as this X account)")
+    print(f"  account id:    {user_id or '– not set'} (elnox reads and replies as this X account)")
     print(f"  key blob:      {'✓ ' + str(blob) if blob.exists() else '✗ missing'}")
     if marker.get("registered"):
         print(f"  registration:  ✓ version {marker.get('version')} ({marker.get('registered_at', '?')})")
     else:
-        print("  registration:  ✗ not registered — run `hermes xchat setup`")
+        print("  registration:  ✗ not registered — run `elnox xchat setup`")
     return 0
 
 
 ACCOUNT_EXPLAINER = (
-    "Hermes runs AS the X account whose token you paste here: it reads that\n"
+    "elnox runs AS the X account whose token you paste here: it reads that\n"
     "account's encrypted DMs and replies from it. Two ways to use it:\n"
     "  - Your own account: open your chat with yourself on X (\"message\n"
-    "    yourself\") and talk to Hermes there. Anyone else who DMs you can be\n"
+    "    yourself\") and talk to elnox there. Anyone else who DMs you can be\n"
     "    answered too, so keep XCHAT_ALLOWED_USERS to people you trust.\n"
     "  - A separate account made for the agent (e.g. @yourname_hermes):\n"
     "    message it from your personal account like any other chat.\n"
@@ -204,7 +204,7 @@ def cmd_setup(*, force: bool) -> int:
     print(ACCOUNT_EXPLAINER)
     print(
         "You need an X developer app with OAuth 2.0 user-context enabled and a\n"
-        "user access token, for the account Hermes should run as, carrying:\n"
+        "user access token, for the account elnox should run as, carrying:\n"
         "dm.read dm.write users.read tweet.read (offline.access too if you want\n"
         "refresh tokens; media.write to send encrypted attachments).\n"
         "Docs: https://docs.x.com/xchat/getting-started\n"
@@ -257,7 +257,7 @@ def cmd_setup(*, force: bool) -> int:
     else:
         _run(api.aclose())
         api = None
-    print(f"Hermes will run as X account {_account_label(user_id)}.")
+    print(f"elnox will run as X account {_account_label(user_id)}.")
     _allow_self(user_id)
 
     # 3. Keys + registration
@@ -268,7 +268,7 @@ def cmd_setup(*, force: bool) -> int:
     print()
     print(color("Setup complete.", Colors.GREEN))
     print("Start the gateway, then message yourself on X (or DM this account from another one):")
-    print("  hermes gateway start")
+    print("  elnox gateway start")
     return 0
 
 
@@ -304,7 +304,7 @@ def cmd_register(*, force: bool) -> int:
     """Generate + register the E2EE keys. Re-runnable / resume-safe."""
     token = _get_env("XCHAT_ACCESS_TOKEN")
     if not token:
-        print(color("XCHAT_ACCESS_TOKEN not set — run `hermes xchat setup` first.", Colors.RED))
+        print(color("XCHAT_ACCESS_TOKEN not set — run `elnox xchat setup` first.", Colors.RED))
         return 1
     user_id = _get_env("XCHAT_USER_ID")
 
@@ -315,7 +315,7 @@ def cmd_register(*, force: bool) -> int:
     if marker.get("registered") and not force:
         print(
             f"Already registered (key version {marker.get('version')}). "
-            "Use `hermes xchat setup --force` to mint a NEW identity."
+            "Use `elnox xchat setup --force` to mint a NEW identity."
         )
         return 0
 

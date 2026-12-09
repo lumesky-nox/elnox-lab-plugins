@@ -1,16 +1,14 @@
-<p align="center"><img src="../assets/rea.jpg" alt="REA: official Hermes Agent plugin" width="100%"></p>
-
 # REA
 
-> Part of [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent.
+> Part of [elnox plugins](../README.md).
 
-Reverse engineer programs from Hermes with [REA](https://rea.tools)
+Reverse engineer programs from elnox with [REA](https://rea.tools)
 ([morluto/rea](https://github.com/morluto/rea), MIT): inspect native
 executables and libraries, .NET assemblies, Electron and JavaScript
 applications, Android packages, firmware images, packet and browser captures,
 and the running behaviour of browser, Electron and terminal programs. REA
 returns structured Evidence (decompiled code, call graphs, application graphs,
-captures) and Hermes explains it or builds from it.
+captures) and elnox explains it or builds from it.
 
 This is a portable [Agent Plugins v1](https://agent-plugins.org) package. One
 install ships:
@@ -20,8 +18,8 @@ install ships:
   plugin is enabled. No `mcp_servers` edit in config.yaml.
 - `skills/reverse-engineer-anything/`: REA's own workflow skill (target
   routing, summary-first evidence paging, investigation planning), adapted for
-  Hermes: it connects through this plugin instead of `rea setup`, finds tools
-  through Hermes' tool search, and asks before steps that run or change
+  elnox: it connects through this plugin instead of `rea setup`, finds tools
+  through elnox's tool search, and asks before steps that run or change
   something.
 - `skills/crash-triage/`: from a Linux core dump and the binary that crashed to
   a root cause and a bug report you can paste into an issue. It reads the crash
@@ -38,11 +36,11 @@ install ships:
 ## Install
 
 ```bash
-hermes plugins install rea        # from the Nous plugin catalog
-hermes plugins enable rea
+elnox plugins install lumesky-nox/elnox-lab-plugins#rea
+elnox plugins enable rea
 ```
 
-Then start a new Hermes session and ask, for example, "Use REA to inspect
+Then start a new elnox session and ask, for example, "Use REA to inspect
 /Applications/Notes.app and explain how CSV export works." or "./parser
 crashed and left ./core. Why?"
 
@@ -56,7 +54,7 @@ Requirements:
 - For core dumps and offline ELF layout (`inspect_recorded_crash`,
   `inspect_binary_layout`): a Python with pwntools 4.15.0, pyelftools 0.33 and
   Unicorn 2.1.2, named in `~/.hermes/.env` as
-  `REA_PWNTOOLS_PYTHON=/path/to/venv/bin/python`. Hermes passes MCP servers only
+  `REA_PWNTOOLS_PYTHON=/path/to/venv/bin/python`. elnox passes MCP servers only
   a small set of environment variables, so `mcp.json` forwards this one
   explicitly; a value exported only in your shell does not reach REA.
 - Nothing else for the newer built-in readers: Go build info
@@ -74,11 +72,11 @@ Engines found on `PATH` (objdump, gdb, rizin) work as is. Engines REA locates
 through an environment variable are forwarded for you: `mcp.json` passes
 `GHIDRA_INSTALL_DIR`, `JAVA_HOME`, `REA_ANALYSIS_PROVIDER`,
 `REA_KUNA_COMMAND`, `REA_TSHARK_COMMAND`, `REA_CAPINFOS_COMMAND`,
-`REA_SIGROK_COMMAND` and `REA_WABT_BIN_DIRECTORY` from Hermes' own
+`REA_SIGROK_COMMAND` and `REA_WABT_BIN_DIRECTORY` from elnox's own
 environment — set them in `~/.hermes/.env` (a value exported only in your
-shell does not reach the gateway that spawns the server, so restart Hermes
+shell does not reach the gateway that spawns the server, so restart elnox
 after adding them). An unset variable is dropped, so an install that does not
-use the engine is unaffected; that drop needs Hermes v0.22.3 or newer (older
+use the engine is unaffected; that drop needs elnox v0.22.3 or newer (older
 releases pass the literal `${GHIDRA_INSTALL_DIR}`, and REA refuses to start). The same-name `mcp_servers.rea` override from
 the [recovery guide](skills/reverse-engineer-anything/references/connection-and-recovery.md)
 remains available to pin a value per machine — note that it **replaces** the
@@ -92,10 +90,10 @@ server.
 ## Native analysis wait budget
 
 Every REA call runs under the 1000-second deadline this package declares for its
-own server (`extensions.com.nousresearch.hermes.servers.rea.timeout` in
+own server (`extensions.com.nousresearch.elnox.servers.rea.timeout` in
 `plugin.json`), so a large Ghidra import is not cut short while it analyzes. The
 plugin also sets Ghidra's internal startup deadline to 900 seconds. The
-declaration needs Hermes v0.22.3 or newer: v0.22.0 and v0.22.2 refuse the
+declaration needs elnox v0.22.3 or newer: v0.22.0 and v0.22.2 refuse the
 whole package (`server declaration 'rea' has unknown keys ['timeout']`), so
 the catalog entry requires `>=0.22.3`.
 
@@ -106,7 +104,7 @@ Cancellation remains available, and a completed open is not a progress signal.
 
 In a binary-first test on WinSCP 6.7, the console launcher imported in about
 30 seconds. The GUI executable exceeded the upstream 330-second default and
-completed in 663 seconds with a 1000-second Hermes budget. A subsequent real Hermes
+completed in 663 seconds with a 1000-second elnox budget. A subsequent real elnox
 chat using the same native target completed its first query in 580 seconds,
 then made successful follow-up decompilation and caller queries. Both runs
 recovered 28,701 procedures. The Windows executable was analyzed statically,
@@ -116,7 +114,7 @@ guarantees. See the bundled
 for deadline troubleshooting.
 
 Pseudocode is decompiler output, not reconstructed original source. The skill
-asks Hermes to cross-check consequential claims with assembly and references,
+asks elnox to cross-check consequential claims with assembly and references,
 label inferred names/types, and report missing symbols and analysis warnings.
 
 ## What you get
@@ -124,7 +122,7 @@ label inferred names/types, and report missing symbols and analysis warnings.
 207 tools from REA 6.7.0, registered as `mcp__rea__<tool>`
 (`mcp__rea__open_binary`, `mcp__rea__analyze_function`,
 `mcp__rea__analyze_javascript_application`, `mcp__rea__inspect_android_package`,
-...). Their input schemas and descriptions total roughly 800 KB, so Hermes keeps them behind its
+...). Their input schemas and descriptions total roughly 800 KB, so elnox keeps them behind its
 on-demand tool search instead of the model's visible tool list: a session pays
 only for the tools it looks up. REA's six MCP prompts are available through
 the server's prompt tools.
@@ -132,7 +130,7 @@ the server's prompt tools.
 ## What runs on your machine
 
 Most REA tools read files you name and never execute the target. A few run or
-change things, and Hermes does not prompt before them:
+change things, and elnox does not prompt before them:
 
 - `capture_process_scenario` runs a command you or the agent choose under a
   PTY and records what it does.
@@ -167,7 +165,7 @@ capture fetches.
 `mcp.json` pins `rea-agents@6.7.0` (published 2026-10-18) and the skill is
 REA's `reverse-engineer-anything` skill from the same release tag. Bumping
 either is a commit to this repo followed by a reviewed SHA bump in the
-[hermes-agent plugin catalog](https://github.com/NousResearch/hermes-agent/tree/main/plugin-catalog).
+See the [elnox plugins collection](../README.md) for the source available here.
 `@latest` is deliberately not used.
 
 ## Attribution

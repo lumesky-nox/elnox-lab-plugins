@@ -1,7 +1,7 @@
 """A task naming an option that a config edit removed must fall back, not raise."""
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="Hermes core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
 
 from advanced_delegation_plugin.model_map import ModelMapDelegationProvider, _warned  # noqa: E402
 

@@ -29,25 +29,25 @@ router = APIRouter()
 
 
 def home(requested=None):
-    """The Hermes home of the profile a request is for. In the dashboard process Hermes binds the
+    """The elnox home of the profile a request is for. In the dashboard process elnox binds the
     home ?profile= names (every supported version), and that binding wins. A profile's plugin host
     (plugins.isolation: host) binds nothing and runs in its profile's home: it reads ?profile=
-    here, and without one serves the process home, as after Hermes 0.22.2, which forwards a
+    here, and without one serves the process home, as after elnox 0.22.2, which forwards a
     secondary profile's requests to its host without ?profile=."""
-    from hermes_constants import (
+    from elnox_constants import (
         PROFILE_ID_RE,
-        get_default_hermes_root,
-        get_hermes_home,
-        get_hermes_home_override,
+        get_default_elnox_root,
+        get_elnox_home,
+        get_elnox_home_override,
         named_profile_is_live,
         profile_name_for_home,
     )
-    bound = get_hermes_home_override()
+    bound = get_elnox_home_override()
     if bound and profile_name_for_home(bound):
         return Path(bound)
     if requested is None:
-        return get_hermes_home()
-    root = get_default_hermes_root()
+        return get_elnox_home()
+    root = get_default_elnox_root()
     if requested == "default":
         return root
     if not PROFILE_ID_RE.match(requested):
@@ -58,13 +58,13 @@ def home(requested=None):
 
 
 def profile_names():
-    """default and every live named profile, as Hermes lists them."""
-    from hermes_constants import (
+    """default and every live named profile, as elnox lists them."""
+    from elnox_constants import (
         PROFILE_ID_RE,
-        get_default_hermes_root,
+        get_default_elnox_root,
         named_profile_is_live,
     )
-    profiles = get_default_hermes_root() / "profiles"
+    profiles = get_default_elnox_root() / "profiles"
     homes = sorted(profiles.iterdir()) if profiles.is_dir() else []
     return ["default", *(home.name for home in homes
                          if home.name != "default" and PROFILE_ID_RE.match(home.name) and named_profile_is_live(home))]

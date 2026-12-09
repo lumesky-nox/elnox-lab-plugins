@@ -1,6 +1,6 @@
-"""X Chat platform adapter (Hermes plugin).
+"""X Chat platform adapter (elnox plugin).
 
-Connects the Hermes gateway to X's end-to-end encrypted direct messages
+Connects the elnox gateway to X's end-to-end encrypted direct messages
 via the official X Chat API. All plaintext stays local: inbound
 ``encoded_event`` blobs are decrypted with the Chat XDK (``chatxdk``) and
 outbound replies are encrypted + signed before they ever reach X.
@@ -16,10 +16,10 @@ seconds with exponential backoff on errors. With an app Bearer token
 stream (``stream.py``) and the poll slows to a backstop while it is up.
 Outbound goes through ``POST /2/chat/conversations/{id}/messages``.
 
-Identity / key state (written by ``hermes xchat setup``):
+Identity / key state (written by ``elnox xchat setup``):
 
 * ``XCHAT_ACCESS_TOKEN``   OAuth2 user token (dm.read, dm.write, users.read, tweet.read)
-* ``XCHAT_USER_ID``        numeric id of the X account Hermes runs as
+* ``XCHAT_USER_ID``        numeric id of the X account elnox runs as
 * ``XCHAT_SIGNING_KEY_VERSION``  registered public-key version
 * private-key blob at ``~/.hermes/xchat/private_keys.b64`` (mode 600), or
   ``XCHAT_PRIVATE_KEYS_B64`` env override
@@ -76,7 +76,7 @@ DEDUP_MAX_SIZE = 5000
 REPLY_CACHE_MAX = 200
 # Cap inbound attachments processed per message.
 MAX_INBOUND_ATTACHMENTS = 5
-# Message ids Hermes sent, kept so self-chat echoes are never answered.
+# Message ids elnox sent, kept so self-chat echoes are never answered.
 SENT_IDS_MAX = 500
 # Lock retries for the shared sent-id file: each LK_LOCK wait is up to ~9 s, so 4 keeps a
 # contended writer inside the lock protocol for ~40 s before giving up on it.
@@ -103,7 +103,7 @@ except ImportError:  # pragma: no cover - Unix
     def _unlock_fd(fd: int) -> None:
         _fcntl.flock(fd, _fcntl.LOCK_UN)
 
-# Group-chat mention wake words — same defaults as the other Hermes channels
+# Group-chat mention wake words — same defaults as the other elnox channels
 # so group gating behaves identically everywhere.
 _DEFAULT_MENTION_PATTERNS = [
     r"(?<![\w@])@?hermes\s+agent\b[,:\-]?",
@@ -112,9 +112,9 @@ _DEFAULT_MENTION_PATTERNS = [
 
 
 def _state_dir() -> Path:
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
-    return get_hermes_home() / "xchat"
+    return get_elnox_home() / "xchat"
 
 
 def _cursor_path() -> Path:
@@ -216,10 +216,10 @@ def _load_sent_ids() -> List[str]:
 
 
 def _remember_sent(message_id: str) -> None:
-    """Record a message id this account sent through Hermes.
+    """Record a message id this account sent through elnox.
 
     The gateway and out-of-process senders (cron, ``hermes send``) share this file, so in the
-    self-chat the poll loop can tell Hermes' own messages from ones the owner typed. Ids are the
+    self-chat the poll loop can tell elnox's own messages from ones the owner typed. Ids are the
     SDK-generated message UUIDs, which the decrypted event carries back as ``id``.
 
     The read-modify-write is serialized with a lock file and the temp file gets a unique name, so
@@ -507,14 +507,14 @@ class XChatAdapter(BasePlatformAdapter):
             logger.warning("[xchat] httpx not installed")
             return False
         if not self._access_token:
-            logger.warning("[xchat] XCHAT_ACCESS_TOKEN not configured — run `hermes xchat setup`")
+            logger.warning("[xchat] XCHAT_ACCESS_TOKEN not configured — run `elnox xchat setup`")
             return False
 
         key_blob = _read_key_blob()
         if not key_blob:
             logger.warning(
                 "[xchat] no private-key blob found (~/.hermes/xchat/private_keys.b64 "
-                "or XCHAT_PRIVATE_KEYS_B64) — run `hermes xchat setup`"
+                "or XCHAT_PRIVATE_KEYS_B64) — run `elnox xchat setup`"
             )
             return False
 
@@ -613,7 +613,7 @@ class XChatAdapter(BasePlatformAdapter):
         self._access_token = access_token
         self._refresh_token = refresh_token
         try:
-            from hermes_cli.config import save_env_value
+            from elnox_cli.config import save_env_value
 
             save_env_value("XCHAT_ACCESS_TOKEN", access_token)
             if refresh_token:
@@ -1037,7 +1037,7 @@ class XChatAdapter(BasePlatformAdapter):
         return key
 
     def _is_owner_self_chat_message(self, conv_id: str, event: Dict[str, Any]) -> bool:
-        """A message the account owner typed in their self-chat (not one Hermes sent)."""
+        """A message the account owner typed in their self-chat (not one elnox sent)."""
         if not (self._allow_self_chat and _is_self_chat(conv_id, self._bot_user_id)):
             return False
         message_id = str(event.get("id") or "")
@@ -1612,7 +1612,7 @@ async def _standalone_send(
         return {"error": "xchat standalone send: XCHAT_ACCESS_TOKEN not configured"}
     key_blob = _read_key_blob()
     if not key_blob:
-        return {"error": "xchat standalone send: private-key blob missing — run `hermes xchat setup`"}
+        return {"error": "xchat standalone send: private-key blob missing — run `elnox xchat setup`"}
     user_id = str(extra.get("user_id") or os.getenv("XCHAT_USER_ID", "")).strip()
     key_version = str(
         extra.get("signing_key_version") or os.getenv("XCHAT_SIGNING_KEY_VERSION", "1")
@@ -1845,7 +1845,7 @@ async def _initiate_conversation(
 
 
 def register(ctx) -> None:
-    """Plugin entry point — called by the Hermes plugin loader at startup."""
+    """Plugin entry point — called by the elnox plugin loader at startup."""
     import dataclasses
 
     from gateway.platform_registry import PlatformEntry
@@ -1865,7 +1865,7 @@ def register(ctx) -> None:
         is_connected=is_connected,
         required_env=["XCHAT_ACCESS_TOKEN"],
         install_hint=(
-            "Run: hermes xchat setup  (stores the OAuth2 user token, registers "
+            "Run: elnox xchat setup  (stores the OAuth2 user token, registers "
             "the bot's E2EE keys, saves the private-key blob)."
         ),
         setup_fn=_cli.gateway_setup,

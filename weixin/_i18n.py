@@ -1,4 +1,4 @@
-"""The adapter's user-facing strings, in every language Hermes core shipped them in.
+"""The adapter's user-facing strings, in every language elnox core shipped them in.
 
 Core carried this key in its bundled ``locales/*.yaml`` until Weixin left core; the plugin keeps the same
 text and the same language choice (``HERMES_LANGUAGE`` from the profile's secrets, else
@@ -49,7 +49,7 @@ def _language_setting() -> str:
     if value:
         return str(value)
     try:
-        from hermes_cli.config import load_config_readonly
+        from elnox_cli.config import load_config_readonly
         return str((load_config_readonly().get("display") or {}).get("language") or "")
     except Exception:  # an unreadable config.yaml must never break a reply; core's t() degrades the same way
         logger.debug("Could not read display.language", exc_info=True)

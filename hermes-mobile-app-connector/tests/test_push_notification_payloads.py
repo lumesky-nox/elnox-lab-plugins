@@ -1,4 +1,4 @@
-"""Run the shipped notification formatting hooks without Hermes or a live relay."""
+"""Run the shipped notification formatting hooks without elnox or a live relay."""
 import base64
 import hashlib
 import json
@@ -95,7 +95,7 @@ class ServerRequestNotificationTests(AdapterTestCase):
     def test_vault_prompts_ask_for_input(self):
         cases = {
             "vault.unlock_prompt": ({"backend": "bitwarden", "display_name": "Bitwarden"}, "Unlock Bitwarden to continue."),
-            "vault.code": ({"site": "github.com"}, "Hermes needs a one-time code for github.com."),
+            "vault.code": ({"site": "github.com"}, "elnox needs a one-time code for github.com."),
             "vault.save_login": ({"origin": "https://example.com", "site": "example.com"}, "Save a login for example.com?"),
         }
         for method, (params, body) in cases.items():
@@ -108,7 +108,7 @@ class ServerRequestNotificationTests(AdapterTestCase):
             self.assertIsNone(self.payload(method, {}))
 
     def test_an_approval_hook_marks_the_turn_waiting_unless_smart_decides(self):
-        self.adapter._HUMAN_INPUT_HOOKS = False  # Hermes before 0.22.1
+        self.adapter._HUMAN_INPUT_HOOKS = False  # elnox before 0.22.1
         hook = self.adapter._on_approval_request
         self.adapter._origin_metadata = lambda fields: {"profile": "research"}
         hook(command="ls", description="List", session_key="x", surface="smart", session_id="s1")
@@ -218,7 +218,7 @@ class TurnReplyTests(AdapterTestCase):
 
     def setUp(self):
         adapter = self.load_adapter()
-        modules = patch.dict(sys.modules, {"hermes_constants": self.constants})
+        modules = patch.dict(sys.modules, {"elnox_constants": self.constants})
         modules.start()
         self.addCleanup(modules.stop)
         self.sent = []
@@ -383,9 +383,9 @@ class CronCompletionTests(AdapterTestCase):
 class PushOriginTests(unittest.TestCase):
     def test_profile_is_captured_before_background_worker_loses_context(self):
         adapter, constants = load_push_adapter(Path("/srv/hermes/profiles/research"))
-        with patch.dict(sys.modules, {"hermes_constants": constants}):
+        with patch.dict(sys.modules, {"elnox_constants": constants}):
             metadata = adapter._origin_metadata({"session_id": "cron_job", "platform": "cron"})
-            constants.get_hermes_home = lambda: Path("/srv/hermes")
+            constants.get_elnox_home = lambda: Path("/srv/hermes")
             self.assertEqual(metadata["profile"], "research")
             self.assertEqual(adapter._origin_metadata({"profile": "explicit", "platform": "ios"})["profile"], "explicit")
 
@@ -469,7 +469,7 @@ class PushHardeningTests(AdapterTestCase):
 
     def setUp(self):
         self.load_adapter()
-        modules = patch.dict(sys.modules, {"hermes_constants": self.constants})
+        modules = patch.dict(sys.modules, {"elnox_constants": self.constants})
         modules.start()
         self.addCleanup(modules.stop)
 
@@ -478,7 +478,7 @@ class PushHardeningTests(AdapterTestCase):
         declared = set(manifest["provides_hooks"])
         self.assertIn("on_tool_start", declared)
         self.assertIn("pre_tool_call", declared)
-        self.adapter._SESSION_PROMPT_HOOKS = True  # a Hermes that fires every hook the manifest lists
+        self.adapter._SESSION_PROMPT_HOOKS = True  # an elnox that fires every hook the manifest lists
         cases = [
             ("new", declared, declared - {"pre_tool_call"}),
             ("new-extra", declared | {"gateway_client_event"}, declared - {"pre_tool_call"}),
@@ -527,7 +527,7 @@ class PushHardeningTests(AdapterTestCase):
 
 
 class UnifiedRuntimeTests(AdapterTestCase):
-    """Hermes 0.22.1+ runs app sessions through the gateway: the store says "local", the agent
+    """elnox 0.22.1+ runs app sessions through the gateway: the store says "local", the agent
     "desktop" and ``ctx.session_source()`` keeps the creation label ("gui"); the plugin context
     names the cron run and its delivery platforms (``ctx.current_cron_execution()``,
     ``ctx.cron_delivery_platforms()``)."""
@@ -542,7 +542,7 @@ class UnifiedRuntimeTests(AdapterTestCase):
         context = types.ModuleType("gateway.session_context")
         context.get_session_env = lambda name, default="": self.env.get(name, default)
         modules = patch.dict(sys.modules, {
-            "hermes_constants": self.constants, "gateway": types.ModuleType("gateway"),
+            "elnox_constants": self.constants, "gateway": types.ModuleType("gateway"),
             "gateway.session_context": context,
             "persistence_assembly": None, "tools": None, "agent": None,
         })
@@ -561,7 +561,7 @@ class UnifiedRuntimeTests(AdapterTestCase):
         for name, value in {"_deliver_in_background": lambda payload, relay=None: self.sent.append(payload),
                             "_report_activity": lambda *args: self.reported.append(args),
                             "_HUMAN_INPUT_HOOKS": True, "_ctx": self.ctx,
-                            # A Hermes without the session prompt hooks, whichever Hermes is importable;
+                            # A elnox without the session prompt hooks, whichever elnox is importable;
                             # ``with_prompt_hooks`` turns them on.
                             "_SESSION_PROMPT_HOOKS": False}.items():
             patcher = patch.object(self.adapter, name, value, create=name == "_SESSION_PROMPT_HOOKS")
@@ -572,7 +572,7 @@ class UnifiedRuntimeTests(AdapterTestCase):
         self.policy = types.SimpleNamespace(source=source, platform=platform)
 
     def with_prompt_hooks(self, stored, route):
-        """A Hermes with the session prompt hooks; a gateway app session's turn, *stored* in the store
+        """A elnox with the session prompt hooks; a gateway app session's turn, *stored* in the store
         and *route* the gateway's session key, starts its LLM call (``pre_api_request``)."""
         self.assertTrue(hasattr(self.adapter, "_on_session_prompt"), "the plugin does not listen to on_session_prompt")
         for name, value in {"_SESSION_PROMPT_HOOKS": True, "_activity_begin": lambda fields: None}.items():
@@ -755,7 +755,7 @@ class UnifiedRuntimeTests(AdapterTestCase):
         self.adapter._on_human_input_request(**{**fields, "kind": "sudo", "prompt": "sudo make install"})
         self.assertEqual([(p["kind"], p["title"], p["body"], p["thread_id"]) for p in self.sent], [
             ("clarify", "Question", "Which format?", "local-1"),
-            ("sudo", "Password needed", ("Hermes needs your administrator password to continue.\n"
+            ("sudo", "Password needed", ("elnox needs your administrator password to continue.\n"
                                          "Command: sudo make install"), "local-1")])
         self.assertEqual(self.sent[0]["hermes"], {"profile": self.home.name if self.home.parent.name == "profiles" else "default",
                                                   "source": "gui", "session_id": "local-1", "kind": "clarify",
@@ -779,7 +779,7 @@ class UnifiedRuntimeTests(AdapterTestCase):
                                                                      "command": "sudo make install"})
         self.assertEqual([(p["kind"], p["title"], p["body"], p["thread_id"]) for p in self.sent], [
             ("clarify", "Question", "Which format?", "local-1"),
-            ("sudo", "Password needed", ("Hermes needs your administrator password to continue.\n"
+            ("sudo", "Password needed", ("elnox needs your administrator password to continue.\n"
                                          "Command: sudo make install"), "local-1")])
         self.assertEqual(self.sent[0]["hermes"], {"profile": self.home.name if self.home.parent.name == "profiles" else "default",
                                                   "source": "gui", "session_id": "local-1", "kind": "clarify",
@@ -802,7 +802,7 @@ class UnifiedRuntimeTests(AdapterTestCase):
 
 
 class OlderHermesPayloadTests(AdapterTestCase):
-    """On a Hermes without the plugin session accessors (``turn_client``, ``session_viewers``) every push
+    """On an elnox without the plugin session accessors (``turn_client``, ``session_viewers``) every push
     is the one the plugin has always sent, byte for byte: whether ``ctx`` omits them or they are unset."""
 
     setUp, launch, end = UnifiedRuntimeTests.setUp, UnifiedRuntimeTests.launch, UnifiedRuntimeTests.end
@@ -830,13 +830,13 @@ class OlderHermesPayloadTests(AdapterTestCase):
         self.maxDiff = None
         profile = self.home.name if self.home.parent.name == "profiles" else "default"
         expected = [
-            {"title": "Hermes", "body": "The draft is ready.", "kind": "reply", "thread_id": "local-1",
+            {"title": "elnox", "body": "The draft is ready.", "kind": "reply", "thread_id": "local-1",
              "hermes": {"profile": profile, "source": "gui", "session_id": "local-1", "kind": "agent_end",
                         "platform": "desktop", "turn_id": "turn-1"}},
-            {"title": "Hermes", "subtitle": "Subagent", "body": "Child done.", "kind": "reply", "thread_id": "subagent_1",
+            {"title": "elnox", "subtitle": "Subagent", "body": "Child done.", "kind": "reply", "thread_id": "subagent_1",
              "hermes": {"profile": profile, "source": "subagent", "session_id": "subagent_1", "is_subagent": True,
                         "kind": "agent_end", "platform": "subagent", "turn_id": "turn-1"}},
-            {"title": "Hermes", "subtitle": "Homeassistant", "body": "Lights off.", "kind": "reply",
+            {"title": "elnox", "subtitle": "Homeassistant", "body": "Lights off.", "kind": "reply",
              "thread_id": "s-home",
              "hermes": {"profile": profile, "source": "homeassistant", "session_id": "s-home", "kind": "agent_end",
                         "platform": "homeassistant", "turn_id": "turn-1"}},

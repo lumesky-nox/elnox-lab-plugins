@@ -133,7 +133,7 @@ n.cook(force=True)
 actual = str(n.width) + 'x' + str(n.height)
 ```
 
-## 5. Hermes Configuration
+## 5. elnox Configuration
 
 ### Config location
 
@@ -144,8 +144,8 @@ actual = str(n.width) + 'x' + str(n.height)
 The server comes from the `touchdesigner` plugin (`mcp.json` inside the plugin,
 `http://127.0.0.1:40404/mcp`, Streamable HTTP). Check it is enabled:
 ```bash
-hermes plugins list --plain | grep -w td
-hermes plugins enable td
+elnox plugins list --plain | grep -w td
+elnox plugins enable td
 ```
 If you find an old `twozero_td` or `touchdesigner` entry under `mcp_servers`
 in config.yaml (written by earlier versions of this skill), remove it — the
@@ -153,7 +153,7 @@ plugin replaces it.
 
 ### After config changes
 
-Restart the Hermes session for changes to take effect. The MCP connection is
+Restart the elnox session for changes to take effect. The MCP connection is
 established at session startup.
 
 ### Verifying MCP tools are available

@@ -3,9 +3,9 @@ label: Home Assistant
 kind: platform
 version: 2.0.5
 author: NousResearch
-homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/homeassistant
+homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/homeassistant
 description: >
-  Home Assistant for Hermes Agent: a gateway platform adapter plus four
+  Home Assistant for elnox agent: a gateway platform adapter plus four
   smart-home tools. The adapter subscribes to HA's WebSocket event bus and
   forwards state-change events (with per-entity cooldowns and domain/entity
   filtering) to the agent; replies are delivered as HA persistent

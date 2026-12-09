@@ -1,4 +1,4 @@
-"""Hermes tool names round-trip through native's shorter MCP namespace."""
+"""elnox tool names round-trip through native's shorter MCP namespace."""
 import copy
 import hashlib
 import json

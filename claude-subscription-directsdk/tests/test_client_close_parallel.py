@@ -41,5 +41,5 @@ def test_a_closed_client_still_takes_new_requests():
     req = _Request()
     client = _client_with([req])
     client.close()
-    # Hermes reuses cached clients across concurrent tool calls: create() must still work.
+    # elnox reuses cached clients across concurrent tool calls: create() must still work.
     assert client._register() in client._requests

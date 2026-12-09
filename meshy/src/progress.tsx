@@ -3,7 +3,7 @@
  * row. What it shows comes from the tracker in active.ts.
  */
 
-import { Codicon } from '@hermes/plugin-sdk'
+import { Codicon } from '@elnox/plugin-sdk'
 import type { CSSProperties } from 'react'
 
 import type { ActiveTask, ProgressState } from './active.ts'

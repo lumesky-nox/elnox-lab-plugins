@@ -14,7 +14,7 @@ Settings live in ``delegation.backends.profile_routes`` of config.yaml::
           default: coder              # optional: profile for tasks that set none
 
 ``delegate_task`` gains a per-task ``profile`` enum of those names. A task that sets one runs as that
-Hermes profile (core binds the profile's own config, model, credentials, skills and SOUL.md); a task
+elnox profile (core binds the profile's own config, model, credentials, skills and SOUL.md); a task
 without one runs as ``default`` when set, else on the parent's own route (in this mode
 ``delegation.model`` / ``delegation.provider`` are inactive).
 """
@@ -69,7 +69,7 @@ def configured_profiles(settings: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 
 class ProfilesDelegationProvider(DelegationProvider):
-    """``delegation.backend: profile_routes``: the model picks a Hermes profile per subagent, from the
+    """``delegation.backend: profile_routes``: the model picks an elnox profile per subagent, from the
     profiles listed in ``delegation.backends.profile_routes``."""
 
     @property
@@ -82,14 +82,14 @@ class ProfilesDelegationProvider(DelegationProvider):
 
     @property
     def summary(self) -> str:
-        return "The agent runs a subagent as one of your Hermes profiles."
+        return "The agent runs a subagent as one of your elnox profiles."
 
     def task_parameters(self, config: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
         profiles = configured_profiles(self.settings(config))
         if not profiles:
             return {}
         lines = [
-            "Run this subagent as one of these Hermes profiles: it then uses that profile's own model, "
+            "Run this subagent as one of these elnox profiles: it then uses that profile's own model, "
             "skills, persona and credentials. Omit for the default subagent route.",
             *(f"{name}: {description}" if description else name for name, description in profiles),
         ]
@@ -99,7 +99,7 @@ class ProfilesDelegationProvider(DelegationProvider):
     def description(self, config: Mapping[str, Any]) -> str:
         if not configured_profiles(self.settings(config)):
             return ""
-        return "Each task may set `profile` to run that subagent as one of the listed Hermes profiles."
+        return "Each task may set `profile` to run that subagent as one of the listed elnox profiles."
 
     def route_task(self, task: Mapping[str, Any], config: Mapping[str, Any]) -> dict[str, Any]:
         chosen = task.get(PARAMETER)

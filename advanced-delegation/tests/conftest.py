@@ -1,8 +1,8 @@
 """Test bootstrap: make the plugin directory importable as the package ``advanced_delegation_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
-relative import in ``__init__.py`` resolves; tests mirror that under a stable alias. Hermes core
-(``agent``, ``hermes_cli``, ``tools``) must be importable: run with a hermes-agent checkout on
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+relative import in ``__init__.py`` resolves; tests mirror that under a stable alias. elnox core
+(``agent``, ``elnox_cli``, ``tools``) must be importable: run with a hermes-agent checkout on
 ``PYTHONPATH``. Every test module skips itself when that core has no ``agent.delegation_provider``
 (a core older than pluggable delegation providers).
 """

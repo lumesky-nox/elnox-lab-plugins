@@ -1,5 +1,5 @@
 """``/delegation`` under ``plugins.isolation: host``: the plugin runs in a child process, and the save (and,
-with ``--now``, the rebuild of the chat's tools) still lands in the Hermes process the chat runs in
+with ``--now``, the rebuild of the chat's tools) still lands in the elnox process the chat runs in
 (``ctx.delegation_backends`` is a host remote facade). A handler that imported ``agent.delegation_backends``
 itself would act on the plugin host's own copy.
 
@@ -17,11 +17,11 @@ import pytest
 if os.name == "nt":
     pytest.skip("the plugin host is a POSIX child process", allow_module_level=True)
 backends = pytest.importorskip("agent.delegation_backends", reason="core without delegation backends API")
-isolation = pytest.importorskip("hermes_cli.plugin_isolation", reason="core without the plugin host")
+isolation = pytest.importorskip("elnox_cli.plugin_isolation", reason="core without the plugin host")
 if "delegation_backends" not in getattr(isolation, "HOST_REMOTE_FACADES", ()):
     pytest.skip("core without ctx.delegation_backends as a host facade", allow_module_level=True)
 
-import hermes_yaml as yaml  # noqa: E402
+import elnox_yaml as yaml  # noqa: E402
 
 ROUTES = [{"name": "fast", "description": "Quick.", "provider": "openrouter", "model": "m1"}]
 KEY = "chat-hosted-1"
@@ -30,8 +30,8 @@ APPLY_NOW = "apply_now" in inspect.signature(backends.set_global_backend).parame
 
 @pytest.fixture
 def hosted(tmp_path, plugin_root, monkeypatch):
-    from hermes_cli import plugins as plugins_mod
-    from hermes_cli.plugins import PluginManager
+    from elnox_cli import plugins as plugins_mod
+    from elnox_cli.plugins import PluginManager
 
     home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
@@ -54,7 +54,7 @@ def hosted(tmp_path, plugin_root, monkeypatch):
 
 
 def _run(handler, args):
-    from hermes_cli.plugin_command_dispatch import invoke_plugin_command
+    from elnox_cli.plugin_command_dispatch import invoke_plugin_command
     return invoke_plugin_command(handler, args, source=None, session_id=KEY, session_key=KEY, platform="telegram")
 
 
@@ -74,7 +74,7 @@ def test_hosted_now_on_a_core_before_apply_now_still_saves(hosted):
     # The older core's refusal of the keyword crosses the host wire as a TypeError; the plugin then saves.
     fn, home = hosted
     reply = _run(fn, "model_map --now")
-    assert "newer Hermes" in reply and _saved(home) == "model_map"
+    assert "newer elnox" in reply and _saved(home) == "model_map"
 
 
 @pytest.mark.skipif(not APPLY_NOW, reason="core without set_global_backend(apply_now=)")

@@ -63,7 +63,7 @@ def traced(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "_get_langfuse", lambda: _Client(roots))
     monkeypatch.setattr(mod, "propagate_attributes", _propagate)
     # Register through a real PluginContext: profile / cron identity come from its public seams.
-    from hermes_cli.plugins import PluginContext, PluginManager, PluginManifest
+    from elnox_cli.plugins import PluginContext, PluginManager, PluginManifest
     mod.register(PluginContext(PluginManifest(name="langfuse"), PluginManager()))
     mod._TRACE_STATE.clear()
     mod._SENDER_BY_TURN.clear()
@@ -99,13 +99,13 @@ def test_routed_turn_names_the_served_profile_not_the_launch_one(traced, monkeyp
     mod, roots, propagated, home = traced
     # The launch profile's env pin must not relabel a routed turn.
     monkeypatch.setenv("HERMES_PROFILE", "default")
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
-    token = set_hermes_home_override(str(home / "profiles" / "arkana"))
+    token = set_elnox_home_override(str(home / "profiles" / "arkana"))
     try:
         _open_turn(mod, session="s2")
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
     assert roots[0]["metadata"]["profile"] == "arkana"
     assert _identity(propagated[0]["metadata"]) == {"profile": "arkana"}
 
@@ -114,7 +114,7 @@ def test_routed_profile_traces_into_its_own_langfuse_environment(traced, monkeyp
     """Each profile's client gets the profile's name as its Langfuse environment (not the shared
     ``default``), and an environment the profile sets itself still wins."""
     mod, _, _, home = traced
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     from agent.secret_scope import reset_secret_scope, set_secret_scope
 
@@ -123,12 +123,12 @@ def test_routed_profile_traces_into_its_own_langfuse_environment(traced, monkeyp
     keys = {"HERMES_LANGFUSE_PUBLIC_KEY": "pk-lf-0a1b2c3d", "HERMES_LANGFUSE_SECRET_KEY": "sk-lf-4e5f6a7b"}
     (home / "profiles" / "ops").mkdir()
     for name, secrets in (("arkana", keys), ("ops", {**keys, "HERMES_LANGFUSE_ENV": "staging"})):
-        home_token, scope_token = set_hermes_home_override(str(home / "profiles" / name)), set_secret_scope(secrets)
+        home_token, scope_token = set_elnox_home_override(str(home / "profiles" / name)), set_secret_scope(secrets)
         try:
             mod._build_client()
         finally:
             reset_secret_scope(scope_token)
-            reset_hermes_home_override(home_token)
+            reset_elnox_home_override(home_token)
     assert [kw.get("environment") for kw in built] == ["arkana", "staging"]
 
 
@@ -210,7 +210,7 @@ def test_malformed_setting_warns_once_and_exports_no_sender(traced, caplog):
         _open_turn(mod, session=session, platform="matrix")
     assert all("user_id" not in p for p in propagated)
     warnings = [r for r in caplog.records if "end_user_attribution" in r.getMessage()]
-    assert len(warnings) == 1 and "hermes config set" in warnings[0].getMessage()
+    assert len(warnings) == 1 and "elnox config set" in warnings[0].getMessage()
 
 
 def test_routed_turn_follows_the_served_profiles_opt_in(traced):
@@ -219,16 +219,16 @@ def test_routed_turn_follows_the_served_profiles_opt_in(traced):
     and serving that profile must not switch attribution off for the launch profile's next turn."""
     mod, _, propagated, home = traced
     _set_attribution(home, "true")
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     _announce_turn(mod, session="s1")
     _open_turn(mod, session="s1", platform="matrix")
-    token = set_hermes_home_override(str(home / "profiles" / "arkana"))
+    token = set_elnox_home_override(str(home / "profiles" / "arkana"))
     try:
         _announce_turn(mod, session="s2")
         _open_turn(mod, session="s2", platform="matrix")
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
     _announce_turn(mod, session="s3")
     _open_turn(mod, session="s3", platform="matrix")
     users = {p["session_id"]: p.get("user_id") for p in propagated}
@@ -240,12 +240,12 @@ def test_routed_turn_follows_the_served_profiles_opt_in(traced):
     ("", None),
 ], ids=["opted-in", "default"])
 def test_installed_plugin_reads_its_own_setting(tmp_path, monkeypatch, settings, expected):
-    """Loaded the way Hermes loads it (copied into the profile's plugins/ dir, enabled in config.yaml),
+    """Loaded the way elnox loads it (copied into the profile's plugins/ dir, enabled in config.yaml),
     the plugin finds the setting under its installed id, and the real hooks carry the sender."""
     import shutil
     from pathlib import Path
 
-    from hermes_cli import plugins as plugins_mod
+    from elnox_cli import plugins as plugins_mod
 
     home = tmp_path / "hermes"
     shutil.copytree(Path(__file__).resolve().parents[1], home / "plugins" / "langfuse",

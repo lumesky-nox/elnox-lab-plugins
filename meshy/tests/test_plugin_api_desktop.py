@@ -1,7 +1,7 @@
 """Desktop-facing routes of the Meshy router: every saved format reaches the gallery and the storage total,
 and a remote backend can receive a model file sent from the Desktop's computer.
 
-Same harness as test_plugin_api.py: real router code against a temp Hermes home + temp user home, with a
+Same harness as test_plugin_api.py: real router code against a temp elnox home + temp user home, with a
 network tripwire (none of these routes may reach Meshy).
 """
 

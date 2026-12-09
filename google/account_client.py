@@ -21,7 +21,7 @@ import httpx
 
 from agent.bounded_response import read_streaming_error_body
 from agent.reasoning_effort import bare_gemini_model_id
-from hermes_cli.version_info import hermes_user_agent
+from elnox_cli.version_info import elnox_user_agent
 
 from . import interactions as wire
 from .account import INFERENCE_BASE_URL, current_model_id
@@ -68,7 +68,7 @@ class GoogleAccountClient(GeminiNativeClient):
 
     MISSING_KEY_ERROR = (
         "Google AI Ultra plan requires a signed-in Google Account. "
-        "Run `hermes auth add google-ai-ultra` or switch to a Gemini API key."
+        "Run `elnox auth add google-ai-ultra` or switch to a Gemini API key."
     )
 
     def __init__(
@@ -240,7 +240,7 @@ class GoogleAccountClient(GeminiNativeClient):
         # Bearer, content type and User-Agent only: no API key, user-project or DPoP header, nor Google's client tag.
         extra = {k: v for k, v in self._default_headers.items() if k.lower() not in _DROPPED_DEFAULT_HEADERS}
         return {**extra, "Content-Type": "application/json", "Accept": "application/json", **self._auth_headers(),
-                "User-Agent": hermes_user_agent("hermes-agent")}
+                "User-Agent": elnox_user_agent("hermes-agent")}
 
     def _http_error(self, response: Any, body_text: Any = None, *, model: Optional[str] = None) -> GeminiAPIError:
         return wire.http_error(

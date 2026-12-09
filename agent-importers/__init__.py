@@ -1,8 +1,8 @@
-"""agent-importers — ``hermes import-agent`` (and ``hermes claw``) for Hermes Agent.
+"""agent-importers — ``elnox import-agent`` (and ``elnox claw``) for elnox agent.
 
 Imports another agent's setup (instructions, permission rules, MCP servers, skills, memories) into
 the active Hermes profile, preview first. Formerly built into hermes-agent core
-(``hermes_cli/agent_import.py`` and, for OpenClaw, ``hermes_cli/claw.py`` plus the
+(``elnox_cli/agent_import.py`` and, for OpenClaw, ``elnox_cli/claw.py`` plus the
 ``openclaw-migration`` optional skill); the command spellings, their flags and the per-profile sync
 manifest (``HERMES_HOME/import-sync.json``) are unchanged.
 
@@ -23,25 +23,25 @@ _SKILL_MD = Path(__file__).resolve().parent / "skills" / "openclaw-migration" / 
 def _core_module_exists(name: str) -> bool:
     """Looked up next to the running core's own modules, so an editable install of another checkout
     cannot answer for it."""
-    from hermes_cli import config
+    from elnox_cli import config
     return (Path(config.__file__).parent / name).is_file()
 
 
 def _core_ships_import_agent() -> bool:
-    """A core from before the move still registers its own ``hermes import-agent``; adding a second
+    """A core from before the move still registers its own ``elnox import-agent``; adding a second
     subparser of that name would abort the CLI's plugin-command wiring, so this copy stays inert
     there."""
     return _core_module_exists("agent_import.py")
 
 
 def _core_ships_claw() -> bool:
-    """Same guard for ``hermes claw``: a core that still has ``hermes_cli/claw.py`` registers its own
+    """Same guard for ``elnox claw``: a core that still has ``elnox_cli/claw.py`` registers its own
     ``claw`` subparser and ships its own copy of the ``openclaw-migration`` skill."""
     return _core_module_exists("claw.py")
 
 
 def register(ctx) -> None:
-    """Plugin entry point — called by the Hermes plugin loader."""
+    """Plugin entry point — called by the elnox plugin loader."""
     if not _core_ships_import_agent():
         ctx.register_cli_command(name="import-agent", help=HELP, description=DESCRIPTION,
                                  setup_fn=setup_cli, handler_fn=handle_cli)
@@ -50,7 +50,7 @@ def register(ctx) -> None:
                                  setup_fn=setup_claw_cli, handler_fn=handle_claw_cli)
         ctx.register_skill(
             name="openclaw-migration", path=_SKILL_MD,
-            description="Guided OpenClaw → Hermes migration (memories, skills, settings; "
+            description="Guided OpenClaw → elnox migration (memories, skills, settings; "
                         "secrets only on request).")
 
 

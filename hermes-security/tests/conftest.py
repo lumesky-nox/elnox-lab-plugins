@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-# The plugin root must come first: Hermes core on PYTHONPATH (as in the official-plugins CI)
+# The plugin root must come first: elnox core on PYTHONPATH (as in the official-plugins CI)
 # also ships top-level `evals` and `tests` packages.
 while str(ROOT) in sys.path:
     sys.path.remove(str(ROOT))

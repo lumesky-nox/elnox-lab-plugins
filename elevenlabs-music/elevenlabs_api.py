@@ -124,10 +124,10 @@ def api_key() -> str:
     """The profile's key, or ``ToolFailure`` saying how to set it."""
     key = (get_secret(API_KEY_ENV, "") or "").strip()
     if not key:
-        from hermes_constants import display_hermes_home
+        from elnox_constants import display_elnox_home
 
         raise ToolFailure(f"{API_KEY_ENV} is not set for this profile. Add your ElevenLabs API key to "
-                          f"{display_hermes_home()}/.env (`hermes [-p <profile>] config set {API_KEY_ENV} <key>`) "
+                          f"{display_elnox_home()}/.env (`hermes [-p <profile>] config set {API_KEY_ENV} <key>`) "
                           f"or in Settings → Plugins.")
     if not (key.isascii() and key.isprintable()):
         raise ToolFailure(f"{API_KEY_ENV} contains characters an API key cannot have; re-enter the key.")

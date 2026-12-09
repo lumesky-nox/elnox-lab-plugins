@@ -1,7 +1,7 @@
 // Native Memory Wiki. Backend aggregation: Abdullah Raja (@Araja119), hermes-agent #31244.
 // Plain disk-plugin ESM; React and the UI kit are supplied by Desktop.
 import { host, useValue, useQuery, queryClient, usePluginI18n, Button, SearchField, EmptyState,
-  ErrorState, Skeleton, ROUTES_AREA, SIDEBAR_NAV_AREA, PALETTE_AREA } from '@hermes/plugin-sdk';
+  ErrorState, Skeleton, ROUTES_AREA, SIDEBAR_NAV_AREA, PALETTE_AREA } from '@elnox/plugin-sdk';
 import { useState } from 'react';
 import { jsx, jsxs } from 'react/jsx-runtime';
 
@@ -82,7 +82,7 @@ function Failure({ error, retry, detail }) {
     description: t(missing ? 'missingBackend' : 'readError'),
     children: jsxs('div', { className: 'space-y-3', children: [
       missing && jsx('pre', { className: 'whitespace-pre-wrap text-xs', children:
-        'hermes plugins install hermes-memory-wiki --enable\nhermes plugins enable memory-wiki' }),
+        'elnox plugins install lumesky-nox/elnox-lab-plugins#memory-wiki --enable\nhermes plugins enable memory-wiki' }),
       action(t('retry'), retry),
     ] }),
   }) });

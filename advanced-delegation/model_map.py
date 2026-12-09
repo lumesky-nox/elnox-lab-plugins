@@ -93,7 +93,7 @@ def _entry_problem(entry: Any) -> str:
 def _is_codex(provider: str) -> bool:
     if not provider:
         return False
-    from hermes_cli.models import normalize_provider
+    from elnox_cli.models import normalize_provider
     return normalize_provider(provider) == "openai-codex"
 
 
@@ -150,7 +150,7 @@ def _daybreak_route(name: str, route: Mapping[str, Any]) -> dict[str, Any]:
         from gateway.session_context import get_session_env
     except ImportError as exc:
         raise DelegationRouteError(
-            f"Option {name!r} needs Daybreak, which this Hermes does not support ({exc.name}). Update Hermes or "
+            f"Option {name!r} needs Daybreak, which this elnox does not support ({exc.name}). Update elnox or "
             f"pick another option.") from exc
     source = session_source_for(get_session_env("HERMES_SESSION_PLATFORM", "") or None)
     if str(get_session_env("HERMES_CRON_SESSION", "") or "").strip().lower() in {"1", "true", "yes", "on"}:

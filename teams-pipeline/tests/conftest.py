@@ -1,8 +1,8 @@
 """Test bootstrap: make the plugin directory importable as the package ``teams_pipeline_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
 relative imports resolve; tests use a stable alias instead (the directory name has a hyphen). The
-alias is served by a meta-path finder, so a test that drops it from ``sys.modules`` re-imports cleanly. Hermes core (``agent``, ``gateway``, ``hermes_cli``) must be importable — run with a
+alias is served by a meta-path finder, so a test that drops it from ``sys.modules`` re-imports cleanly. elnox core (``agent``, ``gateway``, ``elnox_cli``) must be importable — run with a
 hermes-agent checkout on ``PYTHONPATH``.
 """
 

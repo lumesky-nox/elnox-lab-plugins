@@ -1,4 +1,4 @@
-// Minimal ambient types for the parts of `@hermes/plugin-sdk` this plugin uses (typecheck only; the host
+// Minimal ambient types for the parts of `@elnox/plugin-sdk` this plugin uses (typecheck only; the host
 // supplies the real module at runtime). Shapes mirror apps/desktop/src/sdk + contrib/plugin.ts. Every member
 // newer than the oldest supported Desktop is optional and feature-detected at the call site.
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
@@ -40,7 +40,7 @@ export interface PluginContext {
   rest: <T>(path: string, opts?: PluginRestOptions) => Promise<T>
   os: PluginOs
 }
-export interface HermesPlugin {
+export interface ElnoxPlugin {
   id: string
   name: string
   description?: string

@@ -173,6 +173,6 @@ export function imageNextActions(task: string, source: Source, imageIndex = 0) {
  *  local backend; an older Desktop that cannot say gets a heading that is true either way. */
 export function localHeading(locality?: Locality): string {
   if (locality?.kind === 'local') return 'On this machine'
-  if (locality?.kind === 'remote') return `On ${locality.label || 'the Hermes host'}`
+  if (locality?.kind === 'remote') return `On ${locality.label || 'the elnox host'}`
   return 'Saved files'
 }

@@ -1,5 +1,5 @@
-"""A webhook run's reply skips its own push only when Hermes says the route already delivers to push
-(``webhook_delivery_platforms``). Anything else, a Hermes without the seam included, notifies; the
+"""A webhook run's reply skips its own push only when elnox says the route already delivers to push
+(``webhook_delivery_platforms``). Anything else, an elnox without the seam included, notifies; the
 route's files (which hold every route's secret) are never read."""
 import builtins
 import json
@@ -36,8 +36,8 @@ class WebhookDeliverySeamTests(unittest.TestCase):
             return real_open(file, *args, **kwargs)
 
         self.opened = opened
-        modules = patch.dict(sys.modules, {"hermes_constants": self.constants,
-                                           "hermes_cli": None, "hermes_cli.plugin_session": None})
+        modules = patch.dict(sys.modules, {"elnox_constants": self.constants,
+                                           "elnox_cli": None, "elnox_cli.plugin_session": None})
         modules.start()
         self.addCleanup(modules.stop)
         opening = patch.object(builtins, "open", watching_open)
@@ -62,33 +62,33 @@ class WebhookDeliverySeamTests(unittest.TestCase):
         self.assertEqual([path for path in self.opened if "webhook" in path or "config.yaml" in path], [])
 
     def test_without_the_seam_the_reply_notifies_and_no_route_file_is_read(self):
-        """Hermes before the seam (no ``ctx`` accessor and no ``plugin_session`` function)."""
+        """elnox before the seam (no ``ctx`` accessor and no ``plugin_session`` function)."""
         for ctx in [None, types.SimpleNamespace(), types.SimpleNamespace(webhook_delivery_platforms=None)]:
             with self.subTest(ctx=ctx):
                 self.adapter._ctx = ctx
                 self.assertIs(self.adapter._webhook_route_delivers_to_push(), False)
-        old = types.ModuleType("hermes_cli.plugin_session")  # an older module without the function
-        with patch.dict(sys.modules, {"hermes_cli": types.ModuleType("hermes_cli"),
-                                      "hermes_cli.plugin_session": old}):
+        old = types.ModuleType("elnox_cli.plugin_session")  # an older module without the function
+        with patch.dict(sys.modules, {"elnox_cli": types.ModuleType("elnox_cli"),
+                                      "elnox_cli.plugin_session": old}):
             self.assertIs(self.adapter._webhook_route_delivers_to_push(), False)
         self.assertEqual([path for path in self.opened if "webhook" in path or "config.yaml" in path], [])
 
     def test_without_a_ctx_the_module_seam_answers(self):
-        seam = types.ModuleType("hermes_cli.plugin_session")
+        seam = types.ModuleType("elnox_cli.plugin_session")
         answers = [("push",)]
         seam.webhook_delivery_platforms = lambda: answers[0]
         self.adapter._ctx = None
-        with patch.dict(sys.modules, {"hermes_cli": types.ModuleType("hermes_cli"),
-                                      "hermes_cli.plugin_session": seam}):
+        with patch.dict(sys.modules, {"elnox_cli": types.ModuleType("elnox_cli"),
+                                      "elnox_cli.plugin_session": seam}):
             self.assertIs(self.adapter._webhook_route_delivers_to_push(), True)
             answers[0] = ()
             self.assertIs(self.adapter._webhook_route_delivers_to_push(), False)
 
     def test_the_ctx_accessor_is_preferred(self):
-        seam = types.ModuleType("hermes_cli.plugin_session")
+        seam = types.ModuleType("elnox_cli.plugin_session")
         seam.webhook_delivery_platforms = lambda: ("push",)
-        with patch.dict(sys.modules, {"hermes_cli": types.ModuleType("hermes_cli"),
-                                      "hermes_cli.plugin_session": seam}):
+        with patch.dict(sys.modules, {"elnox_cli": types.ModuleType("elnox_cli"),
+                                      "elnox_cli.plugin_session": seam}):
             self.assertIs(self.delivers(lambda: ("telegram",)), False)
 
     def test_the_adapter_never_names_the_route_files(self):

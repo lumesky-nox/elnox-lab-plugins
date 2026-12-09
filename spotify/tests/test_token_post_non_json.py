@@ -2,7 +2,7 @@
 import httpx
 import pytest
 
-from hermes_cli.auth_constants import AuthError
+from elnox_cli.auth_constants import AuthError
 from spotify_plugin import spotify_auth
 
 

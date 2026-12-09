@@ -1,6 +1,6 @@
-"""#514: the credential names a Hermes subprocess never carries never reach a Claude Code child.
+"""#514: the credential names an elnox subprocess never carries never reach a Claude Code child.
 
-Hermes loads the launch profile's ``.env`` into its process, and a multiplexed gateway serves every
+elnox loads the launch profile's ``.env`` into its process, and a multiplexed gateway serves every
 profile from it: any other credential in that environment - a custom endpoint's ``key_env``,
 ``HERMES_CUSTOM_*`` keys, ``GATEWAY_RELAY_*`` auth, Tier-1 infrastructure tokens, other providers'
 keys - would reach every child this plugin spawns. The turn and setup spawn paths scrub with core's
@@ -48,7 +48,7 @@ def _probe_tool():
 
 
 def _inherited_turn_env(profile, tmp_path, monkeypatch):
-    """A turn as the gateway runs it: no explicit env, so the child inherits Hermes' own process env."""
+    """A turn as the gateway runs it: no explicit env, so the child inherits elnox's own process env."""
     for key, value in _merged().items():
         monkeypatch.setenv(key, value)
     monkeypatch.setenv("ENV_CAPTURE", str(tmp_path / "env.jsonl"))

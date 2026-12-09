@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from hermes_cli.config import cfg_get, read_raw_config
+from elnox_cli.config import cfg_get, read_raw_config
 from tools.registry import tool_error
 
 from . import camofox_client as client
@@ -368,8 +368,8 @@ def _cleanup_old_screenshots(screenshots_dir) -> None:
 
 def _save_screenshot(content: bytes) -> str:
     """Write PNG bytes under ``cache/screenshots`` (or legacy ``browser_screenshots``) and prune >24h files."""
-    from hermes_constants import get_hermes_dir
-    screenshots_dir = get_hermes_dir("cache/screenshots", "browser_screenshots")
+    from elnox_constants import get_elnox_dir
+    screenshots_dir = get_elnox_dir("cache/screenshots", "browser_screenshots")
     screenshots_dir.mkdir(parents=True, exist_ok=True)
     _cleanup_old_screenshots(screenshots_dir)
     path = screenshots_dir / f"browser_screenshot_{uuid.uuid4().hex[:8]}.png"
@@ -519,7 +519,7 @@ def cleanup_task(task_id: Optional[str]) -> None:
             logger.debug("Camofox close for task %s: %s", task_id, warning)
 
 
-# ---- Signed-in status (read-only, `hermes camofox signed-in`) ----
+# ---- Signed-in status (read-only, `elnox camofox signed-in`) ----
 
 def _cookie_host_match(cookie_domain: str, host: str) -> bool:
     """RFC 6265 domain-match: the host equals the cookie's domain or is a subdomain of it."""
@@ -579,12 +579,12 @@ def _summarise_cookies(cookies: list, host: str, now: float) -> dict[str, Any]:
 
 
 def signed_in_status(origin: str, user_id: Optional[str] = None, open_session: bool = False) -> str:
-    """Whether the Camofox profile still holds cookies for ``origin``, for ``hermes camofox signed-in``:
+    """Whether the Camofox profile still holds cookies for ``origin``, for ``elnox camofox signed-in``:
     names and expiries only, never cookie values (``GET /sessions/<user>/storage_state``, the route
     ``CAMOFOX_API_KEY`` gates)."""
     url = client.get_camofox_url()
     if not url:
-        return _fail("CAMOFOX_URL is not set. Run `hermes camofox setup` first.")
+        return _fail("CAMOFOX_URL is not set. Run `elnox camofox setup` first.")
     if not client._env("CAMOFOX_API_KEY"):
         return _fail("CAMOFOX_API_KEY is not set. Signed-in status reads the server's storage-state "
                      "route, which requires CAMOFOX_API_KEY on both the Camofox server and Hermes.")

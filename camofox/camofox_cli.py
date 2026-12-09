@@ -1,7 +1,7 @@
-"""``hermes camofox setup|status``: point Hermes at a camofox-browser server and check it.
+"""``elnox camofox setup|status``: point elnox at a camofox-browser server and check it.
 
-Replaces the Camofox row core's ``hermes tools`` picker used to carry and its reachability check.
-Hermes never installs or starts the Camofox server; it only needs its URL.
+Replaces the Camofox row core's ``elnox tools`` picker used to carry and its reachability check.
+elnox never installs or starts the Camofox server; it only needs its URL.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def _identity_mode() -> str:
 def cmd_status() -> int:
     url = client.get_camofox_url()
     if not url:
-        print("CAMOFOX_URL is not set. Run: hermes camofox setup")
+        print("CAMOFOX_URL is not set. Run: elnox camofox setup")
         print(_SERVER_HELP)
         return 1
     print(f"Camofox server: {url}")
@@ -63,17 +63,17 @@ def cmd_status() -> int:
 
 
 def cmd_setup(url: str | None) -> int:
-    from hermes_cli.gateway_setup_wizard import save_env_values
-    from hermes_cli.setup import prompt
+    from elnox_cli.gateway_setup_wizard import save_env_values
+    from elnox_cli.setup import prompt
 
-    print("Camofox is an externally managed server; Hermes does not install or start it.")
+    print("Camofox is an externally managed server; elnox does not install or start it.")
     url = (url or prompt("Camofox server URL", client.get_camofox_url() or "http://localhost:9377")).rstrip("/")
     values = {"CAMOFOX_URL": url}
     api_key = prompt("Camofox API key (optional, Enter to skip)", "", password=True)
     if api_key:
         values["CAMOFOX_API_KEY"] = api_key
     save_env_values(**values)
-    print("Saved to this profile's .env. Enable the tools with: hermes tools enable camofox")
+    print("Saved to this profile's .env. Enable the tools with: elnox tools enable camofox")
     return cmd_status()
 
 

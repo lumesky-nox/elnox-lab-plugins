@@ -35,7 +35,7 @@ def _load_push_module(suffix: str, filename: str):
 _pairing = _load_push_module("pairing", "pairing.py")
 _privacy = _load_push_module("privacy", "privacy.py")
 _PROFILE_ID_FALLBACK_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-# Hermes' own reconcile-platforms callers wait this long (the gateway answers within 10 s, else
+# elnox's own reconcile-platforms callers wait this long (the gateway answers within 10 s, else
 # "pending" while a connect runs on). It is also the request's wall-clock deadline.
 _RECONCILE_TIMEOUT_SECS = 15.0
 # Core's Unix client restarts its read timeout per chunk, so a gateway that trickles its answer can
@@ -49,13 +49,13 @@ router = APIRouter()
 
 
 def home(requested=None):
-    """The Hermes home of the profile a request is for (same handling as device_api.py)."""
+    """The elnox home of the profile a request is for (same handling as device_api.py)."""
     try:
-        from hermes_constants import (
+        from elnox_constants import (
             PROFILE_ID_RE,
-            get_default_hermes_root,
-            get_hermes_home,
-            get_hermes_home_override,
+            get_default_elnox_root,
+            get_elnox_home,
+            get_elnox_home_override,
             named_profile_is_live,
             profile_name_for_home,
         )
@@ -73,12 +73,12 @@ def home(requested=None):
             raise HTTPException(404, f"Profile '{requested}' does not exist.")
         return target
 
-    bound = get_hermes_home_override()
+    bound = get_elnox_home_override()
     if bound and profile_name_for_home(bound):
         return Path(bound)
     if requested is None:
-        return get_hermes_home()
-    root = get_default_hermes_root()
+        return get_elnox_home()
+    root = get_default_elnox_root()
     if requested == "default":
         return root
     if not PROFILE_ID_RE.match(requested):
@@ -91,7 +91,7 @@ def home(requested=None):
 def _profile_name(target_home: Path) -> str:
     """The profile *target_home* is: a named profile's directory name, else ``default``."""
     try:
-        from hermes_constants import named_profile_home, profile_name_for_home
+        from elnox_constants import named_profile_home, profile_name_for_home
         name = profile_name_for_home(target_home)
         if name:
             return name
@@ -111,15 +111,15 @@ def reconcile_running_gateway(target_home) -> dict | None:
     """Ask the running gateway serving *target_home* to reconcile its platforms now, so the push
     platform starts after a pairing and stops after an unpairing without a gateway restart.
 
-    Hermes' ``reconcile_running_gateway_platforms`` finds the gateway serving the profile (its own,
+    elnox' ``reconcile_running_gateway_platforms`` finds the gateway serving the profile (its own,
     or the multiplexer serving a named profile). Best effort: the gateway's answer, or None when none
-    answered (no gateway, one that predates the verb, a timeout, no such Hermes seam here). Never
+    answered (no gateway, one that predates the verb, a timeout, no such elnox seam here). Never
     raises. Blocking: call it off the event loop. A request never waits longer than
     ``_RECONCILE_TIMEOUT_SECS``: the nudge runs on a daemon worker that is abandoned (its answer
     dropped) at the deadline, since a trickling answer can keep core's client reading past the
     timeout it is given."""
     try:
-        from hermes_cli.gateway_platform_live import reconcile_running_gateway_platforms
+        from elnox_cli.gateway_platform_live import reconcile_running_gateway_platforms
     except Exception:
         return None
     try:

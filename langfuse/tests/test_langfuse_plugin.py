@@ -23,7 +23,7 @@ class TestDiscovery:
         """An installed copy is found under the profile's plugins/ dir but NOT loaded by default."""
         import shutil
 
-        from hermes_cli import plugins as plugins_mod
+        from elnox_cli import plugins as plugins_mod
 
         # Isolated HERMES_HOME so we don't read the developer's config.yaml.
         home = tmp_path / ".hermes"
@@ -343,7 +343,7 @@ class TestTurnTraceIsolation:
         assert surviving == list(range(42, 50))
 
     def test_a_turn_finished_on_another_thread_detaches_nothing(self, monkeypatch):
-        """Hermes fires a turn's pre and post hooks on different worker threads (hermes-agent#95057).
+        """elnox fires a turn's pre and post hooks on different worker threads (hermes-agent#95057).
 
         The root used to be opened with ``start_as_current_observation(...).__enter__()``, which
         pushes an OTEL contextvars token, and exited later from ``_finish_trace`` on another thread,
@@ -406,7 +406,7 @@ class TestTurnTraceIsolation:
 # "placeholder", "test-key", or "your-langfuse-key", the SDK accepts the
 # credentials at construction time (it does no server-side validation
 # eagerly) but drops every trace at flush time, with no signal in the
-# Hermes logs.  The fix in `_get_langfuse()` validates the documented
+# elnox logs.  The fix in `_get_langfuse()` validates the documented
 # `pk-lf-` / `sk-lf-` prefix Langfuse always issues, surfaces a one-shot
 # warning naming the offending env var(s), and short-circuits via the
 # same `_INIT_FAILED` path used for missing credentials so subsequent
@@ -1994,7 +1994,7 @@ class TestMoAReferenceGenerations:
         assert gens == []
 
 class TestAtexitFinalization(TestTurnTraceIsolation):
-    """Short-lived processes (kanban workers, `hermes chat -q`, cron) can exit
+    """Short-lived processes (kanban workers, `elnox chat -q`, cron) can exit
     with tool calls still queued — the root span never ends and the backend
     shows an anonymous trace (no name/session/metadata). _finalize_all_traces
     (registered atexit after client construction) must end every open root."""
@@ -2051,7 +2051,7 @@ class TestAtexitFinalization(TestTurnTraceIsolation):
         credentials at all — it ends the open roots and flushes each settled client, so neither
         profile loses its pending traces."""
         from agent import secret_scope
-        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+        from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
         mod = self._fresh_plugin()
         monkeypatch.setattr(secret_scope, "_MULTIPLEX_ACTIVE", True)
@@ -2073,7 +2073,7 @@ class TestAtexitFinalization(TestTurnTraceIsolation):
         for profile in ("alpha", "beta"):
             home = tmp_path / profile
             home.mkdir()
-            home_token = set_hermes_home_override(home)
+            home_token = set_elnox_home_override(home)
             scope_token = secret_scope.set_secret_scope({
                 "HERMES_LANGFUSE_PUBLIC_KEY": f"pk-lf-{profile}-0123456789",
                 "HERMES_LANGFUSE_SECRET_KEY": f"sk-lf-{profile}-0123456789",
@@ -2082,7 +2082,7 @@ class TestAtexitFinalization(TestTurnTraceIsolation):
                 self._run_turn(mod, session=f"{profile}-turn", turn_n=0, finalize=False)
             finally:
                 secret_scope.reset_secret_scope(scope_token)
-                reset_hermes_home_override(home_token)
+                reset_elnox_home_override(home_token)
 
         assert len(mod._TRACE_STATE) == 2 and len(mod._LANGFUSE_CLIENT_BY_HOME) == 2
         assert mod._LANGFUSE_CLIENT is None and secret_scope.current_secret_scope() is None
@@ -2096,7 +2096,7 @@ class TestAtexitFinalization(TestTurnTraceIsolation):
 class TestSystemPromptInGenerationInput:
     """The generation input must carry the system prompt even for providers
     that move it out of ``messages``: Anthropic Messages (``system`` kwarg)
-    and the Responses/Codex API (``instructions``).  Hermes forwards it to
+    and the Responses/Codex API (``instructions``).  elnox forwards it to
     hooks as ``system_prompt``; the plugin prepends a ``role: system`` entry.
 
     Regression for the trace gap discussed in PR #32175 (Anthropic) and its
@@ -2193,7 +2193,7 @@ class TestSystemPromptCrossesHookBoundary:
     the regression coverage PR #32175's review asked for: verify the
     provider-specific request shape (Anthropic ``system`` kwarg, Codex
     ``instructions``) actually reaches the Langfuse generation input, with
-    no Hermes internals mocked (only the Langfuse client is faked)."""
+    no elnox internals mocked (only the Langfuse client is faked)."""
 
     def _make_mod(self):
         sys.modules.pop("langfuse_plugin", None)

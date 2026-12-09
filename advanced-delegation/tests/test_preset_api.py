@@ -4,7 +4,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 import pytest
 from starlette.testclient import TestClient
 
@@ -12,7 +12,7 @@ from starlette.testclient import TestClient
 @pytest.fixture(params=["default", "work"])
 def api_client(plugin_root, tmp_path, monkeypatch, request):
     from agent import secret_scope
-    from hermes_cli import plugins
+    from elnox_cli import plugins
     from tui_gateway import launch_profile_policy as lpp
 
     base = tmp_path / ".hermes"
@@ -34,8 +34,8 @@ def api_client(plugin_root, tmp_path, monkeypatch, request):
     path = root / "config.yaml"
     path.write_text(yaml.safe_dump(config))
     plugins._reset_plugin_managers_for_tests()
-    from hermes_cli import web_server as web
-    from hermes_cli.web_server_dashboard import _mount_one_plugin_api
+    from elnox_cli import web_server as web
+    from elnox_cli.web_server_dashboard import _mount_one_plugin_api
     before = list(web.app.router.routes)
     # Use the supported discovery + mount seam, not a bespoke test-only router.
     descriptor = next(p for p in web._get_dashboard_plugins(force_rescan=True) if p["name"] == "advanced-delegation")
@@ -84,7 +84,7 @@ def test_presets_require_auth_and_plugin_consent_and_reject_snapshot_payloads(ap
     assert path.read_bytes() == before
     c.headers.clear()
     assert c.post(URL, json={"action": "save", "name": "x"}).status_code in (401, 403)
-    from hermes_cli import web_server as web
+    from elnox_cli import web_server as web
     c.headers[web._SESSION_HEADER_NAME] = web._SESSION_TOKEN
     data = yaml.safe_load(path.read_text())
     data["plugins"]["enabled"] = []
@@ -95,7 +95,7 @@ def test_presets_require_auth_and_plugin_consent_and_reject_snapshot_payloads(ap
 
 
 def test_presets_crud_without_optional_public_transaction(api_client, monkeypatch):
-    from hermes_cli import config
+    from elnox_cli import config
 
     monkeypatch.delattr(config, "update_user_config", raising=False)
     test_presets_crud_reads_back_real_store_without_exposing_keys(api_client)

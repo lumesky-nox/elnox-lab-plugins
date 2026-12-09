@@ -72,8 +72,8 @@ def test_the_profile_token_wins_over_the_gateways(ambient, tmp_path):
 
 def _isolate(home=None, **settings):
     """Turn isolate_profile_logins on in ``home`` (default: this install's root profile), with other settings."""
-    from hermes_constants import get_hermes_home
-    _settings(home or get_hermes_home(), isolate_profile_logins=True, **settings)
+    from elnox_constants import get_elnox_home
+    _settings(home or get_elnox_home(), isolate_profile_logins=True, **settings)
 
 
 @pytest.mark.parametrize("scope", [{}, {TOKEN: ""}, {TOKEN: "  "}], ids=["miss", "empty", "blank"])
@@ -149,7 +149,7 @@ def test_the_token_is_never_logged_or_printed(ambient, tmp_path, caplog, capsys)
 
 
 def _native(tmp_path, monkeypatch, **extra):
-    """A fake native that records the token it was started with, run from Hermes' own environment."""
+    """A fake native that records the token it was started with, run from elnox's own environment."""
     import directsdk
     capture = tmp_path / "tokens.jsonl"
     probe = ("open(os.environ['TOKEN_CAPTURE'], 'a').write(json.dumps(os.environ.get(%r)) + '\\n')\n" % TOKEN)
@@ -269,13 +269,13 @@ def test_cores_own_launch_turn_bind_keeps_the_launch_login(profile, tmp_path, mo
     except ImportError:
         pytest.skip("core without launch_profile_runtime_scope")
     from agent.secret_scope import reset_multiplex_context, set_multiplex_context
-    from hermes_constants import get_routing_process_hermes_home
+    from elnox_constants import get_routing_process_elnox_home
     if isolated:
         _isolate()
     client, seen = _native(tmp_path, monkeypatch)
     mode = set_multiplex_context(True)
     try:
-        with launch_profile_runtime_scope(get_routing_process_hermes_home()):
+        with launch_profile_runtime_scope(get_routing_process_elnox_home()):
             assert client.create(**REQUEST).choices[0].message.content == "hello\n"
     finally:
         reset_multiplex_context(mode)
@@ -323,28 +323,28 @@ def test_the_launch_profiles_stamped_tasks_keep_its_login(profile, tmp_path, mon
 def _process_started_for(home):
     """This process as one started for ``home`` (a restart-safe cron worker, or a Desktop backend for that profile):
     core pins it as the routing process home."""
-    import hermes_constants
-    if not hasattr(hermes_constants, "pin_process_hermes_home"):
-        pytest.skip("core without hermes_constants.pin_process_hermes_home")
-    previous = getattr(hermes_constants, "_PINNED_PROCESS_HERMES_HOME", None)
-    hermes_constants.pin_process_hermes_home(home)
+    import elnox_constants
+    if not hasattr(elnox_constants, "pin_process_elnox_home"):
+        pytest.skip("core without elnox_constants.pin_process_elnox_home")
+    previous = getattr(elnox_constants, "_PINNED_PROCESS_ELNOX_HOME", None)
+    elnox_constants.pin_process_elnox_home(home)
     try:
         yield
     finally:
-        hermes_constants.pin_process_hermes_home(previous)
+        elnox_constants.pin_process_elnox_home(previous)
 
 
 @contextmanager
 def _served_turn(home, scope=None, stamp=None):
     """A task of the profile at ``home`` (a stand-in for core's binders): home override plus a scope stamped with it
     (or with ``stamp``)."""
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-    token = set_hermes_home_override(home)
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
+    token = set_elnox_home_override(home)
     try:
         with multiplexed(scope or {}, home=str(stamp or home)):
             yield
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
 
 
 def _profile_home(tmp_path, name, **settings):
@@ -361,14 +361,14 @@ def test_a_served_profile_cannot_switch_isolation_for_itself(profile, tmp_path, 
     """Isolation is the install owner's: a served profile's own ``false`` does not lift the root's ``true``, and its
     own ``true`` does not isolate an install whose owner left it off."""
     import directsdk_setup
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
     monkeypatch.delenv(TOKEN, raising=False)
     lifted = _profile_home(tmp_path, "lifted", isolate_profile_logins=False)
     raised = _profile_home(tmp_path, "raised", isolate_profile_logins=True)
     _isolate()
     with _served_turn(lifted), pytest.raises(directsdk_setup.ClaudeCodeLoggedOut):
         _apply({"UNRELATED": "kept"})
-    _settings(get_hermes_home())
+    _settings(get_elnox_home())
     with _served_turn(raised):
         assert _apply({"UNRELATED": "kept"}) == {"UNRELATED": "kept"}
 
@@ -381,11 +381,11 @@ def test_refusal_names_both_owner_config_locations(profile, tmp_path):
     with _process_started_for(launch), _served_turn(served):
         with pytest.raises(directsdk_setup.ClaudeCodeLoggedOut) as raised:
             _apply({})
-    assert "the install's default profile and the profile Hermes was started for" in str(raised.value)
+    assert "the install's default profile and the profile elnox was started for" in str(raised.value)
 
 
 def test_the_profile_the_process_was_started_for_can_isolate(profile, tmp_path, monkeypatch):
-    """A gateway started for profile X (``hermes -p X gateway``) reads X's switch as well as the root's: X's owner can
+    """A gateway started for profile X (``elnox -p X gateway``) reads X's switch as well as the root's: X's owner can
     isolate the profiles X serves. X's own tasks still keep X's login."""
     import directsdk_setup
     monkeypatch.delenv(TOKEN, raising=False)
@@ -403,20 +403,20 @@ def test_the_profile_the_process_was_started_for_can_isolate(profile, tmp_path, 
 def test_isolation_values(profile, monkeypatch, value, isolated):
     """A restricting switch: a value that reads as on isolates (failing toward the guard), anything else shares."""
     import directsdk_setup
-    from hermes_constants import get_hermes_home
-    _settings(get_hermes_home(), isolate_profile_logins=value)
+    from elnox_constants import get_elnox_home
+    _settings(get_elnox_home(), isolate_profile_logins=value)
     assert directsdk_setup.isolate_profile_logins() is isolated
 
 
 def test_an_unreadable_owner_config_isolates(profile, monkeypatch, caplog):
     """If the owner's config can't be read, the guard holds (warned once per home)."""
     import directsdk_setup
-    import hermes_cli.config
+    import elnox_cli.config
     monkeypatch.setattr(directsdk_setup, "_unreadable_isolation_homes", set())
 
     def unreadable():
         raise OSError("fixture config is unreadable")
-    monkeypatch.setattr(hermes_cli.config, "load_config_readonly", unreadable)
+    monkeypatch.setattr(elnox_cli.config, "load_config_readonly", unreadable)
     caplog.set_level(logging.WARNING)
     assert directsdk_setup.isolate_profile_logins() is True
     assert directsdk_setup.isolate_profile_logins() is True
@@ -426,7 +426,7 @@ def test_an_unreadable_owner_config_isolates(profile, monkeypatch, caplog):
 def test_a_managed_true_isolates(profile, tmp_path, monkeypatch):
     """An administrator's managed config is the owner's policy too: its ``true`` isolates the install."""
     import directsdk_setup
-    from hermes_cli import managed_scope
+    from elnox_cli import managed_scope
     managed = _profile_home(tmp_path, "managed", isolate_profile_logins=True)
     monkeypatch.setenv("HERMES_MANAGED_DIR", str(managed))
     managed_scope.invalidate_managed_cache()
@@ -465,10 +465,10 @@ def test_core_cron_worker_of_an_isolated_install_refuses_a_profile_without_a_log
         if not hasattr(module, name):
             pytest.skip("core without %s.%s" % (module.__name__, name))
     monkeypatch.delenv(TOKEN, raising=False)
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
     _isolate()
-    (get_hermes_home() / "profiles").mkdir()
-    fired = _profile_home(get_hermes_home() / "profiles", "fired")  # core's layout: <root>/profiles/<name>
+    (get_elnox_home() / "profiles").mkdir()
+    fired = _profile_home(get_elnox_home() / "profiles", "fired")  # core's layout: <root>/profiles/<name>
     monkeypatch.setenv("HERMES_HOME", str(fired))  # the worker's env: HERMES_HOME is the fired profile's
     payload, ack = tmp_path / "payload.json", tmp_path / "exec-1.ready"
     payload.write_text(json.dumps({"job": {"id": "job-1", "execution_id": "exec-1"}, "profile_home": str(fired),
@@ -502,9 +502,9 @@ def test_a_profile_with_its_own_login_gets_exactly_that_login(profile, monkeypat
     """Inheriting only replaces the refusal. A profile with a token or directory of its own gets exactly what an
     isolated served profile with that login gets; it never falls back to the inherited token, headers or
     directory."""
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
     monkeypatch.delenv(TOKEN, raising=False)
-    home = get_hermes_home()
+    home = get_elnox_home()
     scope, settings = OWN_LOGINS[own]
     stamp = {"unstamped": None, "process-stamp": str(home), "shared": SERVED_HOME}[path]
     owner = {} if path == "shared" else {"isolate_profile_logins": True}
@@ -523,10 +523,10 @@ def test_the_launch_exemption_never_applies_inside_cores_cron_worker(profile, mo
     """Inside core's restart-safe cron worker (its env marker, or ``python -m cron.scheduler`` as __main__) an
     isolated install exempts no task as the launch profile's."""
     import directsdk_setup
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
     monkeypatch.delenv(TOKEN, raising=False)
     _isolate()
-    stamp = str(get_hermes_home()) if stamped else None
+    stamp = str(get_elnox_home()) if stamped else None
     with multiplexed({}, home=stamp):
         assert _apply({"UNRELATED": "kept"}) == {"UNRELATED": "kept"}
     if worker == "env-marker":
@@ -542,17 +542,17 @@ def test_the_unstamped_exemption_needs_multiplexing(profile, tmp_path, monkeypat
     served profile as before, and an isolated install refuses it without a login of its own."""
     import directsdk_setup
     from agent.secret_scope import reset_secret_scope, set_secret_scope
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
     monkeypatch.delenv(TOKEN, raising=False)
     _isolate()
-    override = set_hermes_home_override(_profile_home(tmp_path, "served"))
+    override = set_elnox_home_override(_profile_home(tmp_path, "served"))
     bound = set_secret_scope({})
     try:
         with pytest.raises(directsdk_setup.ClaudeCodeLoggedOut):
             _apply({"UNRELATED": "kept"})
     finally:
         reset_secret_scope(bound)
-        reset_hermes_home_override(override)
+        reset_elnox_home_override(override)
 
 
 def test_a_profile_dir_naming_the_default_login_is_not_exported(profile, tmp_path, monkeypatch):

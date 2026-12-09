@@ -4,12 +4,12 @@ version: 0.2.2
 manifest_version: 2
 author: NousResearch
 kind: standalone
-homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/teams-pipeline
+homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/teams-pipeline
 description: >
   Microsoft Teams meeting pipeline: Graph change notifications from the msgraph_webhook gateway
   platform become durable jobs that fetch the meeting transcript (or recording), summarize it and
   deliver the summary to Teams (and to Notion and Linear when those sinks are enabled), plus an
-  operator CLI (`hermes teams-pipeline`) for jobs, re-runs, Graph setup checks and subscriptions.
+  operator CLI (`elnox teams-pipeline`) for jobs, re-runs, Graph setup checks and subscriptions.
   Tested with stand-ins only, not against a real tenant. Formerly built into Hermes core as
   teams_pipeline.
 requires_hermes: ">=0.21.7"

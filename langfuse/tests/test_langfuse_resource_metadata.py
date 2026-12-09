@@ -72,7 +72,7 @@ def traced(tmp_path, monkeypatch):
 
     monkeypatch.setattr(mod, "_get_langfuse", lambda: _Client(roots, children))
     monkeypatch.setattr(mod, "propagate_attributes", _propagate)
-    from hermes_cli.plugins import PluginContext, PluginManager, PluginManifest
+    from elnox_cli.plugins import PluginContext, PluginManager, PluginManifest
     mod.register(PluginContext(PluginManifest(name="langfuse"), PluginManager()))
     mod._TRACE_STATE.clear()
     return mod, roots, propagated, children, home
@@ -103,14 +103,14 @@ def test_host_label_follows_the_served_profiles_opt_in(traced):
     mod, roots, _, children, home = traced
     (home / "config.yaml").write_text(
         "plugins:\n  entries:\n    langfuse:\n      settings:\n        host_label: true\n", encoding="utf-8")
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     _open_turn(mod, session="s1")
-    token = set_hermes_home_override(str(home / "profiles" / "arkana"))
+    token = set_elnox_home_override(str(home / "profiles" / "arkana"))
     try:
         _open_turn(mod, session="s2")
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
     _open_turn(mod, session="s3")
     assert [r["metadata"].get("host") for r in roots] == [socket.gethostname(), None, socket.gethostname()]
     assert [c["metadata"].get("host") for c in children] == [socket.gethostname(), None, socket.gethostname()]

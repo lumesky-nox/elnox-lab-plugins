@@ -220,7 +220,7 @@ def test_unprovable_restoration_forwards_the_native_payload_unchanged(queried, n
             pass
         finally:
             conn.close()
-        assert gate.unrestored == "Native request does not uniquely match Hermes tool results"
+        assert gate.unrestored == "Native request does not uniquely match elnox tool results"
         assert gate.failure is None
         # Nothing is dropped or rewritten: native's own frame goes upstream (only a marker may move).
         assert len(received) == 1

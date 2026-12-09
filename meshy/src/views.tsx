@@ -5,7 +5,7 @@ import type { StorageStatus } from './gallery.ts'
  * renderer cannot read the backend machine's files or call Meshy directly.
  */
 
-import type { PluginContext } from '@hermes/plugin-sdk'
+import type { PluginContext } from '@elnox/plugin-sdk'
 import {
   Button,
   Codicon,
@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   host
-} from '@hermes/plugin-sdk'
+} from '@elnox/plugin-sdk'
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { cardChat, type ChatSender, recordedChat } from './chat.ts'
@@ -645,7 +645,7 @@ const ACTION_ICONS: Record<string, string> = {
 }
 
 /** "Next ▾": the follow-ups Meshy supports for this task, each labelled with its real credit cost. A pick
- *  SENDS a chat message: the agent runs the tool behind Hermes' approval card, so nothing here spends. */
+ *  SENDS a chat message: the agent runs the tool behind elnox' approval card, so nothing here spends. */
 export function ActionMenu({ rest, task, chat }: { rest: Rest; task: string; chat: ChatSender }) {
   const [data, setData] = useState<ActionsPayload | null>(null)
   const [error, setError] = useState<null | string>(null)
@@ -705,7 +705,7 @@ export function ActionMenu({ rest, task, chat }: { rest: Rest; task: string; cha
                 .filter(Boolean)
                 .join(' · ') || 'Credits unavailable'}
             </DropdownMenuItem>
-            <DropdownMenuItem disabled>Sends a message; Hermes asks before any credits are spent</DropdownMenuItem>
+            <DropdownMenuItem disabled>Sends a message; elnox asks before any credits are spent</DropdownMenuItem>
           </>
         )}
       </DropdownMenuContent>
@@ -1179,7 +1179,7 @@ export function Gallery({
             <span title="Includes Meshy downloads and known project copies">{fmtBytes(storage.bytes)} · {storage.files} local files</span>
             <Button onClick={() => void os.revealPath(storage.directory)} size="sm" variant="ghost">Show folder</Button>
           </div>}
-          <div title="Viewing does not save an asset. Use Download or ask Hermes to save it. Expired entries without local copies are hidden.">Download to keep assets · API links normally expire after 3 days.</div>
+          <div title="Viewing does not save an asset. Use Download or ask elnox to save it. Expired entries without local copies are hidden.">Download to keep assets · API links normally expire after 3 days.</div>
         </div>
       </aside>
       <section style={V.main}>

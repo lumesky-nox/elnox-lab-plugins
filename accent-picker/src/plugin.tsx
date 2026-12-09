@@ -13,15 +13,15 @@
  * authored.
  */
 
-import type { HermesPlugin, PaletteContribution } from '@hermes/plugin-sdk'
-import { $accentOverride, normalizeHex, PALETTE_AREA, setAccentOverride, STATUSBAR_AREAS } from '@hermes/plugin-sdk'
+import type { ElnoxPlugin, PaletteContribution } from '@elnox/plugin-sdk'
+import { $accentOverride, normalizeHex, PALETTE_AREA, setAccentOverride, STATUSBAR_AREAS } from '@elnox/plugin-sdk'
 
 import { AccentPickerTrigger } from './picker.tsx'
 
 const STORAGE_KEY = 'accent'
 const FILE_NAME = 'accent.txt'
 
-const plugin: HermesPlugin = {
+const plugin: ElnoxPlugin = {
   id: 'accent',
   name: 'Accent Picker',
   description:

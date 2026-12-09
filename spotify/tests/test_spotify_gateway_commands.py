@@ -106,7 +106,7 @@ def test_queue_usage(client):
 @pytest.mark.parametrize("message, expected", [
     ("Spotify Premium required for this action", cmds.PREMIUM_REQUIRED),
     ("Player command failed: No active device found", "No active Spotify device — open Spotify somewhere"),
-    ("Spotify is not configured — run `hermes spotify login`", cmds.NOT_CONFIGURED),
+    ("Spotify is not configured — run `elnox spotify login`", cmds.NOT_CONFIGURED),
     ("Odd upstream failure", "Odd upstream failure"),
 ])
 def test_errors_map_to_one_line_messages(client, monkeypatch, message, expected):
@@ -121,7 +121,7 @@ def test_a_missing_login_answers_not_configured_instead_of_raising(monkeypatch):
     from spotify_plugin.spotify_client import SpotifyAuthRequiredError
 
     def no_login():
-        raise SpotifyAuthRequiredError("Spotify is not authenticated. Run `hermes spotify login` first.")
+        raise SpotifyAuthRequiredError("Spotify is not authenticated. Run `elnox spotify login` first.")
 
     monkeypatch.setattr(spotify_tools, "SpotifyClient", no_login)
     assert cmds.nowplaying() == cmds.NOT_CONFIGURED

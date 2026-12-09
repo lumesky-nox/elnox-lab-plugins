@@ -22,7 +22,7 @@ PROXY_AUTH = "CLAUDE_SUBSCRIPTION_DIRECTSDK_PROXY_AUTH"
 
 
 def _settings(**values):
-    from hermes_cli.config import get_config_path
+    from elnox_cli.config import get_config_path
     lines = "".join(f"        {k}: '{v}'\n" for k, v in values.items())
     get_config_path().write_text(f"plugins:\n  enabled: []\n  entries:\n    {PLUGIN_NAME}:\n      settings:\n{lines}",
                                  encoding="utf-8")
@@ -113,7 +113,7 @@ def test_the_clis_own_calls_take_the_configured_proxy_and_ca(clean, tmp_path, mo
     proxy keeps its brackets (Greptile 4512444873)."""
     import directsdk_setup
     ca, _ = _tls_pair(tmp_path)
-    monkeypatch.chdir(tmp_path)  # a relative CA path is Hermes' cwd, and the CLI runs in another one
+    monkeypatch.chdir(tmp_path)  # a relative CA path is elnox' cwd, and the CLI runs in another one
     _settings(upstream_url="https://llm-gateway.example.com/anthropic", upstream_proxy="http://[::1]:3128",
               upstream_ca_file=ca.name)
     monkeypatch.setenv(PROXY_AUTH, "svc:p@ss")
@@ -173,7 +173,7 @@ def _spellings(env, name):
 def test_a_bad_gateway_setting_refuses_and_never_goes_direct(clean, tmp_path, monkeypatch, raw, named):
     import directsdk_setup
     from agent.error_classifier import classify_api_error
-    from hermes_cli.config import get_config_path
+    from elnox_cli.config import get_config_path
     get_config_path().write_text(f"plugins:\n  enabled: []\n  entries:\n    {PLUGIN_NAME}:\n      settings:\n"
                                  f"        {raw}\n", encoding="utf-8")
     spawned = []

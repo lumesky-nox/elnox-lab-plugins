@@ -1,6 +1,6 @@
-"""``hermes import-agent --sync`` — keep previously imported agent setups current.
+"""``elnox import-agent --sync`` — keep previously imported agent setups current.
 
-Every successful ``hermes import-agent`` run records its source in ``HERMES_HOME/import-sync.json``
+Every successful ``elnox import-agent`` run records its source in ``HERMES_HOME/import-sync.json``
 (the sync manifest; same file and format core wrote, so manifests from before the move keep
 working); ``--sync`` re-imports every registered source whose files changed since the last run.
 Change detection is a content digest over exactly the files the importer reads, so an unchanged
@@ -133,21 +133,21 @@ def update_sync_manifest(agent: str, source_root: Path, target_root: Path,
 
 
 def sync_imported_agents(args) -> None:
-    """Handle ``hermes import-agent --sync``: re-import every registered source whose digest
+    """Handle ``elnox import-agent --sync``: re-import every registered source whose digest
     changed. Prompt-free (cron-friendly); ``--dry-run`` previews without touching the manifest."""
-    from hermes_cli.cli_output import print_error, print_header, print_info, print_success
-    from hermes_constants import get_hermes_home
+    from elnox_cli.cli_output import print_error, print_header, print_info, print_success
+    from elnox_constants import get_elnox_home
 
     from .cli import print_import_report
     from .importer import AgentImporter
 
     dry_run = bool(getattr(args, "dry_run", False))
-    hermes_home = get_hermes_home().resolve()
+    hermes_home = get_elnox_home().resolve()
     agents: dict[str, Any] = load_sync_manifest(hermes_home).get("agents", {})
     if not agents:
         print()
         print_info("No import sources registered yet.")
-        print_info("Run 'hermes import-agent' first — successful imports are "
+        print_info("Run 'elnox import-agent' first — successful imports are "
                    "registered for sync automatically.")
         return
 

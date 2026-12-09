@@ -1,7 +1,7 @@
 """Test bootstrap: import the plugin directory as the package ``feishu_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Hermes core
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
 (``gateway``, ``agent``, ...) must be importable — run with a hermes-agent checkout on ``PYTHONPATH``.
 
 The adapter resolves ``Platform("feishu")``. Once core no longer ships Feishu, that only resolves for a
@@ -73,7 +73,7 @@ def pytest_collection_modifyitems(config, items):
     registry, so tests that pin the plugin's registry entry do not apply there."""
     if not importlib.import_module(f"{PACKAGE}.register").core_ships_feishu():
         return
-    skip = pytest.mark.skip(reason="this Hermes core still bundles Feishu; the plugin is inert")
+    skip = pytest.mark.skip(reason="this elnox core still bundles Feishu; the plugin is inert")
     for item in items:
         if item.get_closest_marker("plugin_registry"):
             item.add_marker(skip)
@@ -105,7 +105,7 @@ _FEISHU_ENV_PREFIX = "FEISHU_"
 @pytest.fixture(autouse=True)
 def _isolated_hermes_home(tmp_path, monkeypatch):
     """Every test gets its own HERMES_HOME and no inherited FEISHU_* env (``setenv`` only: patching
-    ``get_hermes_home`` leaks into modules first imported during the test)."""
+    ``get_elnox_home`` leaks into modules first imported during the test)."""
     home = tmp_path / ".hermes-home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))

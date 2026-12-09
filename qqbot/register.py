@@ -46,12 +46,12 @@ async def standalone_send(pconfig, chat_id, message, *, thread_id=None, media_fi
 
 def setup_qqbot() -> None:
     """Interactive setup: scan-to-configure or manual App ID / App Secret."""
-    from hermes_cli.cli_output import print_info, print_success, print_warning
-    from hermes_cli.config import save_env_value
-    from hermes_cli.gateway_setup_wizard import (
+    from elnox_cli.cli_output import print_info, print_success, print_warning
+    from elnox_cli.config import save_env_value
+    from elnox_cli.gateway_setup_wizard import (
         confirm_reconfigure, offer_home_channel, print_setup_header, prompt_csv, save_env_values,
     )
-    from hermes_cli.setup import prompt, prompt_choice, prompt_yes_no
+    from elnox_cli.setup import prompt, prompt_choice, prompt_yes_no
 
     print_setup_header("🐧 QQ Bot")
     if not confirm_reconfigure("QQ Bot", "QQ_APP_ID", "QQ_CLIENT_SECRET"):
@@ -153,7 +153,7 @@ def _send_target_kwargs(supported: set) -> dict[str, Any]:
 # PlatformEntry fields newer than some cores this plugin may load on (PlatformEntry raises TypeError on
 # unknown keys), so each is passed only when the running core has it.
 _OPTIONAL_ENTRY_KWARGS: dict[str, Any] = {
-    "dashboard_description": "Connect Hermes to a QQ Bot from the QQ Open Platform.",
+    "dashboard_description": "Connect elnox to a QQ Bot from the QQ Open Platform.",
     "docs_url": "https://q.qq.com",
     "dashboard_env_vars": ("QQ_APP_ID", "QQ_CLIENT_SECRET", "QQ_ALLOWED_USERS"),
     "config_connected_fn": config_connected_extra("app_id", "client_secret"),
@@ -190,7 +190,7 @@ def platform_kwargs() -> dict[str, Any]:
 
 
 def core_ships_qqbot() -> bool:
-    """True on a Hermes core that still bundles QQ Bot (``plugins/platforms/qqbot``).
+    """True on an elnox core that still bundles QQ Bot (``plugins/platforms/qqbot``).
 
     Looks only inside the imported package's own ``__path__``: a plain ``find_spec`` also consults meta-path
     finders (e.g. an editable install of a different checkout) and can report a module the running core
@@ -206,10 +206,10 @@ def core_ships_qqbot() -> bool:
 
 
 def register(ctx) -> None:
-    """Plugin entry point — called by the Hermes plugin loader."""
+    """Plugin entry point — called by the elnox plugin loader."""
     if core_ships_qqbot():
         # Staged move: registering on top of the built-in would replace core's adapter with a second copy.
-        logger.debug("qqbot: this Hermes core still ships QQ Bot built in; "
+        logger.debug("qqbot: this elnox core still ships QQ Bot built in; "
                     "the plugin stays inactive until core drops it")
         return
     ctx.register_platform(**platform_kwargs())

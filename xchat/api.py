@@ -23,7 +23,7 @@ from typing import Any, Awaitable, Callable, Optional
 try:
     import httpx
     HTTPX_AVAILABLE = True
-except ImportError:  # pragma: no cover - httpx is a core Hermes dependency
+except ImportError:  # pragma: no cover - httpx is a core elnox dependency
     HTTPX_AVAILABLE = False
     httpx = None  # type: ignore[assignment]
 

@@ -38,7 +38,7 @@ export async function mount({ lang = 'zh-CN', languages = ['en-US'], saved, bloc
   const calls = [];
   let Page;
   const element = (tag) => ({ children, ghost, size, tone, ...props }) => React.createElement(tag, props, children);
-  w.__HERMES_PLUGIN_SDK__ = {
+  w.__ELNOX_PLUGIN_SDK__ = {
     React, hooks: React,
     components: { Card: element('div'), CardHeader: element('div'), CardTitle: element('h3'),
       CardContent: element('div'), Badge: element('span'), Button: element('button'), Input: element('input') },
@@ -53,7 +53,7 @@ export async function mount({ lang = 'zh-CN', languages = ['en-US'], saved, bloc
       throw new Error(`Unexpected endpoint: ${url}`);
     },
   };
-  w.__HERMES_PLUGINS__ = { register(name, component) {
+  w.__ELNOX_PLUGINS__ = { register(name, component) {
     if (name !== 'memory-wiki') throw new Error('Unexpected plugin registration');
     Page = component;
   } };

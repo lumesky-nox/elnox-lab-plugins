@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``singularity_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Hermes core
-(``agent``, ``tools``, ``hermes_cli``) must be importable: run with a hermes-agent checkout on ``PYTHONPATH``.
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
+(``agent``, ``tools``, ``elnox_cli``) must be importable: run with a hermes-agent checkout on ``PYTHONPATH``.
 """
 
 from __future__ import annotations

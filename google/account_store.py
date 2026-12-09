@@ -6,7 +6,7 @@ leaving only non-secret keychain references in the JSON metadata index. On headl
 or containers without an OS keychain, falls back to an atomic ``0600`` JSON file inside a ``0700``
 directory guaranteed to stay outside project workspaces and git repositories.
 
-Zero private Hermes core imports so this package remains standalone-ready.
+Zero private elnox core imports so this package remains standalone-ready.
 """
 
 from __future__ import annotations
@@ -140,12 +140,12 @@ def _is_inside_project_cwd(path: Path, *, allowed_roots: tuple[Path, ...] = ()) 
     for root in allowed_roots:
         safe_cwds.add(root.expanduser().resolve(strict=False))
     try:
-        from hermes_constants import get_default_hermes_root, get_hermes_home
+        from elnox_constants import get_default_elnox_root, get_elnox_home
 
-        safe_cwds.add(Path(get_hermes_home()).expanduser().resolve(strict=False))
-        safe_cwds.add(Path(get_default_hermes_root()).expanduser().resolve(strict=False))
+        safe_cwds.add(Path(get_elnox_home()).expanduser().resolve(strict=False))
+        safe_cwds.add(Path(get_default_elnox_root()).expanduser().resolve(strict=False))
     except (ImportError, OSError, RuntimeError, ValueError):
-        logger.debug("Skipping hermes_constants lookup in _is_inside_project_cwd", exc_info=True)
+        logger.debug("Skipping elnox_constants lookup in _is_inside_project_cwd", exc_info=True)
     if cwd in safe_cwds:
         return False
     resolved = path.resolve(strict=False)
@@ -181,9 +181,9 @@ def store_path_for_home(hermes_home: Path) -> Path:
 
 def default_store_path() -> Path:
     """Default credential store path under ``$HERMES_HOME/credentials/google_accounts.json``."""
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
-    return store_path_for_home(Path(get_hermes_home()))
+    return store_path_for_home(Path(get_elnox_home()))
 
 
 def inherited_root_home(hermes_home: Optional[Path] = None) -> Optional[Path]:
@@ -193,9 +193,9 @@ def inherited_root_home(hermes_home: Optional[Path] = None) -> Optional[Path]:
     repository) return ``None`` so they remain strictly isolated.
     """
     if hermes_home is None:
-        from hermes_constants import get_hermes_home
+        from elnox_constants import get_elnox_home
 
-        hermes_home = Path(get_hermes_home())
+        hermes_home = Path(get_elnox_home())
     resolved = Path(hermes_home).expanduser().resolve(strict=False)
     if resolved.parent.name != "profiles" or not resolved.name or resolved.name.startswith("."):
         return None

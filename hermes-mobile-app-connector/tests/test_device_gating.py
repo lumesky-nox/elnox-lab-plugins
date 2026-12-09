@@ -47,20 +47,20 @@ def _has_hermes_discovery():
 
 def _stub_hermes_home(monkeypatch, home):
     bound = [None]
-    constants = types.ModuleType("hermes_constants")
-    constants.get_hermes_home = lambda: Path(bound[-1] or home)
-    constants.set_hermes_home_override = lambda path: bound.append(path) or len(bound) - 1
-    constants.reset_hermes_home_override = lambda token: bound.__delitem__(slice(token, None))
+    constants = types.ModuleType("elnox_constants")
+    constants.get_elnox_home = lambda: Path(bound[-1] or home)
+    constants.set_elnox_home_override = lambda path: bound.append(path) or len(bound) - 1
+    constants.reset_elnox_home_override = lambda token: bound.__delitem__(slice(token, None))
     constants.profile_name_for_home = lambda path: "default"
     storage = types.ModuleType("plugins.plugin_storage")
 
     def plugin_data_dir(name):
-        directory = constants.get_hermes_home() / "plugin-data" / name
+        directory = constants.get_elnox_home() / "plugin-data" / name
         directory.mkdir(parents=True, exist_ok=True)
         return directory
 
     storage.plugin_data_dir = plugin_data_dir
-    monkeypatch.setitem(sys.modules, "hermes_constants", constants)
+    monkeypatch.setitem(sys.modules, "elnox_constants", constants)
     monkeypatch.setitem(sys.modules, "plugins", types.ModuleType("plugins"))
     monkeypatch.setitem(sys.modules, "plugins.plugin_storage", storage)
 
@@ -231,7 +231,7 @@ os._exit(0)
 """
 
 
-@pytest.mark.skipif(not _has_hermes_discovery(), reason="needs a Hermes checkout on PYTHONPATH")
+@pytest.mark.skipif(not _has_hermes_discovery(), reason="needs an elnox checkout on PYTHONPATH")
 def test_hermes_discovery_offers_zero_device_tools_until_a_device_is_paired(tmp_path):
     home = tmp_path / "home"
     home.mkdir(parents=True)

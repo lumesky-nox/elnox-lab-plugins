@@ -22,7 +22,7 @@ def _queue(n):
     from tools import approval
     entries = []
     for i in range(n):
-        try:  # approval.gateway_wait since Hermes 0.23.6; tools.approval_gateway_wait before
+        try:  # approval.gateway_wait since elnox 0.23.6; tools.approval_gateway_wait before
             from approval.gateway_wait import _ApprovalEntry
         except ImportError:
             from tools.approval_gateway_wait import _ApprovalEntry

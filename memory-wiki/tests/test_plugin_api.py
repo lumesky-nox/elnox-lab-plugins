@@ -1,7 +1,7 @@
 """Router tests for dashboard/plugin_api.py, driven through FastAPI's TestClient.
 
 Two layers: the router in isolation (mounted on a bare app at the host's prefix), and one
-end-to-end pass through the REAL Hermes web server — plugin copied into ``HERMES_HOME/plugins``,
+end-to-end pass through the REAL elnox web server — plugin copied into ``HERMES_HOME/plugins``,
 enabled in config.yaml, discovered, API mounted, auth token required.
 """
 
@@ -16,9 +16,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _seed_state_db(hermes_home: Path) -> None:
-    import hermes_state
+    import elnox_state
 
-    db = hermes_state.SessionDB(db_path=hermes_home / "state.db")
+    db = elnox_state.SessionDB(db_path=hermes_home / "state.db")
     try:
         db.create_session("s-memory", "discord")
         db.append_message("s-memory", "user", "Build Memory Wiki dashboard in web/src/App.tsx")
@@ -110,10 +110,10 @@ def test_real_web_server_discovers_enables_and_mounts_the_plugin(hermes_home, mo
     _seed_state_db(hermes_home)
     monkeypatch.setenv("HERMES_DASHBOARD_SESSION_TOKEN", "test-token")
     # web_server discovers and mounts plugin APIs at import; make that import see this HERMES_HOME.
-    for name in [m for m in list(sys.modules) if m.startswith("hermes_cli.web_server") or m.startswith("hermes_cli.web_routers")]:
+    for name in [m for m in list(sys.modules) if m.startswith("elnox_cli.web_server") or m.startswith("elnox_cli.web_routers")]:
         sys.modules.pop(name, None)
     sys.modules.pop("hermes_dashboard_plugin_memory-wiki", None)
-    web_server = importlib.import_module("hermes_cli.web_server")
+    web_server = importlib.import_module("elnox_cli.web_server")
 
     client = TestClient(web_server.app)
     listed = client.get("/api/dashboard/plugins").json()

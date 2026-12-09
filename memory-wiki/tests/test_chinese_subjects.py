@@ -133,7 +133,7 @@ def test_only_first_nonempty_user_text_supplies_unquoted_chinese(memory_wiki_cor
 def test_chinese_subject_http_roundtrip_is_read_only(plugin_api, hermes_home):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db_path = hermes_home / "state.db"
     db = SessionDB(db_path=db_path)

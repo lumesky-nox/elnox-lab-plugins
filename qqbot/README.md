@@ -1,29 +1,27 @@
-<p align="center"><img src="../assets/qqbot.jpg" alt="QQ Bot: official Hermes Agent plugin" width="100%"></p>
+# QQ Bot for elnox agent
 
-# QQ Bot for Hermes Agent
+> Part of [elnox plugins](../README.md). Formerly built into [Hermes Agent](https://github.com/NousResearch/hermes-agent) core (`plugins/platforms/qqbot`).
 
-> Part of the [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly built into [Hermes Agent](https://github.com/NousResearch/hermes-agent) core (`plugins/platforms/qqbot`); this directory carries its full history.
-
-Connect Hermes to QQ through the **official QQ Bot API (v2)**: private (C2C) chats, group @-mentions and guild
+Connect elnox to QQ through the **official QQ Bot API (v2)**: private (C2C) chats, group @-mentions and guild
 channels over QQ's bot WebSocket gateway, replies (text, markdown, inline approval/update buttons and native
 media) over the REST API, voice transcription, scan-to-configure setup and cron delivery to a home channel.
 
 Everything an existing setup relies on is unchanged: platform name `qqbot`, every `QQ_*` / `QQBOT_*` env var
-(including the legacy `QQ_HOME_CHANNEL`), the `platforms.qqbot` config keys and `QQBOT_HOME_CHANNEL`. Hermes
+(including the legacy `QQ_HOME_CHANNEL`), the `platforms.qqbot` config keys and `QQBOT_HOME_CHANNEL`. elnox
 installs this plugin automatically for profiles that used the built-in QQ Bot platform.
 
-This plugin is **installed and enabled by default on every Hermes home** (catalog `default: true`). It does
+This plugin is **installed and enabled by default on every elnox home** (catalog `default: true`). It does
 nothing until you configure it: with no `QQ_APP_ID` / `QQ_CLIENT_SECRET` the gateway never starts the adapter.
 
 ## Install
 
 ```bash
-hermes plugins install qqbot
+elnox plugins install lumesky-nox/elnox-lab-plugins#qqbot
 ```
 
-Installs on Hermes 0.23.4 and later (stable and canary). While a Hermes core still ships its own QQ Bot
+Installs on a host meeting the upstream Hermes version floor of 0.23.4 and later (stable and canary). While an elnox core still ships its own QQ Bot
 support, that support keeps serving and the plugin stays inactive: it registers nothing and logs one debug line
-(`the plugin stays inactive until core drops it`). The first Hermes without the built-in QQ Bot loads the
+(`the plugin stays inactive until core drops it`). The first elnox without the built-in QQ Bot loads the
 plugin's adapter instead, with the same settings.
 
 Dependencies (`aiohttp`, `httpx`, `qrcode`) are declared in `pyproject.toml`. SILK voice notes need `pilk`
@@ -40,7 +38,7 @@ receives messages from QQ's sandbox test channel; publish it for production.
 ### 2. Run the setup wizard
 
 ```bash
-hermes gateway setup
+elnox gateway setup
 ```
 
 Select **QQ Bot**. You can scan a QR code with QQ on your phone to create and bind a bot automatically
@@ -99,7 +97,7 @@ gateway refuse to start. With an allowlist set, strangers get no pairing codes.
 ### 4. Start the gateway
 
 ```bash
-hermes gateway
+elnox gateway
 ```
 
 ## Inline approvals and update prompts
@@ -112,7 +110,7 @@ choices that prompt allows:
   prompt only permits a one-time decision.
 - **拒绝**: deny the operation. Always shown.
 
-The buttons are mutually exclusive. Clicking a button sends an `INTERACTION_CREATE` event; Hermes acknowledges
+The buttons are mutually exclusive. Clicking a button sends an `INTERACTION_CREATE` event; elnox acknowledges
 the interaction via `PUT /interactions/{id}` and verifies that the clicking user matches the approval's session
 before applying the decision, resolving the pending request without requiring `/approve` or `/deny`.
 
@@ -136,17 +134,17 @@ offers persistent approval).
 QQ Bot supports native image, voice, video, and file sends for C2C and group chats. Guild channels do not use
 this native upload path.
 
-Hermes chooses the upload strategy from the media source, not the file size:
+elnox chooses the upload strategy from the media source, not the file size:
 
 | Source | Upload path | Notes |
 |---|---|---|
 | HTTP(S) URL | `POST /v2/users/{id}/files` (C2C) or `POST /v2/groups/{id}/files` (group), with `url` | QQ fetches the hosted media directly. |
 | Local file path | Chunked upload: `upload_prepare`, COS part `PUT`s, `upload_part_finish`, then `/files` with `upload_id` | Used for every local file, including small files. There is no size threshold for choosing this path. |
 
-After either upload returns `file_info`, Hermes sends it in a native media message.
+After either upload returns `file_info`, elnox sends it in a native media message.
 
 If QQ returns the daily cumulative upload quota error (`biz_code=40093002`) during local-file upload
-preparation, Hermes returns a non-retryable send error (`QQ daily upload limit exceeded for <file> (<size>). Retry tomorrow.`).
+preparation, elnox returns a non-retryable send error (`QQ daily upload limit exceeded for <file> (<size>). Retry tomorrow.`).
 Retry the next day rather than repeatedly resending the file.
 
 Uploads remain subject to QQ's media restrictions. If QQ rejects a file because of its size, send a smaller file
@@ -175,10 +173,10 @@ or share a hosted link instead.
   `https://api.openai.com/v1` for provider `openai`, or the `baseUrl` / `QQ_STT_BASE_URL` you set.
 - It downloads attachment URLs from received messages (images, voice, files) so the agent can see them. Those
   requests go to whatever host the URL names; private, loopback and link-local targets are refused. Media the
-  agent sends by URL is fetched by QQ's servers, not by Hermes.
+  agent sends by URL is fetched by QQ's servers, not by elnox.
 - Requests carry a `User-Agent` of `QQBotAdapter/<adapter version> (Python/<version>; <os name>;
   Hermes/<hermes-agent version>)`; no per-install identifier.
-- Received media is cached in the profile's Hermes media cache; setup writes credentials, the access policy and
+- Received media is cached in the profile's elnox media cache; setup writes credentials, the access policy and
   the home channel to the profile's `.env`.
 - No telemetry of its own.
 

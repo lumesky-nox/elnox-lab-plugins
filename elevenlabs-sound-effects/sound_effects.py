@@ -4,7 +4,7 @@
 prompt_influence?, loop, model_id}`` and the ``xi-api-key`` header returns the audio bytes
 (https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert). The file lands in
 ``$HERMES_HOME/cache/generated/audio/``, which the gateway may deliver from, and the result carries a
-``MEDIA:<path>`` line the model puts in its reply to send it. Every surface plays that line; Hermes
+``MEDIA:<path>`` line the model puts in its reply to send it. Every surface plays that line; elnox
 Desktop draws it as this plugin's sound card through its tool-media renderer seam (``src/plugin.tsx``).
 
 Model, format and endpoint are user settings (``plugins.entries.<id>.settings``), read per call so a
@@ -285,9 +285,9 @@ def _is_audio(audio: bytes, output_format: str) -> bool:
 def _save(audio: bytes, prompt: str, output_format: str, sound_id: str) -> str:
     """Write under ``cache/generated/audio``: outside the transient caches the gateway sweeps, and
     inside the roots it delivers ``MEDIA:`` files from. Resolved per call (multiplexed profiles)."""
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
-    directory = get_hermes_home() / "cache" / "generated" / "audio"
+    directory = get_elnox_home() / "cache" / "generated" / "audio"
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = directory / f"sfx_{_slug(prompt)}_{stamp}_{sound_id}.{FORMATS[output_format]}"
@@ -300,10 +300,10 @@ def generate(args: dict, settings: Callable[[str], Any], session_id: str = "") -
 
     api_key = (get_secret(API_KEY_ENV, "") or "").strip()
     if not api_key:
-        from hermes_constants import display_hermes_home
+        from elnox_constants import display_elnox_home
 
         return tool_error(f"{API_KEY_ENV} is not set for this profile. Add your ElevenLabs API key to "
-                          f"{display_hermes_home()}/.env (`hermes [-p <profile>] config set {API_KEY_ENV} <key>`) "
+                          f"{display_elnox_home()}/.env (`hermes [-p <profile>] config set {API_KEY_ENV} <key>`) "
                           f"or in Settings → Plugins.")
     if not (api_key.isascii() and api_key.isprintable()):
         return tool_error(f"{API_KEY_ENV} contains characters an API key cannot have; re-enter the key.")

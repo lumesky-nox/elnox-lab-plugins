@@ -27,7 +27,7 @@ from .send_targets import SEND_ENTRY_KWARGS
 
 logger = logging.getLogger(__name__)
 
-_INSTALL_HINT = "Feishu: lark-oapi is not installed. Reinstall the plugin: hermes plugins install feishu"
+_INSTALL_HINT = "Feishu: lark-oapi is not installed. Reinstall the plugin: elnox plugins install feishu"
 
 
 def _binds_port(extra) -> bool:
@@ -78,7 +78,7 @@ def platform_kwargs() -> dict[str, Any]:
 
 
 def core_ships_feishu() -> bool:
-    """True on a Hermes core that still bundles Feishu (``plugins/platforms/feishu`` or
+    """True on an elnox core that still bundles Feishu (``plugins/platforms/feishu`` or
     ``tools/feishu_doc_tool.py``, removed together when core dropped it).
 
     Looks only inside the imported packages' own ``__path__``: a plain ``find_spec`` also consults meta-path
@@ -98,10 +98,10 @@ def core_ships_feishu() -> bool:
 
 
 def register(ctx) -> None:
-    """Plugin entry point — called by the Hermes plugin loader."""
+    """Plugin entry point — called by the elnox plugin loader."""
     if core_ships_feishu():
         # Staged move: registering on top of the built-in would shadow core's feishu_* tools and replace its adapter.
-        logger.debug("feishu: this Hermes core still ships Feishu built in; "
+        logger.debug("feishu: this elnox core still ships Feishu built in; "
                     "the plugin stays inactive until core drops it")
         return
     ctx.register_platform(**platform_kwargs())

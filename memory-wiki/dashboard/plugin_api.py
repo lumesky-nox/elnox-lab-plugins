@@ -1,8 +1,8 @@
 """Memory Wiki dashboard plugin — backend API routes.
 
-Mounted by the Hermes web server at ``/api/plugins/memory-wiki/`` once the plugin is in
+Mounted by the elnox web server at ``/api/plugins/memory-wiki/`` once the plugin is in
 ``plugins.enabled``. Every route opens the profile's ``state.db`` READ-ONLY through the public
-``hermes_state.SessionDB`` API, resolves the profile at call time (the host scopes
+``elnox_state.SessionDB`` API, resolves the profile at call time (the host scopes
 ``?profile=`` via ``HERMES_HOME``), and never writes memory files.
 
 Routes:
@@ -66,9 +66,9 @@ def _memory_cache():
     per call so each profile gets its own."""
     cache = _sibling(_CACHE_MODULE, "memory_wiki_cache.py")
     try:
-        from hermes_constants import get_hermes_home
+        from elnox_constants import get_elnox_home
 
-        cache_dir = Path(get_hermes_home()) / "cache" / cache.CACHE_DIRNAME
+        cache_dir = Path(get_elnox_home()) / "cache" / cache.CACHE_DIRNAME
     except (ImportError, OSError, AttributeError):
         _log.debug("memory-wiki cache: no HERMES_HOME, keeping the cache in-process")
         cache_dir = None
@@ -77,10 +77,10 @@ def _memory_cache():
 
 def _open_db():
     """Read-only handle on the active profile's ``state.db``; ``None`` when it does not exist yet."""
-    from hermes_constants import get_hermes_home
-    from hermes_state import SessionDB
+    from elnox_constants import get_elnox_home
+    from elnox_state import SessionDB
 
-    db_path = get_hermes_home() / "state.db"
+    db_path = get_elnox_home() / "state.db"
     if not db_path.exists():
         return None
     return SessionDB(db_path=db_path, read_only=True)

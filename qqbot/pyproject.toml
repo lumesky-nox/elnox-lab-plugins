@@ -1,13 +1,13 @@
 [project]
 name = "hermes-qqbot"
 version = "2.0.1"
-description = "QQ Bot (official QQ Bot API v2) gateway platform for Hermes Agent (official plugin)"
+description = "QQ Bot (official QQ Bot API v2) gateway platform for elnox agent"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
 requires-python = ">=3.11"
 dependencies = [
-  # The bot WebSocket gateway (aiohttp) and the REST/token/onboarding client (httpx). Same pins Hermes
+  # The bot WebSocket gateway (aiohttp) and the REST/token/onboarding client (httpx). Same pins elnox
   # core carried for them (messaging extra / core dependency), bounded.
   "aiohttp>=3.14.5,<4",
   "httpx>=0.28.1,<1",
@@ -20,4 +20,4 @@ dependencies = [
 silk = ["pilk>=0.2.4,<0.3"]
 
 [project.urls]
-Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/qqbot"
+Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/qqbot"

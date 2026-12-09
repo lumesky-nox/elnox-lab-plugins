@@ -12,7 +12,7 @@ turntable; a rigged/animated model plays its animation clip (walking, running, a
   and a model just finished, or they ask to "see", "show" or "preview" a model.
 - Always for rigged or animated results: the thumbnail is a T-pose and shows no motion.
 - On the CLI when the user wants a quick look without opening a 3D viewer.
-- Hermes Desktop renders models inline: skip the video there unless asked.
+- elnox desktop renders models inline: skip the video there unless asked.
 
 ## Render
 
@@ -73,11 +73,11 @@ Telegram bots 50 MB, Slack 1 GB, WhatsApp 16 MB, Signal 100 MB. For long clips o
 
 The script exits with `{"ok": false, "error": ...}` when a dependency is missing:
 
-- No Chromium/Chrome: Hermes' browser tool bundles one (found automatically under
+- No Chromium/Chrome: elnox' browser tool bundles one (found automatically under
   `HERMES_RUNTIME_DIR`/`~/.hermes/tools/chromium-*`); otherwise any Chrome, Chromium or Edge
   install works, or `npx -y playwright@1.56.1 install chromium-headless-shell`, or
   `--chrome /path`.
-- No ffmpeg: Hermes ships one (`~/.hermes/tools/ffmpeg-*/bin`); else ffmpeg on PATH or
+- No ffmpeg: elnox ships one (`~/.hermes/tools/ffmpeg-*/bin`); else ffmpeg on PATH or
   `FFMPEG_PATH`. Without it the script writes numbered PNG frames and says so (send one).
 - three.js: taken from the plugin's `node_modules` when present, else `three@0.180.0` is
   downloaded once from the npm registry (integrity-checked) into

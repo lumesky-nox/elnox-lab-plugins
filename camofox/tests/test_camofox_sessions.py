@@ -113,7 +113,7 @@ class TestAdoption:
 
 
 class TestDeadTab:
-    """The server reaps idle tabs (and drops all of them on a browser restart) while Hermes still
+    """The server reaps idle tabs (and drops all of them on a browser restart) while elnox still
     holds the tab id."""
 
     def test_reaped_tab_says_navigate_again_and_forgets_the_id(self, camofox):

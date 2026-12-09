@@ -1,5 +1,5 @@
 /**
- * ElevenLabs Sound Effects for Hermes Desktop.
+ * ElevenLabs Sound Effects for elnox desktop.
  *
  * - The sound card: on Desktops with the tool-media renderer seam (`TOOL_MEDIA_RENDERER_AREA`), the
  *   MEDIA: line of a sound `elevenlabs_sound_effect` made renders as an inline card: waveform,
@@ -11,21 +11,21 @@
  *   from the provenance record the tool writes per generation.
  *
  * Bytes come from this plugin's backend (`dashboard/plugin_api.py`) through `ctx.rest`, so the card and
- * the library work the same when Desktop is connected to a remote Hermes. No account-wide UI (balance,
+ * the library work the same when Desktop is connected to a remote elnox. No account-wide UI (balance,
  * usage) by design: other ElevenLabs integrations share the key.
  */
 
 import type {
-  HermesPlugin,
+  ElnoxPlugin,
   PaletteContribution,
   PluginContribution,
   ToolMediaRendererProps,
   TranscriptDirectiveProps
-} from '@hermes/plugin-sdk'
+} from '@elnox/plugin-sdk'
 // A namespace import: on Desktops older than the tool-media seam the SDK has no
 // TOOL_MEDIA_RENDERER_AREA export, and a named import of a missing export would fail to load.
-import * as sdk from '@hermes/plugin-sdk'
-import { host, PALETTE_AREA, TRANSCRIPT_DIRECTIVE_AREA } from '@hermes/plugin-sdk'
+import * as sdk from '@elnox/plugin-sdk'
+import { host, PALETTE_AREA, TRANSCRIPT_DIRECTIVE_AREA } from '@elnox/plugin-sdk'
 import { useEffect, useState } from 'react'
 
 import { clearSoundCache, player } from './audio.ts'
@@ -36,7 +36,7 @@ import { isSoundToolCall, TOOL } from './sound.ts'
 const PLUGIN_ID = 'elevenlabs-sound-effects'
 const WORKSPACE_ID = 'elevenlabs-sound-library'
 
-const plugin: HermesPlugin = {
+const plugin: ElnoxPlugin = {
   id: PLUGIN_ID,
   name: 'ElevenLabs Sound Effects',
   description: 'Play, loop and download ElevenLabs sound effects inline in chat, and browse every sound in a library tab.',
@@ -64,7 +64,7 @@ const plugin: HermesPlugin = {
 
     const openLibrary = () => {
       if (typeof host.openWorkspace !== 'function') {
-        host.notify({ kind: 'warning', message: 'Update Hermes Desktop to open the sound library.' })
+        host.notify({ kind: 'warning', message: 'Update elnox desktop to open the sound library.' })
         return
       }
       closeWorkspace = host.openWorkspace(WORKSPACE_ID, {

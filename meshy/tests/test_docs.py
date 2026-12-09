@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
-SCHEMA = MANIFEST["extensions"]["com.nousresearch.hermes"]["config_schema"]
+SCHEMA = MANIFEST["extensions"]["com.nousresearch.elnox"]["config_schema"]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 SKILL_DIR = ROOT / "skills" / "meshy-3d"
 SKILL_DOCS = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
@@ -16,11 +16,11 @@ SKILL_DOCS = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
 
 
 def test_readme_gives_a_cli_command_for_every_setting():
-    """Every option must be reachable off-Desktop as a plain `hermes config set` key."""
+    """Every option must be reachable off-Desktop as a plain `elnox config set` key."""
     missing = []
     for key, spec in SCHEMA.items():
-        command = (f"hermes config set {spec['env']} " if spec.get("type") == "secret"
-                   else f"hermes config set plugins.entries.meshy.settings.{key} ")
+        command = (f"elnox config set {spec['env']} " if spec.get("type") == "secret"
+                   else f"elnox config set plugins.entries.meshy.settings.{key} ")
         if command not in README:
             missing.append(command)
     assert not missing, missing

@@ -17,7 +17,7 @@ async function load(sharedSelect = false) {
     export const useMutation=()=>({mutate:v=>e.writes.push(v),isPending:false});
     ${sharedSelect ? "export const Select='sdk-select',SelectTrigger='sdk-trigger',SelectValue='sdk-value',SelectContent='sdk-content',SelectItem='sdk-item';" : ''}
   `)
-  return import(uri(source.replaceAll("'@hermes/plugin-sdk'", JSON.stringify(sdk)).replaceAll("'react/jsx-runtime'", JSON.stringify(jsx)).replaceAll("'react'", JSON.stringify(react))))
+  return import(uri(source.replaceAll("'@elnox/plugin-sdk'", JSON.stringify(sdk)).replaceAll("'react/jsx-runtime'", JSON.stringify(jsx)).replaceAll("'react'", JSON.stringify(react))))
 }
 const plugin = await load()
 function nodes(n) {

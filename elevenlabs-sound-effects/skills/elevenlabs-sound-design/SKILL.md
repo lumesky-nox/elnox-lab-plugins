@@ -23,14 +23,14 @@ surface. Every generation is billed to the user's ElevenLabs account; local proc
 - The user asks for a sound effect, foley, ambience, UI sound, stinger, whoosh, drum loop or a set of them.
 - The user wants a generated sound trimmed, normalised, made mono, looped cleanly, converted (ogg/wav/mp3) or packed.
 - The user is building game audio: positional one-shots, variation sets for an engine's random picker, loops.
-- Don't use for: speech or voices (Hermes's text-to-speech), full songs (ElevenLabs' Music API, not this plugin).
+- Don't use for: speech or voices (elnox's text-to-speech), full songs (ElevenLabs' Music API, not this plugin).
 
 ## Prerequisites
 
 - The `elevenlabs_sound_effect` tool (this plugin, with `ELEVENLABS_API_KEY` set). A restricted
   ElevenLabs key needs the **Sound Effects** permission. When ElevenLabs refuses a key over a missing
   permission, the tool passes its error through: tell the user to enable that permission on the key.
-- Optional, for post-processing: `ffmpeg` and `ffprobe` on PATH of the machine Hermes runs on. Check
+- Optional, for post-processing: `ffmpeg` and `ffprobe` on PATH of the machine elnox runs on. Check
   with `terminal(command="ffmpeg -version")`; without them skip processing and deliver the original.
 
 ## Tool arguments (exact names from the tool schema)
@@ -95,7 +95,7 @@ Keep one sound per call. For a set, make one call per sound with a consistent st
 | Godot, Unity, Unreal, web games | OGG (Vorbis) for music/ambience loops, WAV for short one-shots; mono for positional sounds (`process --mono`), stereo for ambience, music and UI | engines import both; OGG keeps loops small, WAV avoids decode cost and MP3 padding on one-shots. A sound placed in the world (footstep, hit, door, creature) is a point source the engine attenuates and pans, so it ships mono by convention (Unity has a Force To Mono import option for it); a stereo bed stays stereo |
 | Video editing (Premiere, Resolve, Final Cut) | WAV 48 kHz | the video standard; no generation loss |
 | App/UI sounds | WAV (or OGG on Android/web) | short, sample-accurate start |
-| Chat (Telegram, Discord, Slack, WhatsApp) | MP3 | plays inline on most chat apps; Ogg Opus and WAV may arrive as plain file attachments (Telegram does this). Discord: Hermes after v0.22.5 sends MP3/WAV as normal attachments that play inline; v0.22.5 and earlier sent them as voice messages |
+| Chat (Telegram, Discord, Slack, WhatsApp) | MP3 | plays inline on most chat apps; Ogg Opus and WAV may arrive as plain file attachments (Telegram does this). Discord: elnox after v0.22.5 sends MP3/WAV as normal attachments that play inline; v0.22.5 and earlier sent them as voice messages |
 
 MP3 adds a short silence at the start (encoder padding), so never use MP3 for gapless loops in an
 engine; convert loops to OGG or WAV.
@@ -186,7 +186,7 @@ the file names).
    loop check, a format for a file they will import elsewhere).
    Completion: the script printed `"ok": true` for every file, or you report its error line.
 5. Deliver: put each sound's `media_tag` (`MEDIA:<file_path>`) on its own line in your reply, with one
-   line of text before it. That one line works on every surface: Hermes Desktop plays it, as this
+   line of text before it. That one line works on every surface: elnox desktop plays it, as this
    plugin's sound card where Desktop supports plugin media cards (waveform, loop audition,
    downloads, Next actions) and in its built-in player otherwise; Telegram, Discord, Slack,
    WhatsApp, Signal and the other messaging apps send it as a file; the CLI shows the path. Rules:
@@ -194,7 +194,7 @@ the file names).
      Markdown links and images are not delivered.
    - Always deliver the generated sound's own `media_tag`, even when you also converted or processed
      it: where Desktop shows plugin media cards, that line is the sound card (play, loop audition,
-     and downloads in other formats when the Hermes host has ffmpeg). Files you made from it (a
+     and downloads in other formats when the elnox host has ffmpeg). Files you made from it (a
      `loopfix` result, a conversion, a pack zip) go on their own `MEDIA:<abs path>` lines after it,
      so messaging apps receive both files; say which one to use for what.
    Completion: every sound produced is on exactly one `MEDIA:` line.
@@ -219,7 +219,7 @@ the file names).
 - Post-processing runs where the `terminal` tool runs. With a non-local terminal backend (Docker, SSH,
   Modal) the generated files and this script are not there and every call reports `bad_input`; then
   deliver the original sound and say processing needs the local terminal.
-- Files live on the machine Hermes runs on. A Desktop connected to a remote Hermes still plays and
+- Files live on the machine elnox runs on. A Desktop connected to a remote elnox still plays and
   downloads them; paths in replies are paths on that host.
 
 ## Verification

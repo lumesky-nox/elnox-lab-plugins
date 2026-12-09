@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="Hermes core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
 
 import advanced_delegation_plugin  # noqa: E402
 
@@ -35,8 +35,8 @@ def test_slash_delegation_registers_through_the_real_plugin_manager(tmp_path, pl
     """No built-in command named /delegation shadows it, so core accepts the registration."""
     import shutil
 
-    import hermes_yaml as yaml
-    from hermes_cli.plugins import PluginManager
+    import elnox_yaml as yaml
+    from elnox_cli.plugins import PluginManager
 
     home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
@@ -53,13 +53,13 @@ def test_slash_delegation_registers_through_the_real_plugin_manager(tmp_path, pl
 
 
 def test_hermes_delegation_config_show_runs_through_the_real_cli(tmp_path, plugin_root):
-    """Installed and enabled in a temp HERMES_HOME, the plugin adds ``hermes delegation`` to the real CLI."""
+    """Installed and enabled in a temp HERMES_HOME, the plugin adds ``elnox delegation`` to the real CLI."""
     import os
     import shutil
     import subprocess
     import sys
 
-    import hermes_yaml as yaml
+    import elnox_yaml as yaml
 
     home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
@@ -69,12 +69,12 @@ def test_hermes_delegation_config_show_runs_through_the_real_cli(tmp_path, plugi
         "delegation": {"backend": "profile_routes", "backends": {"profile_routes": {"profiles": [
             {"name": "coder", "description": "Writes code."}]}}}}), encoding="utf-8")
     env = {**os.environ, "HOME": str(tmp_path / "os-home"), "HERMES_HOME": str(home)}
-    show = subprocess.run([sys.executable, "-m", "hermes_cli.main", "delegation", "config", "--show"],
+    show = subprocess.run([sys.executable, "-m", "elnox_cli.main", "delegation", "config", "--show"],
                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=120,
                           stdin=subprocess.DEVNULL)
     assert show.returncode == 0, show.stderr
     assert "Profile routes" in show.stdout and "coder" in show.stdout and "Writes code." in show.stdout
-    edit = subprocess.run([sys.executable, "-m", "hermes_cli.main", "delegation", "config"],
+    edit = subprocess.run([sys.executable, "-m", "elnox_cli.main", "delegation", "config"],
                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=120,
                           stdin=subprocess.DEVNULL)
     assert edit.returncode == 1 and "interactive terminal" in edit.stderr

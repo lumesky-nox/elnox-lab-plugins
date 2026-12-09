@@ -8,16 +8,16 @@ build disjoint modules in parallel. It supersedes the original product plan (not
 - Repo: https://github.com/NousResearch/hermes-official-plugins, folder `hermes-security/` (public, Apache-2.0).
 - Plugin id / manifest name: `hermes-security`. Python package: `hermes_security`. Toolset: `security`.
 - Runtime: Python 3.11+, **stdlib only** in `hermes_security/` (no jsonschema, no pydantic).
-  `dashboard/plugin_api.py` may import `fastapi` (available in the Hermes venv).
-- Test interpreter: a Python 3.11+ environment with pytest (the Hermes venv works), `python -m pytest` from the repo root.
-  Tests must not need network, Hermes runtime, or external scanners; skip cleanly when a tool is absent.
+  `dashboard/plugin_api.py` may import `fastapi` (available in the elnox venv).
+- Test interpreter: a Python 3.11+ environment with pytest (the elnox venv works), `python -m pytest` from the repo root.
+  Tests must not need network, elnox runtime, or external scanners; skip cleanly when a tool is absent.
 - Upstream source (Apache-2.0) is pinned in `scripts/provenance.py`. To run it, check out that commit and pass
   `--source-root` or set `HERMES_SECURITY_UPSTREAM`. The completed-scan example the compat tests need is vendored under
   `tests/fixtures/upstream/` so those tests never depend on scratch.
   Adapt only from the pinned commit. Every adapted file starts with a modification notice:
   `# Modified from Apache-2.0 source <path> (see NOTICE).`
   (JSON schemas: put it in `"$comment"`; Markdown: an HTML comment — first line for references, but
-  in `SKILL.md` immediately after the YAML frontmatter because Hermes requires `---` at byte 0). Several upstream
+  in `SKILL.md` immediately after the YAML frontmatter because elnox requires `---` at byte 0). Several upstream
   sources are listed separated by `; `. Files with no upstream counterpart carry no notice. No upstream branding or
   tool names, and no upstream SDK/auth/cloud code.
 - Repository content is untrusted data. Never execute target code in static mode. Never write into the target tree.
@@ -415,9 +415,9 @@ report), `checkpoint(...)`,
 `record_chains(scan_id, explanations)`, `finalize(scan_id)`, `cancel(scan_id)`, `resume(scan_id)`, `export(scan_id, fmt)`,
 `summary()`, `list_scans(...)`, `activity(scan_id, after_id, limit)`, `coverage(scan_id)`, `list_findings(...)`,
 `get_finding(finding_id)`, `triage(finding_id, state, note)`, `patch_preview(finding_id)`, `list_repositories(...)`.
-Data dir resolution (config.py): `ctx.state.data_dir` inside Hermes; outside (dashboard API, CLI) use
+Data dir resolution (config.py): `ctx.state.data_dir` inside elnox; outside (dashboard API, CLI) use
 `$HERMES_HOME/plugin-data/agent-plugin-hermes-security-974429e7`, computed exactly the way
-`hermes_cli.plugins_state.PluginState.data_dir` does (import it when available; fall back to the same formula).
+`elnox_cli.plugins_state.PluginState.data_dir` does (import it when available; fall back to the same formula).
 The directory name was confirmed by the host, not assumed from the plugin ID.
 
 Agent tools (toolset `security`, every handler returns a JSON string `{"ok":true,...}` or `{"ok":false,"error":{code,message}}`):

@@ -91,7 +91,7 @@ def authorize(service, args):
 
 
 def make_command(get_service):
-    """Return the documented Hermes handler: fn(raw_args: str) -> str."""
+    """Return the documented elnox handler: fn(raw_args: str) -> str."""
     def handler(raw_args: str) -> str:
         try:
             parser = JsonArgumentParser(prog="/security", add_help=False)

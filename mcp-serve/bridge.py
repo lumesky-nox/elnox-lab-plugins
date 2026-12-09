@@ -1,14 +1,14 @@
 """
-Hermes MCP Server — expose messaging conversations as MCP tools (`hermes mcp-serve`).
+elnox MCP Server — expose messaging conversations as MCP tools (`elnox mcp-serve`).
 
 A stdio MCP server letting any MCP client (Claude Code, Cursor, Codex, ...) list
 conversations, read history, send messages, poll live events, and manage approvals.
 Matches OpenClaw's 9-tool channel bridge surface plus the Hermes-specific
-channels_list. Client config: {"mcpServers": {"hermes": {"command": "hermes", "args": ["mcp-serve"]}}}
+channels_list. Client config: {"mcpServers": {"hermes": {"command": "elnox", "args": ["mcp-serve"]}}}
 
 Formerly ``mcp_serve.py`` in hermes-agent core (``hermes mcp serve``); the tool names, schemas and
-descriptions are unchanged. ``--tools`` (see :mod:`.hermes_tools`) also exposes a curated slice of
-Hermes' own tool surface; ``--tools-only`` serves that slice alone, with no messaging bridge.
+descriptions are unchanged. ``--tools`` (see :mod:`.elnox_tools`) also exposes a curated slice of
+elnox's own tool surface; ``--tools-only`` serves that slice alone, with no messaging bridge.
 """
 
 from __future__ import annotations
@@ -50,8 +50,8 @@ except ImportError:
 
 def _hermes_home() -> Path:
     try:
-        from hermes_constants import get_hermes_home
-        return get_hermes_home()
+        from elnox_constants import get_elnox_home
+        return get_elnox_home()
     except ImportError:
         return Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes"))
 
@@ -121,7 +121,7 @@ def _close_quietly(db, what: str) -> None:
 def _get_session_db():
     """SessionDB instance for reading message transcripts, or None."""
     try:
-        from hermes_state_registry import acquire
+        from elnox_state_registry import acquire
         return acquire()
     except Exception as e:
         logger.debug("SessionDB unavailable: %s", e)
@@ -139,7 +139,7 @@ def _load_session_messages(session_id: str):
         return None, f"Failed to read messages: {e}"
     finally:
         try:
-            from hermes_state_registry import release_or_close
+            from elnox_state_registry import release_or_close
             release_or_close(db)
         except Exception:
             logger.debug("Failed to close MCP SessionDB", exc_info=True)
@@ -306,7 +306,7 @@ def _latest_ts(messages) -> float:
 
 class EventBridge:
     """Background poller watching SessionDB for new messages, feeding an in-memory
-    event queue with waiter support (the Hermes analogue of OpenClaw's WebSocket
+    event queue with waiter support (the elnox analogue of OpenClaw's WebSocket
     gateway bridge, polling SQLite instead)."""
 
     def __init__(self):
@@ -785,7 +785,7 @@ class _ToolHandlers:
             try:
                 from gateway.outbound.send import send_message_tool
             except ModuleNotFoundError as exc:
-                # Older Hermes versions keep the sender in tools. Do not mask a
+                # Older elnox versions keep the sender in tools. Do not mask a
                 # missing dependency inside the new sender by falling back.
                 if exc.name not in ("gateway.outbound", "gateway.outbound.send"):
                     raise
@@ -864,18 +864,18 @@ _TOOL_NAMES = (
 
 
 # The plugin's pyproject declares mcp; a reinstall prepares its dependencies again.
-_MCP_INSTALL_HINT = "Reinstall the plugin: hermes plugins install mcp-serve --force"
+_MCP_INSTALL_HINT = "Reinstall the plugin: elnox plugins install mcp-serve --force"
 _BRIDGE_INSTRUCTIONS = (
-    "Hermes Agent messaging bridge. Use these tools to interact with "
+    "elnox agent messaging bridge. Use these tools to interact with "
     "conversations across Telegram, Discord, Slack, WhatsApp, Signal, "
     "Matrix, and other connected platforms."
 )
 _TOOLS_INSTRUCTIONS = (
-    " Also exposes Hermes' own capabilities (web search/extract, "
+    " Also exposes elnox's own capabilities (web search/extract, "
     "vision analysis, image generation, skills and text-to-speech) as directly callable tools."
 )
 _TOOLS_ONLY_INSTRUCTIONS = (
-    "Hermes Agent tool face. Exposes Hermes' own capabilities (web search/extract, vision "
+    "elnox agent tool face. Exposes elnox's own capabilities (web search/extract, vision "
     "analysis, image generation, skills and text-to-speech) as directly callable tools. No "
     "messaging, conversation or approval tools are served in this mode."
 )
@@ -906,10 +906,10 @@ def _wrap_mcp_error_result(fn):
 
 def create_mcp_server(event_bridge: Optional[EventBridge] = None, include_tools: bool = False,
                       tools_only: bool = False) -> MCPServer:
-    """Create and return the Hermes MCP server.
+    """Create and return the elnox MCP server.
 
-    *include_tools* (``--tools``) adds the curated Hermes tool surface
-    (:data:`.hermes_tools.EXPOSED_TOOLS`) after the messaging bridge; *tools_only*
+    *include_tools* (``--tools``) adds the curated elnox tool surface
+    (:data:`.elnox_tools.EXPOSED_TOOLS`) after the messaging bridge; *tools_only*
     (``--tools-only``) serves that surface **instead of** the bridge — the safe face
     without ``messages_send`` and the approval tools."""
     if not _MCP_SERVER_AVAILABLE:
@@ -922,21 +922,21 @@ def create_mcp_server(event_bridge: Optional[EventBridge] = None, include_tools:
         for name in _TOOL_NAMES:
             mcp.tool()(_wrap_mcp_error_result(getattr(handlers, name)))
     if tools_only or include_tools:
-        from .hermes_tools import register_hermes_tools
+        from .elnox_tools import register_elnox_tools
         reserved = () if tools_only else _TOOL_NAMES
-        logger.info("exposed %d Hermes tools over MCP", register_hermes_tools(mcp, reserved=reserved))
+        logger.info("exposed %d elnox tools over MCP", register_elnox_tools(mcp, reserved=reserved))
     return mcp
 
 
 def run_mcp_server(verbose: bool = False, include_tools: bool = False, accept_hooks: bool = False,
                    tools_only: bool = False) -> None:
-    """Start the Hermes MCP server on stdio."""
+    """Start the elnox MCP server on stdio."""
     if not _MCP_SERVER_AVAILABLE:
         print(f"Error: MCP server requires the 'mcp' package.\n{_MCP_INSTALL_HINT}", file=sys.stderr)
         sys.exit(1)
     logging.basicConfig(level=logging.DEBUG if verbose else logging.WARNING, stream=sys.stderr)
     if include_tools or tools_only:
-        from .hermes_tools import prepare_tool_process
+        from .elnox_tools import prepare_tool_process
         prepare_tool_process(accept_hooks=accept_hooks)
     # --tools-only serves no bridge tools, so it starts no event bridge (no state.db poller).
     bridge = None if tools_only else EventBridge()

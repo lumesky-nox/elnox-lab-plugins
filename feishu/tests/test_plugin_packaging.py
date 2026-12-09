@@ -127,9 +127,9 @@ def test_gateway_config_enables_feishu_from_env(monkeypatch):
 
 
 @pytest.mark.parametrize("lang, expected", [
-    ("en", "Hermes needs your input"),
+    ("en", "elnox needs your input"),
     ("zh-CN", None),
-    ("xx", "Hermes needs your input"),
+    ("xx", "elnox needs your input"),
 ])
 def test_strings_follow_the_profile_language(monkeypatch, lang, expected):
     from feishu_plugin import _i18n
@@ -157,7 +157,7 @@ def test_inert_when_core_still_ships_feishu(monkeypatch, caplog):
     assert ctx.kwargs is None and ctx.tools == []
     assert {r.levelno for r in caplog.records if "stays inactive" in r.getMessage()} == {logging.DEBUG}
     assert [r.getMessage() for r in caplog.records if "stays inactive" in r.getMessage()] == [
-        "feishu: this Hermes core still ships Feishu built in; the plugin stays inactive until core drops it"]
+        "feishu: this elnox core still ships Feishu built in; the plugin stays inactive until core drops it"]
 
 
 @pytest.mark.parametrize("rel", ["plugins/platforms/feishu/__init__.py", "tools/feishu_doc_tool.py"])

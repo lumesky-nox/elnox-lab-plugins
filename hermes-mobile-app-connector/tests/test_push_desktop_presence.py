@@ -1,4 +1,4 @@
-"""What a Hermes with the plugin session accessors adds to a finished turn's reply push: the client
+"""What an elnox with the plugin session accessors adds to a finished turn's reply push: the client
 that submitted the turn as its source (``turn_client()``), and whether the user is active at
 a computer (``session_viewers()``)."""
 import asyncio
@@ -21,7 +21,7 @@ ANDROID = {"name": "hermes-mobile-android", "kind": "mobile"}
 
 
 class PresenceTestCase(unittest.TestCase):
-    """A fresh adapter on a Hermes whose ``ctx`` has the session accessors, in an app or
+    """A fresh adapter on an elnox whose ``ctx`` has the session accessors, in an app or
     Desktop session the unified runtime created as ``gui``."""
 
     def setUp(self):
@@ -50,7 +50,7 @@ class PresenceTestCase(unittest.TestCase):
         context = types.ModuleType("gateway.session_context")
         context.get_session_env = lambda name, default="": default
         modules = patch.dict(sys.modules, {
-            "hermes_constants": self.constants, "gateway": types.ModuleType("gateway"),
+            "elnox_constants": self.constants, "gateway": types.ModuleType("gateway"),
             "gateway.session_context": context,
             "persistence_assembly": None, "tools": None, "agent": None,
             "gateway.response_filters": None, "cron": None,
@@ -103,7 +103,7 @@ class TurnSourceTests(PresenceTestCase):
             self.assertEqual(self.reply()["hermes"]["source"], "gui", "the push still goes, with today's label")
         self.assertEqual([record.levelname for record in logs.records], ["DEBUG"])
         self.failing.clear()
-        del self.ctx.turn_client  # A Hermes whose PluginContext predates the accessor.
+        del self.ctx.turn_client  # A elnox whose PluginContext predates the accessor.
         with self.assertNoLogs(self.adapter.logger, "DEBUG"):
             self.assertEqual(self.reply()["hermes"]["source"], "gui")
             self.ctx.turn_client = "not callable"
@@ -139,7 +139,7 @@ class TurnSourceTests(PresenceTestCase):
 
     def test_webhook_and_delegated_replies_carry_todays_payload(self):
         """Whatever the accessors say, a webhook run's reply and a delegated child's completion are the
-        pushes a Hermes without them sends."""
+        pushes an elnox without them sends."""
         self.client = DESKTOP
         self.viewers = [{"name": "hermes-desktop", "kind": "desktop", "idle_seconds": 1.0, "basis": "system",
                          "can_alert": True}]
@@ -168,8 +168,8 @@ class TurnSourceTests(PresenceTestCase):
             privacy.load_key = lambda: bytes(range(32))
             protected = privacy.protect(payload, "ab" * 32)
             shown.add((protected["title"], protected.get("subtitle"), protected["body"]))
-        self.assertEqual(shown, {("Hermes", None, "**The draft** is ready.", "local-1"),
-                                 ("Hermes Agent", None, "New activity. Open Hermes Agent to view.")})
+        self.assertEqual(shown, {("elnox", None, "**The draft** is ready.", "local-1"),
+                                 ("elnox agent", None, "New activity. Open elnox agent to view.")})
 
     def test_the_relay_sees_every_client_label(self):
         privacy = load_privacy()
@@ -208,9 +208,9 @@ def viewer(kind="desktop", idle_seconds=12.0, basis="system", can_alert=True, na
 
 
 def _hermes_presence_accessors():
-    """Hermes' ``plugin_session`` when it has the accessors (a Hermes checkout on ``PYTHONPATH``)."""
+    """elnox' ``plugin_session`` when it has the accessors (an elnox checkout on ``PYTHONPATH``)."""
     try:
-        from hermes_cli import plugin_session
+        from elnox_cli import plugin_session
     except Exception:
         return None
     if callable(getattr(plugin_session, "turn_client", None)) and callable(getattr(plugin_session, "session_viewers", None)):
@@ -218,9 +218,9 @@ def _hermes_presence_accessors():
     return None
 
 
-@unittest.skipUnless(_hermes_presence_accessors(), "needs a Hermes checkout with plugin_session.turn_client on PYTHONPATH")
+@unittest.skipUnless(_hermes_presence_accessors(), "needs an elnox checkout with plugin_session.turn_client on PYTHONPATH")
 class HermesPresenceAccessorTests(unittest.TestCase):
-    """The plugin against Hermes' own accessors: found, and read as the contract describes them."""
+    """The plugin against elnox's own accessors: found, and read as the contract describes them."""
 
     def setUp(self):
         self.adapter = load_module("adapter.py")
@@ -246,8 +246,8 @@ class HermesPresenceAccessorTests(unittest.TestCase):
 
 
 def _real_turn(test, origin):
-    """A real Hermes turn context: a local session's ``internal`` turn event, its producer named
-    *origin* where this Hermes can name one, with one active Desktop attached (``session_viewers()``;
+    """A real elnox turn context: a local session's ``internal`` turn event, its producer named
+    *origin* where this elnox can name one, with one active Desktop attached (``session_viewers()``;
     no gateway runs in this process)."""
     from gateway.config import Platform
     from gateway.platforms.event import MessageEvent
@@ -281,15 +281,15 @@ class _RealHermesTurn(unittest.TestCase):
         return self.sent.pop()
 
     def today(self):
-        """The push for the same turn from a Hermes without the turn accessors."""
+        """The push for the same turn from an elnox without the turn accessors."""
         with patch.object(self.adapter._ctx, "turn_client", None), patch.object(self.adapter._ctx, "session_viewers", None):
             return self.reply()
 
 
 @unittest.skipUnless(_hermes_presence_accessors() and callable(getattr(_hermes_presence_accessors(), "turn_origin", None)),
-                     "needs a Hermes checkout with plugin_session.turn_origin on PYTHONPATH")
+                     "needs an elnox checkout with plugin_session.turn_origin on PYTHONPATH")
 class HermesTurnOriginTests(_RealHermesTurn):
-    """The plugin against a Hermes that names the producer of a turn it started (``turn_origin()``)."""
+    """The plugin against an elnox that names the producer of a turn it started (``turn_origin()``)."""
 
     def test_a_process_or_delegation_wake_reads_as_a_desktop_reply_and_any_other_internal_turn_does_not(self):
         for origin in ["process_notification", "delegation_result", None]:
@@ -304,9 +304,9 @@ class HermesTurnOriginTests(_RealHermesTurn):
 
 
 @unittest.skipUnless(_hermes_presence_accessors() and getattr(_hermes_presence_accessors(), "turn_origin", None) is None,
-                     "needs a Hermes checkout whose plugin_session has turn_client but no turn_origin")
+                     "needs an elnox checkout whose plugin_session has turn_client but no turn_origin")
 class HermesWithoutTurnOriginTests(_RealHermesTurn):
-    """A Hermes that cannot name who started the turn: even a wake's reply is today's push."""
+    """A elnox that cannot name who started the turn: even a wake's reply is today's push."""
 
     def test_no_reply_is_relabelled(self):
         for origin in ["process_notification", None]:
@@ -427,7 +427,7 @@ class DesktopActiveTests(PresenceTestCase):
 
     def test_an_answer_hermes_does_not_give_means_todays_payload(self):
         """Both facts or neither: a missing, failing or malformed accessor answer sends exactly the push
-        a Hermes without the accessors sends."""
+        an elnox without the accessors sends."""
         with patch.object(self.ctx, "turn_client", None), patch.object(self.ctx, "session_viewers", None):
             control = self.reply()
         self.assertEqual((control["hermes"]["source"], "desktop_active" in control["hermes"]), ("gui", False))
@@ -450,7 +450,7 @@ class DesktopActiveTests(PresenceTestCase):
         for missing in ["turn_client", "session_viewers"]:
             with self.subTest(missing=missing), patch.object(self.ctx, missing, None):
                 self.assertEqual(self.reply(), control)
-        # A Desktop session labelled "desktop" by its platform on such a Hermes says nothing either.
+        # A Desktop session labelled "desktop" by its platform on such an elnox says nothing either.
         self.policy = None
         with patch.object(self.ctx, "turn_client", None), patch.object(self.ctx, "session_viewers", None):
             payload = self.reply()
@@ -631,7 +631,7 @@ class DesktopActiveTests(PresenceTestCase):
 
     def test_one_reply_before_and_after(self):
         """The body ``POST /notify`` carries for a Desktop turn while the user is at the computer, sealed as
-        ``_post_notify`` sends it: on a Hermes without the accessors, and on one with them."""
+        ``_post_notify`` sends it: on an elnox without the accessors, and on one with them."""
         privacy = load_privacy()
         privacy._home = lambda: self.home
         privacy.load_key = lambda: bytes(range(32))
@@ -651,9 +651,9 @@ class DesktopActiveTests(PresenceTestCase):
 
 
 class UnattributedTurnTests(PresenceTestCase):
-    """A turn Hermes started itself (``turn_origin()`` names an allow-listed producer and
+    """A turn elnox started itself (``turn_origin()`` names an allow-listed producer and
     ``turn_client()`` is ``None``: an async delegation's result, a background process's notice) in a
-    session of Hermes' own surfaces: its reply reads as a Desktop reply with ``desktop_active: true``
+    session of elnox's own surfaces: its reply reads as a Desktop reply with ``desktop_active: true``
     only while a Desktop or Webapp attached to the session is active; on anything less it is exactly
     today's push."""
 
@@ -664,7 +664,7 @@ class UnattributedTurnTests(PresenceTestCase):
         self.viewers = [viewer(idle_seconds=5)]
 
     def today(self, session_id="local-1", platform="desktop"):
-        """The push a Hermes without the accessors sends for the same turn."""
+        """The push an elnox without the accessors sends for the same turn."""
         with patch.object(self.ctx, "turn_client", None), patch.object(self.ctx, "session_viewers", None):
             return self.reply(session_id, platform)
 
@@ -698,7 +698,7 @@ class UnattributedTurnTests(PresenceTestCase):
 
     def test_a_typed_turn_from_a_connection_that_announced_nothing_is_todays(self):
         """A person's turn sent over a connection that announced no client also reads
-        ``turn_client() is None``; Hermes names no producer for it, so the push is today's even
+        ``turn_client() is None``; elnox names no producer for it, so the push is today's even
         while a Desktop is active."""
         self.origin = None
         payload = self.reply()
@@ -708,8 +708,8 @@ class UnattributedTurnTests(PresenceTestCase):
 
     def test_only_an_allow_listed_origin_relabels_the_turn(self):
         control = self.today()
-        # Every other producer a Hermes may name (a restart resume, a Bot Chat delivery, cron, an
-        # automation, a plugin injection, a value a newer Hermes adds) and every other shape.
+        # Every other producer an elnox may name (a restart resume, a Bot Chat delivery, cron, an
+        # automation, a plugin injection, a value a newer elnox adds) and every other shape.
         for answer in [None, "cron", "kanban", "bot_chat", "restart_resume", "plugin_injection", "",
                        "Process_Notification", "delegation_result ", True, False, 1, [], {},
                        ["process_notification"], {"process_notification"}]:
@@ -720,7 +720,7 @@ class UnattributedTurnTests(PresenceTestCase):
         self.failing = {"turn_origin"}
         self.assertEqual(self.reply(), control)
         self.failing = set()
-        with patch.object(self.ctx, "turn_origin", None):  # A Hermes whose ctx predates the accessor.
+        with patch.object(self.ctx, "turn_origin", None):  # A elnox whose ctx predates the accessor.
             self.assertEqual(self.reply(), control)
         del self.ctx.turn_origin
         self.assertEqual(self.reply(), control)
@@ -782,7 +782,7 @@ class UnattributedTurnTests(PresenceTestCase):
         self.assertIs(self.reply()["hermes"]["desktop_active"], False)
 
     def test_other_platforms_and_automations_are_byte_identical(self):
-        """Only Hermes' own surfaces: a messaging chat, the API server, the curator, a webhook run,
+        """Only elnox's own surfaces: a messaging chat, the API server, the curator, a webhook run,
         a delegated child, cron and Kanban push exactly what they push today, a computer active or not."""
         self.policy = None
         cron = types.SimpleNamespace(job_id="job-1", job_name="Morning brief")
@@ -916,7 +916,7 @@ class PresenceSettingsTests(PresenceTestCase):
         for name, value in [("work", "s3cr3t-token"), ("play", -4242)]:
             with self.subTest(name):
                 home = self.home / "profiles" / name
-                self.constants.get_hermes_home = lambda home=home: home
+                self.constants.get_elnox_home = lambda home=home: home
                 self.configure(active_seconds=value)
                 with self.assertLogs(self.adapter.logger, "WARNING") as logs:
                     self.reply()
@@ -937,14 +937,14 @@ class PresenceSettingsTests(PresenceTestCase):
         other = self.home / "profiles" / "work"
         self.configure(active_seconds=30, quiet_while_active=True)
         self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (30, True))
-        self.constants.get_hermes_home = lambda: other
+        self.constants.get_elnox_home = lambda: other
         self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (300, False),
                          "a home that configured nothing uses the defaults")
         self.configure(active_seconds=900)
         self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (900, False))
-        self.constants.get_hermes_home = lambda: self.home
+        self.constants.get_elnox_home = lambda: self.home
         self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (30, True))
-        self.constants.get_hermes_home = lambda: self.home / "profiles" / "unconfigured"
+        self.constants.get_elnox_home = lambda: self.home / "profiles" / "unconfigured"
         self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (300, False))
 
     def test_a_home_that_configured_nothing_never_borrows_another_homes_quiet(self):
@@ -953,7 +953,7 @@ class PresenceSettingsTests(PresenceTestCase):
         before = len(self.sent)
         finish_turn(self.adapter, "local-1", "Done.", "desktop")
         self.assertEqual(self.sent[before:], [], "home A asked for quiet")
-        self.constants.get_hermes_home = lambda: self.home / "profiles" / "new"
+        self.constants.get_elnox_home = lambda: self.home / "profiles" / "new"
         payload = self.reply()
         self.assertEqual((payload["kind"], payload["hermes"]["desktop_active"], payload["hermes"]["profile"]),
                          ("reply", True, "new"))
@@ -967,7 +967,7 @@ class PresenceSettingsTests(PresenceTestCase):
             self.reply()  # The configured home.
         for name in ["work", "play"]:
             with self.subTest(name):
-                self.constants.get_hermes_home = lambda name=name: self.home / "profiles" / name
+                self.constants.get_elnox_home = lambda name=name: self.home / "profiles" / name
                 with self.assertLogs(self.adapter.logger, "DEBUG") as logs:
                     self.reply()
                     self.reply()
@@ -977,13 +977,13 @@ class PresenceSettingsTests(PresenceTestCase):
                 self.assertIn(name, message)
                 for value in ["4242", "TRUE"]:  # No setting's value.
                     self.assertNotIn(value, message.replace(str(self.home), ""))
-        self.constants.get_hermes_home = lambda: self.home / "profiles" / "fresh"
+        self.constants.get_elnox_home = lambda: self.home / "profiles" / "fresh"
         self.configure()  # A home whose adapter set nothing has settings: the defaults, with no log.
         with self.assertNoLogs(self.adapter.logger, "DEBUG"):
             self.reply()
         self.adapter._on_unload()
         self.configure(active_seconds=4242)
-        self.constants.get_hermes_home = lambda: self.home / "profiles" / "work"
+        self.constants.get_elnox_home = lambda: self.home / "profiles" / "work"
         with self.assertLogs(self.adapter.logger, "DEBUG"):
             self.reply()  # Unloading forgets what was logged with the settings.
 
@@ -997,16 +997,16 @@ class PresenceSettingsTests(PresenceTestCase):
         for unknown in ["raises", "unavailable"]:
             with self.subTest(unknown):
                 if unknown == "raises":
-                    self.constants.get_hermes_home = failing
+                    self.constants.get_elnox_home = failing
                 else:
-                    del self.constants.get_hermes_home
+                    del self.constants.get_elnox_home
                 self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (300, False))
                 self.configure(active_seconds=60, quiet_while_active=True)  # Remembers nothing.
                 self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (300, False))
-                if unknown == "unavailable":  # The hook itself, where Hermes names no home.
+                if unknown == "unavailable":  # The hook itself, where elnox names no home.
                     self.viewers = [viewer(idle_seconds=5)]
                     self.assertIs(self.reply()["hermes"]["desktop_active"], True)
-                self.constants.get_hermes_home = lambda: self.home
+                self.constants.get_elnox_home = lambda: self.home
                 self.assertEqual((self.adapter._active_seconds(), self.adapter._quiet_while_active()), (30, True))
                 self.assertEqual(list(self.adapter._platform_settings), [str(self.home)])
 
@@ -1085,9 +1085,9 @@ class QuietWhileActiveTests(PresenceTestCase):
 
 
 @unittest.skipUnless(_hermes_presence_accessors() and callable(getattr(_hermes_presence_accessors(), "active_clients", None)),
-                     "needs a Hermes checkout with plugin_session.active_clients on PYTHONPATH")
+                     "needs an elnox checkout with plugin_session.active_clients on PYTHONPATH")
 class HermesActiveClientsAccessorTests(unittest.TestCase):
-    """The plugin against a Hermes checkout exposing ``plugin_session.active_clients``."""
+    """The plugin against an elnox checkout exposing ``plugin_session.active_clients``."""
 
     def setUp(self):
         self.adapter = load_module("adapter.py")
@@ -1174,7 +1174,7 @@ class ActiveClientsTests(PresenceTestCase):
                 payload = self.reply()
                 self.assertEqual((payload["hermes"]["source"], payload["hermes"]["desktop_active"]), ("desktop", True))
                 self.assertEqual(self.reads, ["turn_client", "active_clients", "session_viewers"])
-        # Absent (older Hermes) -> falls back silently without logging.
+        # Absent (older elnox) -> falls back silently without logging.
         del self.ctx.active_clients
         self.reads.clear()
         with self.assertNoLogs(self.adapter.logger, "DEBUG"):

@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 import pytest
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 
 from advanced_delegation_plugin import store
 
@@ -16,7 +16,7 @@ OPTION = {"name": "local", "description": "Private work", "model": "qwen",
 @pytest.fixture(params=["available", "baseline"])
 def config_file(tmp_path, monkeypatch, request):
     if request.param == "baseline":
-        monkeypatch.delattr("hermes_cli.config.update_user_config", raising=False)
+        monkeypatch.delattr("elnox_cli.config.update_user_config", raising=False)
     path = tmp_path / "os-home" / ".hermes" / "config.yaml"
     path.write_text(yaml.safe_dump({"model": {"default": "main"}, "delegation": {
         "backend": "model_map", "max_concurrent_children": 2,
@@ -46,7 +46,7 @@ def test_snapshot_round_trip_keeps_all_route_fields(config_file):
 
 
 def test_crud_collision_overwrite_and_use_are_atomic(config_file, monkeypatch):
-    import hermes_cli.config as core
+    import elnox_cli.config as core
     writes = []
     original = core.atomic_config_write
 
@@ -195,7 +195,7 @@ def test_corrupt_registry_rejected_by_reads_and_writes(config_file, registry):
 def test_snapshot_uses_effective_config_not_raw_file(config_file, monkeypatch):
     effective = section(config_file)
     effective["backends"]["model_map"]["options"][0]["model"] = "effective-model"
-    monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: {"delegation": effective})
+    monkeypatch.setattr("elnox_cli.config.load_config_readonly", lambda: {"delegation": effective})
     store.save_preset("effective")
     assert store.get_preset(section(config_file), "effective")["options"][0]["model"] == "effective-model"
     assert section(config_file)["backends"]["model_map"]["options"][0]["model"] == "qwen"
@@ -204,8 +204,8 @@ def test_snapshot_uses_effective_config_not_raw_file(config_file, monkeypatch):
 
 def test_managed_install_refuses_preset_write(config_file, monkeypatch):
     store.delegation_section()  # initialize the isolated layout before pretending it is managed
-    monkeypatch.setattr("hermes_cli.config.is_managed", lambda: True)
-    monkeypatch.setattr("hermes_cli.config.get_managed_system", lambda: "nix")
+    monkeypatch.setattr("elnox_cli.config.is_managed", lambda: True)
+    monkeypatch.setattr("elnox_cli.config.get_managed_system", lambda: "nix")
     before = config_file.read_bytes()
     with pytest.raises(RuntimeError, match="(?i)nix"):
         store.save_preset("one")
@@ -347,7 +347,7 @@ def test_save_validates_provider_at_transaction_time(config_file, monkeypatch):
 
 
 def test_write_uses_public_raw_config_mutation(config_file, monkeypatch):
-    import hermes_cli.config as core
+    import elnox_cli.config as core
     original = getattr(core, "update_user_config", None)
     if not callable(original):
         pytest.skip("Optional public transaction is not available on this core")

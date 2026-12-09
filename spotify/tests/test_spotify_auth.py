@@ -1,6 +1,6 @@
 """Spotify login state: refresh, quarantine and status, against a real auth.json under a temp home.
 
-Moved from hermes-agent core ``tests/hermes_cli/test_spotify_auth.py``.
+Moved from hermes-agent core ``tests/elnox_cli/test_spotify_auth.py``.
 """
 
 from __future__ import annotations
@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli import auth as auth_mod
-from hermes_cli.auth_constants import AuthError
+from elnox_cli import auth as auth_mod
+from elnox_cli.auth_constants import AuthError
 from spotify_plugin import spotify_auth, spotify_cli
 
 _STATE = {

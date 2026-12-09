@@ -558,7 +558,7 @@ async def test_own_messages_filtered(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_self_chat_answers_owner_never_own_replies(monkeypatch):
-    """The account's self-chat reaches the agent; Hermes' own sends (this process or cron) never do."""
+    """The account's self-chat reaches the agent; elnox's own sends (this process or cron) never do."""
     adapter = _make_adapter(monkeypatch)
     api, crypto = _wire(adapter)
     captured = _capture(adapter, monkeypatch)

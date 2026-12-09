@@ -1,11 +1,11 @@
 """Spotify OAuth (loopback PKCE): login, refresh, runtime credentials, status and logout.
 
-Formerly ``hermes_cli/auth_spotify.py`` in hermes-agent core. Tokens stay where core kept them
+Formerly ``elnox_cli/auth_spotify.py`` in hermes-agent core. Tokens stay where core kept them
 (``providers.spotify`` in the profile's ``auth.json``, written under the auth-store lock), so an
 install that logged in while Spotify was built into core keeps its login, and other plugins that
 read that state (``spotify-desktop``) keep working.
 
-Hermes internals are imported lazily, inside the functions, from the modules that define them.
+elnox internals are imported lazily, inside the functions, from the modules that define them.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ DEFAULT_SCOPE = " ".join((
 
 
 def _err(message: str, code: Optional[str] = None, *, relogin: bool = False):
-    from hermes_cli.auth_constants import AuthError
+    from elnox_cli.auth_constants import AuthError
     return AuthError(message, provider=PROVIDER, code=code, relogin_required=relogin)
 
 
@@ -63,7 +63,7 @@ def _setting(
     explicit: Optional[str] = None, strip_slash: bool = False,
 ) -> str:
     """First non-empty of explicit arg, env vars (``.env`` aware), stored state, then *default*."""
-    from hermes_cli.config import get_env_value
+    from elnox_cli.config import get_env_value
     candidates = (
         explicit, *(get_env_value(var) for var in env_vars),
         state.get(state_key) if isinstance(state, dict) else None, default,
@@ -134,7 +134,7 @@ def _validate_redirect_uri(redirect_uri: str) -> tuple[str, int, str]:
 def _server_ssl_context_class():
     """The stdlib ``SSLContext``, even when a TLS-verifying shim replaced ``ssl.SSLContext``.
 
-    Hermes calls ``truststore.inject_into_ssl()`` at startup, which swaps ``ssl.SSLContext``
+    elnox calls ``truststore.inject_into_ssl()`` at startup, which swaps ``ssl.SSLContext``
     for a subclass that verifies the *peer* certificate. That is right for client sockets and
     wrong for a server one: there is no peer certificate yet, and the handshake dies with
     ``AttributeError: 'NoneType' object has no attribute 'get_unverified_chain'``. Serving TLS
@@ -178,7 +178,7 @@ def _generate_loopback_pair(cert_path: Path, key_path: Path) -> None:
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import rsa
         from cryptography.x509.oid import NameOID
-    except ImportError as exc:  # pragma: no cover - cryptography ships with Hermes
+    except ImportError as exc:  # pragma: no cover - cryptography ships with elnox
         raise _err(
             "Serving the Spotify https callback needs the 'cryptography' package. "
             "Install it, or register the http loopback URI if your app still allows it.",
@@ -227,9 +227,9 @@ def _loopback_tls_context() -> ssl.SSLContext:
     instead of refusing outright. A cached pair that no longer loads is regenerated once, so a
     truncated or swapped pair cannot wedge login until someone deletes the cache by hand.
     """
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
-    cache_dir = Path(get_hermes_home()) / "cache" / "spotify-loopback"
+    cache_dir = Path(get_elnox_home()) / "cache" / "spotify-loopback"
     cert_path, key_path = cache_dir / "cert.pem", cache_dir / "key.pem"
     if not (cert_path.exists() and key_path.exists()):
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -243,7 +243,7 @@ def _loopback_tls_context() -> ssl.SSLContext:
 
 
 def _wait_for_callback(redirect_uri: str, *, timeout_seconds: float = 180.0) -> dict[str, Any]:
-    from hermes_cli.auth_device_flow import (
+    from elnox_cli.auth_device_flow import (
         _bind_loopback_callback_server, _make_loopback_callback_handler, _serve_loopback_callback)
     host, port, path = _validate_redirect_uri(redirect_uri)
     handler_cls, result = _make_loopback_callback_handler(path, display_name="Spotify")
@@ -262,7 +262,7 @@ def _token_payload_to_state(
     token_payload: dict[str, Any], *, client_id: str, redirect_uri: str, requested_scope: str,
     accounts_base_url: str, api_base_url: str, previous_state: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    from hermes_cli.auth import _coerce_ttl_seconds
+    from elnox_cli.auth import _coerce_ttl_seconds
     now = datetime.now(timezone.utc)
     expires_in = _coerce_ttl_seconds(token_payload.get("expires_in", 0))
     expires_at = datetime.fromtimestamp(now.timestamp() + expires_in, tz=timezone.utc)
@@ -316,7 +316,7 @@ def _token_post(
 def refresh_oauth_state(state: dict[str, Any], *, timeout_seconds: float = 20.0) -> dict[str, Any]:
     refresh_token = _clean(state.get("refresh_token"))
     if not refresh_token:
-        raise _err("Spotify refresh token missing. Run `hermes spotify login` again.",
+        raise _err("Spotify refresh token missing. Run `elnox spotify login` again.",
                    "spotify_refresh_token_missing", relogin=True)
 
     client_id = _client_id(state=state)
@@ -327,7 +327,7 @@ def refresh_oauth_state(state: dict[str, Any], *, timeout_seconds: float = 20.0)
         timeout_seconds=timeout_seconds, what="token refresh", failed_code="spotify_refresh_failed",
         invalid_code="spotify_refresh_invalid",
         invalid_message="Spotify refresh response did not include an access_token.",
-        failed_suffix=" Run `hermes spotify login` again.", relogin_required=True,
+        failed_suffix=" Run `elnox spotify login` again.", relogin_required=True,
     )
     return _token_payload_to_state(
         payload, client_id=client_id, redirect_uri=_redirect_uri(state=state),
@@ -341,15 +341,15 @@ def resolve_runtime_credentials(
     *, force_refresh: bool = False, refresh_if_expiring: bool = True,
     refresh_skew_seconds: int = ACCESS_TOKEN_REFRESH_SKEW_SECONDS,
 ) -> dict[str, Any]:
-    from hermes_cli.auth import (
+    from elnox_cli.auth import (
         _auth_store_lock, _is_expiring, _load_auth_store, _load_provider_state, _quarantine_flat_oauth_state,
         _save_auth_store, _store_provider_state)
-    from hermes_cli.auth_constants import AuthError
+    from elnox_cli.auth_constants import AuthError
     with _auth_store_lock():
         auth_store = _load_auth_store()
         state = _load_provider_state(auth_store, PROVIDER)
         if not state:
-            raise _err("Spotify is not authenticated. Run `hermes spotify login` first.",
+            raise _err("Spotify is not authenticated. Run `elnox spotify login` first.",
                        "spotify_auth_missing", relogin=True)
 
         should_refresh = bool(force_refresh)
@@ -372,7 +372,7 @@ def resolve_runtime_credentials(
 
     access_token = _clean(state.get("access_token"))
     if not access_token:
-        raise _err("Spotify access token missing. Run `hermes spotify login` again.",
+        raise _err("Spotify access token missing. Run `elnox spotify login` again.",
                    "spotify_access_token_missing", relogin=True)
 
     return {
@@ -387,7 +387,7 @@ def resolve_runtime_credentials(
 
 
 def auth_status() -> dict[str, Any]:
-    from hermes_cli.auth import _is_expiring, get_provider_auth_state
+    from elnox_cli.auth import _is_expiring, get_provider_auth_state
     state = get_provider_auth_state(PROVIDER)
     if not state:
         return {"logged_in": False}
@@ -404,15 +404,15 @@ def auth_status() -> dict[str, Any]:
 
 def logout() -> bool:
     """Drop the stored Spotify login. True when something was removed."""
-    from hermes_cli.auth import clear_provider_auth
+    from elnox_cli.auth import clear_provider_auth
     return clear_provider_auth(PROVIDER)
 
 
 def _interactive_setup(redirect_uri_hint: str) -> str:
     """Walk the user through creating a Spotify developer app; persist the client_id to the profile's .env."""
-    from hermes_cli.auth_device_flow import _is_remote_session
-    from hermes_cli.cli_output import line_input
-    from hermes_cli.config import save_env_value
+    from elnox_cli.auth_device_flow import _is_remote_session
+    from elnox_cli.cli_output import line_input
+    from elnox_cli.config import save_env_value
     print(
         f"\n{'=' * 70}\nSpotify first-time setup\n{'=' * 70}\n\n"
         "Spotify requires every user to register their own lightweight\n"
@@ -453,10 +453,10 @@ def _interactive_setup(redirect_uri_hint: str) -> str:
 
 
 def login(args) -> None:
-    from hermes_cli.auth import (
+    from elnox_cli.auth import (
         _auth_store_lock, _load_auth_store, _save_auth_store, _store_provider_state, get_provider_auth_state)
-    from hermes_cli.auth_constants import AuthError
-    from hermes_cli.auth_device_flow import (
+    from elnox_cli.auth_constants import AuthError
+    from elnox_cli.auth_device_flow import (
         _can_open_graphical_browser, _is_remote_session, _pkce_code_challenge, _pkce_code_verifier,
         _print_loopback_ssh_hint)
     existing_state = get_provider_auth_state(PROVIDER) or {}
@@ -486,7 +486,7 @@ def login(args) -> None:
     print(
         f"Starting Spotify PKCE login...\nClient ID: {client_id}\nRedirect URI: {redirect_uri}\n"
         "Make sure this redirect URI is allow-listed in your Spotify app settings.\n\n"
-        f"Open this URL to authorize Hermes:\n{authorize_url}\n\nFull setup guide: {DOCS_URL}\n"
+        f"Open this URL to authorize elnox:\n{authorize_url}\n\nFull setup guide: {DOCS_URL}\n"
     )
     _print_loopback_ssh_hint(redirect_uri, docs_url=DOCS_URL)
     if open_browser and not _is_remote_session() and _can_open_graphical_browser():

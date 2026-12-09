@@ -23,7 +23,7 @@ SKILL_NOTICE = re.compile(r"\A---\n.*?\n---\n<!-- # Modified from Apache-2\.0 so
 
 
 def without_notice(content):
-    # Hermes parse_frontmatter requires --- at byte zero, so SKILL.md files carry
+    # elnox parse_frontmatter requires --- at byte zero, so SKILL.md files carry
     # the notice immediately after the frontmatter; references carry it first.
     content = NOTICE.sub("", content, count=1)
     return re.sub(r"^<!-- # Modified from Apache-2\.0 source [^\n]+? \(see NOTICE\)\. -->\n",
@@ -165,12 +165,12 @@ def test_owned_methodology_uses_direct_copy():
 @pytest.mark.parametrize("name", SKILLS)
 def test_skill_loads_with_hermes_parser(name):
     skill_utils = pytest.importorskip("agent.skill_utils")
-    # yaml_load imports hermes_yaml from the hermes-agent root; without it Hermes
+    # yaml_load imports elnox_yaml from the hermes-agent root; without it elnox
     # silently falls back to line splitting and this test would pass vacuously.
     hermes_root = str(Path(skill_utils.__file__).resolve().parents[1])
     if hermes_root not in sys.path:
         sys.path.insert(0, hermes_root)
-    pytest.importorskip("hermes_yaml")
+    pytest.importorskip("elnox_yaml")
     fields, body = skill_utils.parse_frontmatter(text(f"skills/{name}/SKILL.md"))
     assert fields.get("name") == name
     assert fields["metadata"]["hermes"]["tags"]

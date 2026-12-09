@@ -1,5 +1,5 @@
-"""The plugin as Hermes loads it: found by Hermes' own plugin discovery in a temporary Hermes home,
-its hooks fired by Hermes' own code or dispatch, with the arguments Hermes passes."""
+"""The plugin as elnox loads it: found by elnox's own plugin discovery in a temporary elnox home,
+its hooks fired by elnox's own code or dispatch, with the arguments elnox passes."""
 import os
 import shutil
 import sys
@@ -12,7 +12,7 @@ from push_plugin import PUSH
 
 
 def _session_prompt_hooks():
-    """Whether this Hermes reports its gateway's prompts to plugins (``on_session_prompt``)."""
+    """Whether this elnox reports its gateway's prompts to plugins (``on_session_prompt``)."""
     import importlib.util
     try:
         return importlib.util.find_spec("gateway.session_prompt_hooks") is not None
@@ -22,7 +22,7 @@ def _session_prompt_hooks():
 
 def _hermes_plugins():
     try:
-        from hermes_cli import plugins
+        from elnox_cli import plugins
         return plugins
     except Exception:
         return None
@@ -30,7 +30,7 @@ def _hermes_plugins():
 
 def _has_plugin_session_seam(name):
     try:
-        from hermes_cli import plugin_session
+        from elnox_cli import plugin_session
     except Exception:
         return False
     return callable(getattr(plugin_session, name, None))
@@ -47,7 +47,7 @@ def _has_cron_delivery_seam():
 _NOT_WEBHOOK = object()  # an event no webhook route produced
 
 
-@unittest.skipUnless(_hermes_plugins(), "needs a Hermes checkout on PYTHONPATH (run on the test server)")
+@unittest.skipUnless(_hermes_plugins(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
 class HermesTurnHookTests(unittest.TestCase):
     def setUp(self):
         plugins = _hermes_plugins()
@@ -192,23 +192,23 @@ class HermesTurnHookTests(unittest.TestCase):
             from cron.scheduler_delivery import _resolve_single_delivery_target
             target = _resolve_single_delivery_target(create_job("x", "every 1h", deliver="origin"), "origin")
             if (target or {}).get("platform") != "telegram":
-                self.skipTest("Telegram is not this Hermes' first home channel")
+                self.skipTest("Telegram is not this elnox' first home channel")
             self.assertEqual(self.cron_notifications("origin"), ["delivery"])
         self.assertEqual(self.cron_notifications("origin", origin={"platform": "telegram", "chat_id": "42"}),
                          ["delivery"])
 
-    @unittest.skipUnless(_has_plugin_session_seam("webhook_delivery_platforms"), "needs Hermes' webhook_delivery_platforms seam")
+    @unittest.skipUnless(_has_plugin_session_seam("webhook_delivery_platforms"), "needs elnox's webhook_delivery_platforms seam")
     def test_a_webhook_run_that_delivers_to_push_notifies_through_its_delivery_only(self):
         """A route with ``deliver: push`` sends the run's reply as a delivery; the reply itself must not
-        notify too. Hermes says where the route delivers (``webhook_delivery_platforms``), set on the
+        notify too. elnox says where the route delivers (``webhook_delivery_platforms``), set on the
         turn's event the way its webhook adapter does; the route files are never read, so files
         that contradict the event change nothing."""
         import json
 
         from gateway.platforms.event import MessageEvent
         from gateway.session_context import clear_session_vars, set_session_vars
-        from hermes_constants import get_hermes_home
-        home = Path(get_hermes_home())
+        from elnox_constants import get_elnox_home
+        home = Path(get_elnox_home())
         (home / "config.yaml").write_text(
             f"plugins:\n  enabled: [{PUSH.name}]\n"
             "platforms:\n  webhook:\n    extra:\n      routes:\n"
@@ -342,9 +342,9 @@ class _Viewer:
 
 
 @unittest.skipUnless(_hermes_plugins() and _session_prompt_hooks(),
-                     "needs a Hermes with gateway.session_prompt_hooks on PYTHONPATH")
+                     "needs an elnox with gateway.session_prompt_hooks on PYTHONPATH")
 class HermesSessionPromptTests(unittest.TestCase):
-    """A gateway app session's waits on a person, opened by Hermes' own session owner code."""
+    """A gateway app session's waits on a person, opened by elnox's own session owner code."""
 
     setUp = HermesTurnHookTests.setUp
 
@@ -361,7 +361,7 @@ class HermesSessionPromptTests(unittest.TestCase):
         from tools import approval, clarify_gateway
         from tools.human_input_hooks import human_input_request
 
-        try:  # Hermes 0.23.6+ keeps it in the approval package
+        try:  # elnox 0.23.6+ keeps it in the approval package
             from approval.gateway_wait import _ApprovalEntry
         except ImportError:
             from tools.approval_gateway_wait import _ApprovalEntry
@@ -371,7 +371,7 @@ class HermesSessionPromptTests(unittest.TestCase):
         tokens = set_session_vars(platform="local", session_id=live, session_key=route, profile="research")
         try:
             self.invoke_hook("pre_api_request", session_id=live, turn_id="turn-1", platform="desktop")
-            # Hermes still reports the approval at tool level, before the owner opens it: no push from there.
+            # elnox still reports the approval at tool level, before the owner opens it: no push from there.
             with human_input_request("approval", prompt="rm -rf build") as human:
                 human.outcome = "once"
         finally:
@@ -405,7 +405,7 @@ class HermesSessionPromptTests(unittest.TestCase):
             kwargs={"timeout": 5})
         asked.start()
         self.addCleanup(asked.join, 5)
-        # Hermes delivers both hooks off the prompt's path, in order, on its own worker thread. The
+        # elnox delivers both hooks off the prompt's path, in order, on its own worker thread. The
         # viewer's frames arrive on the fanout's own writer thread, so the secret's frame can land
         # after its push: wait for both.
         def secret_frame():
@@ -439,7 +439,7 @@ class HermesSessionPromptTests(unittest.TestCase):
         from gateway.session_context import clear_session_vars, set_session_vars
         from tools.human_input_hooks import human_input_request
         live, route = "20261102_100000_live02", "agent:main:local:dm:20261102_100000_live02"
-        # Hermes names on_human_input_request's platform from HERMES_PLATFORM before the session's platform.
+        # elnox names on_human_input_request's platform from HERMES_PLATFORM before the session's platform.
         for process in ["desktop", "cli"]:
             with self.subTest(HERMES_PLATFORM=process), patch.dict(os.environ, {"HERMES_PLATFORM": process}):
                 self.sent.clear()

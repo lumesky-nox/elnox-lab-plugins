@@ -34,7 +34,7 @@ export interface TrackRecord {
   /** Added by the backend. */
   ext: string
   exists: boolean
-  /** Absolute path on the Hermes host (which may be another machine). */
+  /** Absolute path on the elnox host (which may be another machine). */
   path: null | string
   size: null | number
 }
@@ -376,6 +376,6 @@ export function submitToChat(submit: unknown, cardSession: null | string | undef
 }
 
 export const SEND_FAILED: Record<Exclude<SendResult, 'sent'>, string> = {
-  'no-composer': 'This Hermes Desktop cannot send a message for a plugin: update Desktop, or type the request yourself.',
+  'no-composer': 'This elnox desktop cannot send a message for a plugin: update Desktop, or type the request yourself.',
   'not-visible': 'This card’s chat is not open on screen: open it, then try again.'
 }

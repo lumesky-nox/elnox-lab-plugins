@@ -1,4 +1,4 @@
-"""hermes-camofox: the Camofox anti-detection browser (camofox-browser REST server) for Hermes Agent.
+"""hermes-camofox: the Camofox anti-detection browser (camofox-browser REST server) for elnox agent.
 
 Formerly built into hermes-agent core (``tools/browser_camofox.py`` and the Camofox branches of the
 built-in browser tools). What a migrated install relies on is unchanged: the ``browser_*`` tool names
@@ -22,7 +22,7 @@ TOOLSET = "camofox"
 
 
 def core_bundles_camofox() -> bool:
-    """True while the running Hermes core still ships its own Camofox backend.
+    """True while the running elnox core still ships its own Camofox backend.
 
     ``PathFinder`` searches only ``tools.__path__``: ``importlib.util.find_spec`` would also consult
     an editable dev install's meta-path finder and could answer for a different checkout."""
@@ -31,13 +31,13 @@ def core_bundles_camofox() -> bool:
 
 
 def register(ctx) -> None:
-    """Plugin entry point, called by the Hermes plugin loader.
+    """Plugin entry point, called by the elnox plugin loader.
 
     On a core that still bundles Camofox the built-in ``browser_*`` tools already route to Camofox
     when it is selected, so this copy registers nothing: two owners of the same tool names would
     collide."""
     if core_bundles_camofox():
-        logger.info("camofox plugin inactive: this Hermes core still bundles the Camofox browser backend")
+        logger.info("camofox plugin inactive: this elnox core still bundles the Camofox browser backend")
         return
 
     from . import camofox_schemas as s
@@ -93,7 +93,7 @@ def register(ctx) -> None:
     ctx.register_hook("on_session_finalize", _on_session_finalize)
     ctx.register_cli_command(
         name="camofox", help="Set up and check the Camofox browser server",
-        description="Camofox browser backend: point Hermes at a camofox-browser server and check it.",
+        description="Camofox browser backend: point elnox at a camofox-browser server and check it.",
         setup_fn=setup_cli, handler_fn=handle_cli)
 
 

@@ -48,12 +48,12 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-# Read at import and written next to each request's tools.json: Hermes imports this module from a frozen copy in
+# Read at import and written next to each request's tools.json: elnox imports this module from a frozen copy in
 # the temp directory, and a temp cleaner can remove that copy while the process runs (hermes-agent#156493).
 INERT_MCP = Path(__file__).with_name('inert_mcp.py').read_text(encoding='utf-8')
 
 
-# Hermes picks retry vs fallback from an error's status_code (main loop and auxiliary ladder alike).
+# elnox picks retry vs fallback from an error's status_code (main loop and auxiliary ladder alike).
 class ClaudeCodeMissing(RuntimeError):
     """The official Claude Code CLI this transport drives is not installed (or not on PATH)."""
     status_code = 503
@@ -91,7 +91,7 @@ class ClaudeAPIError(RuntimeError):
         # Core reads a limit's reopening (epoch seconds) from body['resets_at']; native's own text names a
         # clock time (`resets 3:45pm`) that core cannot parse.
         self.body = {'resets_at': resets_at} if resets_at else None
-        # The rejected window's own headers, where Hermes reads every provider's: a spent plan window moves a pooled
+        # The rejected window's own headers, where elnox reads every provider's: a spent plan window moves a pooled
         # login on this first 429 (retrying the used-up login only repeats the answer). No other header rides along.
         if plan_window:
             self.response = SimpleNamespace(status_code=status_code, headers=dict(plan_window), text='',
@@ -314,7 +314,7 @@ def prepare_history(messages, names=None):
                         native = copy.deepcopy(native)
                         # Native sizes its local "Prompt is too long" gate from the newest assistant
                         # message's `usage`. A replayed frame keeps the usage of the request that made it,
-                        # so after Hermes compresses the history it still reports the old size and native
+                        # so after elnox compresses the history it still reports the old size and native
                         # refuses locally without sending (#92). `usage` is local metadata, never on the wire.
                         native.pop('usage', None)
                         frames.append({'type': 'assistant', 'message': native})
@@ -369,7 +369,7 @@ def normalize_input_schema(schema):
 # Native structured output (`output_config.format`) 400s on these keywords (live-probed): numeric
 # bounds on integer/number, size bounds on object, array bounds other than `minItems` 0/1, and an
 # `enum` beside a `type` list (a nullable enum, whose members are checked against the whole list).
-# The reply is validated against the caller's full schema by Hermes (agent/plugin_llm.py), so
+# The reply is validated against the caller's full schema by elnox (agent/plugin_llm.py), so
 # dropping them from the wire keeps them enforced, and the enum or the remaining keywords still
 # steer the model. Without this, core retries the request without a schema and every structured
 # call is paid twice.
@@ -407,7 +407,7 @@ def request_body(kwargs):
     unknown = set(kwargs) - allowed
     if unknown:
         raise RequestRejected('Unsupported request parameters: ' + ', '.join(sorted(unknown)))
-    # Hermes Relay attaches host tracing to chat-completions clients. Keep it host-local:
+    # elnox Relay attaches host tracing to chat-completions clients. Keep it host-local:
     # never project it into generation fields or override the official CLI's identity.
     headers = kwargs.get('extra_headers')
     if headers is not None and (not isinstance(headers, dict) or any(
@@ -454,7 +454,7 @@ def request_body(kwargs):
             # default thinking plus the effort signal below stand in for it.
             if reasoning.get('enabled') is True and supports_adaptive_thinking(kwargs.get('model')):
                 # 4.7+ defaults thinking.display to "omitted" (empty thinking + signature only),
-                # which leaves Hermes' reasoning panel blank. Mirror core's anthropic_adapter.
+                # which leaves elnox's reasoning panel blank. Mirror core's anthropic_adapter.
                 body['thinking'] = {'type': 'adaptive', 'display': 'summarized'}
             if effort:
                 body['output_config'] = {'effort': effort}
@@ -483,7 +483,7 @@ def request_body(kwargs):
     for key in ('temperature', 'top_p'):
         if key in body and (isinstance(body[key], bool) or not isinstance(body[key], (int, float)) or not math.isfinite(body[key]) or not 0 <= body[key] <= 1):
             raise RequestRejected(f'{key} must be finite and between zero and one')
-        # Subscription models reject sampling controls, including Hermes' title
+        # Subscription models reject sampling controls, including elnox' title
         # generator default. Match the host's sampling-forbidden model behavior.
         body.pop(key, None)
     if 'max_tokens' in body and (type(body['max_tokens']) is not int or body['max_tokens'] < 1):
@@ -581,7 +581,7 @@ def _buffer_tool_input(session_id):
 
 
 def offered_tool_name(name, hermes_names):
-    """``(name to carry in native's history, name Hermes runs)`` for a tool_use native streamed."""
+    """``(name to carry in native's history, name elnox runs)`` for a tool_use native streamed."""
     if name in hermes_names:
         # Native sometimes drops the prefix on a tool it was offered (#62); carry the offered name so replayed
         # history does not teach the slip back to the model.
@@ -589,14 +589,14 @@ def offered_tool_name(name, hermes_names):
     elif name.startswith('mcp__') and not name.startswith(PREFIX) and name[5:] in hermes_names:
         # Or only the server segment (`mcp__tool_call`); restore it so core does not log an auto-repair per call.
         name = PREFIX + name[5:]
-    # Any other name is the model's (a Tool Search-deferred tool called directly, #39); Hermes answers it.
+    # Any other name is the model's (a Tool Search-deferred tool called directly, #39); elnox answers it.
     bare = name.removeprefix(PREFIX)
     return name, hermes_names.get(bare, bare)
 
 
 def _json_suffix(prefix):
     """A suffix that makes a cut-off JSON text parse, or None. Used only for a refused call's streamed arguments:
-    Hermes cannot take back a streamed fragment, and one it cannot repair turns the refusal into a truncation
+    elnox cannot take back a streamed fragment, and one it cannot repair turns the refusal into a truncation
     that it retries. The call is never run."""
     stack, in_string, escaped, unicode = [], False, False, 0
     for ch in prefix:
@@ -622,8 +622,8 @@ def _json_suffix(prefix):
 
 
 class _ToolStream:
-    """Stream each tool call to Hermes as native streams it: the header (id and name) at ``content_block_start``,
-    so Hermes shows the tool being prepared at once (#326), then each argument fragment."""
+    """Stream each tool call to elnox as native streams it: the header (id and name) at ``content_block_start``,
+    so elnox shows the tool being prepared at once (#326), then each argument fragment."""
 
     def __init__(self, hermes_names):
         self.hermes_names, self.slots, self.raw = hermes_names, {}, {}
@@ -642,7 +642,7 @@ class _ToolStream:
             self.raw[index] += fragment
             return [{'index': self.slots[index][0], 'function': {'arguments': fragment}}] if fragment else []
         if native['type'] == 'content_block_stop' and not self.raw[index].strip():
-            self.raw[index] = '{}'  # A no-argument call streams nothing; Hermes runs '{}'.
+            self.raw[index] = '{}'  # A no-argument call streams nothing; elnox runs '{}'.
             return [{'index': self.slots[index][0], 'function': {'arguments': '{}'}}]
         return None
 
@@ -650,7 +650,7 @@ class _ToolStream:
         return any(slot[1] == call_id for slot in self.slots.values())
 
     def close_refused(self):
-        """Deltas that make every refused call's streamed arguments parse, so Hermes still sees one refusal."""
+        """Deltas that make every refused call's streamed arguments parse, so elnox still sees one refusal."""
         out = []
         for index, (slot, _) in self.slots.items():
             raw = self.raw[index]
@@ -926,17 +926,17 @@ def _under_git(path):
 
 
 def profile_workdir():
-    """Native's cwd in this profile's Hermes home, or None when it would sit inside a git repo.
+    """Native's cwd in this profile's elnox home, or None when it would sit inside a git repo.
 
     Native names its cwd and whether it is a git repo in the environment block of every request
     (#385). A folder of our own outside any repo leaves those lines nothing wrong to say, unlike a
-    tempdir under a repo, and Hermes' scratch prune never reaches it. Created one level at a time
+    tempdir under a repo, and elnox's scratch prune never reaches it. Created one level at a time
     so a deleted profile's home is never brought back."""
     try:
-        from hermes_constants import get_hermes_home
+        from elnox_constants import get_elnox_home
     except ImportError:
         return None
-    path = get_hermes_home() / 'plugin-data' / 'claude-subscription-directsdk' / 'workdir'
+    path = get_elnox_home() / 'plugin-data' / 'claude-subscription-directsdk' / 'workdir'
     try:
         if _under_git(path):
             return None
@@ -955,9 +955,9 @@ def shared_workdir():
     """One native cwd for every client of this OS user, or None to fall back to a private one.
 
     Native writes its cwd into the environment block of every request (message 1 on Opus 5.5), so a
-    per-client directory moved the prompt-cache prefix whenever Hermes built a new client (#14, #43).
+    per-client directory moved the prompt-cache prefix whenever elnox built a new client (#14, #43).
     The path sits in a tempdir others may share: it must be our own real directory, closed to others,
-    in a parent nobody else can rename it out of. The utime keeps Hermes' 24h scratch prune off it.
+    in a parent nobody else can rename it out of. The utime keeps elnox' 24h scratch prune off it.
     """
     if not hasattr(os, 'getuid'):
         return None
@@ -982,7 +982,7 @@ _process_cwd_lock = threading.Lock()
 def process_workdir():
     """One private cwd for every client in this process when the shared one is refused.
 
-    Hermes builds new clients for new chats, auxiliary calls and background review; a cwd per client
+    elnox builds new clients for new chats, auxiliary calls and background review; a cwd per client
     moved message 1 for each of them, so none could reuse the conversation's cached prefix. The
     directory is as private as a per-client one (our mkdtemp, checked on every use); it only lives as
     long as the process. Recreated at the same path after a prune, never adopted when someone else
@@ -1006,15 +1006,15 @@ def process_workdir():
 
 
 class Client:
-    HERMES_SKIP_TRANSPORT_WRAP = True
-    HERMES_SKIP_ASYNC_WRAP = True
+    ELNOX_SKIP_TRANSPORT_WRAP = True
+    ELNOX_SKIP_ASYNC_WRAP = True
 
     def __init__(self, command=None, args=None, env=None, timeout=180, api_key=None, **_):
-        # The pooled Claude login core selected (`hermes auth add`), or None for the profile's single login. Core
+        # The pooled Claude login core selected (`elnox auth add`), or None for the profile's single login. Core
         # rebuilds this client with the next row after a usage limit, so one client keeps one login.
         self._login = pool_login(api_key)
         self._rejected_console_key = is_console_api_key(api_key)
-        # Hermes snapshots routing metadata from client-shaped objects; this is not a credential.
+        # elnox snapshots routing metadata from client-shaped objects; this is not a credential.
         self.api_key = 'external-process'
         self.base_url = 'process://claude-subscription-directsdk-experimental'
         self.env = dict(env) if env is not None else None
@@ -1026,7 +1026,7 @@ class Client:
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
 
     def effective_output_cap(self, **kwargs):
-        """The output cap ``create(**kwargs)`` will send, for Hermes' prompt-cache warmer.
+        """The output cap ``create(**kwargs)`` will send, for elnox' prompt-cache warmer.
 
         The warmer replays only when this is at most the cap it asked for. We report the
         ``max_tokens`` copied into the request body and ``CLAUDE_CODE_MAX_OUTPUT_TOKENS``.
@@ -1056,7 +1056,7 @@ class Client:
             request.cancel()
 
     def close(self):
-        # No-op by design (#378): Hermes' auxiliary cache closes a client bound to a different
+        # No-op by design (#378): elnox' auxiliary cache closes a client bound to a different
         # live event loop, and cancelling its requests here kills parallel tool calls that are
         # still running on that loop. Each request owns and reaps its own native process, so
         # nothing shared is leaked by leaving them alone; Stream.close()/cancel() remain the
@@ -1065,12 +1065,12 @@ class Client:
 
     def _workdir(self):
         """The profile's own cwd, else the shared tempdir one, else the one private cwd of this process.
-        Native runs no tools of its own (`--tools ''`): Hermes runs every tool in its own cwd."""
+        Native runs no tools of its own (`--tools ''`): elnox runs every tool in its own cwd."""
         return profile_workdir() or shared_workdir() or process_workdir()
 
     def create(self, **kwargs):
-        # Hermes' auxiliary seam returns this same object and awaits create. A running loop alone
-        # does not mean the caller awaits: Hermes' NeMo Relay managed execution runs the agent's
+        # elnox' auxiliary seam returns this same object and awaits create. A running loop alone
+        # does not mean the caller awaits: elnox' NeMo Relay managed execution runs the agent's
         # *sync* provider callback inside asyncio.run, and a coroutine handed back there is never
         # awaited (TypeError in relay_llm._jsonable). Go async only for a coroutine caller.
         try:
@@ -1152,13 +1152,13 @@ class Client:
                     mcp = {'mcpServers': {'hermes': {'command': sys.executable, 'args': [str(root / 'inert_mcp.py'), str(root / 'tools.json')]}}}
                 env = _with_login_identity(_with_windows_essentials(dict(self.env if self.env is not None else os.environ)))
                 if self.env is None:
-                    # Explicit env= is a controlled fixture and keeps its login; only Hermes' own env is filtered.
+                    # Explicit env= is a controlled fixture and keeps its login; only elnox's own env is filtered.
                     drop_api_credentials(env)
                     conflicts = [key for key in ('ANTHROPIC_BASE_URL',) if env.get(key)]
                     conflicts += [key for key in ('CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY') if env.get(key, '').lower() not in ('', '0', 'false', 'no', 'off')]
                     if conflicts:
                         raise RequestRejected('OAuth provider refuses conflicting native auth/backend overrides: ' + ', '.join(conflicts))
-                    # The refusal above saw the inherited overrides; the rest of Hermes' internal
+                    # The refusal above saw the inherited overrides; the rest of elnox's internal
                     # credential names never ride along either (#514): the launch profile's custom
                     # endpoint key_env, HERMES_CUSTOM_*/HERMES_PROVIDER_* keys, GATEWAY_RELAY_* auth,
                     # Tier-1 infrastructure and other-provider credentials.
@@ -1185,34 +1185,34 @@ class Client:
                                                       lambda: self._chunk(kwargs['model'], {}))
                 # The extra_usage setting refuses here, before anything is billed (#43).
                 check_extra_usage(resolved, dict(env), upstream)
-                # An inherited effort level would override the --effort Hermes passes below.
+                # An inherited effort level would override the --effort elnox passes below.
                 for key in ('CLAUDE_CODE_EXTRA_BODY', 'CLAUDE_CODE_EFFORT_LEVEL'):
                     env.pop(key, None)
                 env.update(ENABLE_TOOL_SEARCH='false', CLAUDE_CODE_MAX_RETRIES='0', DISABLE_AUTO_COMPACT='1', DISABLE_COMPACT='1')
                 # Telemetry and feature flags follow the user's claude_code_telemetry setting, read per spawn.
                 apply_traffic_policy(env)
-                # Hermes asked for a 5m cache on this request (a delegated child). A `-p` turn is native's main
+                # elnox asked for a 5m cache on this request (a delegated child). A `-p` turn is native's main
                 # conversation bucket, so its own variable is the one that applies; a tier the user exported wins.
                 if kwargs.get('hermes_cache_ttl') == '5m':
                     env.setdefault('CLAUDE_CODE_PROMPT_CACHE_TTL', '5m')
                 egress_env(env, upstream)
-                # Hermes owns budgets; native's replayed reminder invalidates cached history.
+                # elnox owns budgets; native's replayed reminder invalidates cached history.
                 env['CLAUDE_CODE_TOTAL_TOKENS_REMINDER'] = 'off'
-                # Hermes owns memory and instructions. --setting-sources '' leaves auto memory and the managed
+                # elnox owns memory and instructions. --setting-sources '' leaves auto memory and the managed
                 # CLAUDE.md loading, and native would put them in the conversation as a reminder on the user's
                 # turn, where Claude reads Claude Code's notes as text smuggled into the user's message (#195).
-                # Hermes owns context and tools. Native's @path expansion reads a file and injects it
-                # as a synthetic Read result without a Hermes tool call or approval (#467).
+                # elnox owns context and tools. Native's @path expansion reads a file and injects it
+                # as a synthetic Read result without an elnox tool call or approval (#467).
                 env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', CLAUDE_CODE_DISABLE_CLAUDE_MDS='1',
                            CLAUDE_CODE_DISABLE_FILE_MENTIONS='1')
                 # The queried frame lets the relay keep the cache breakpoint off native's per-request context.
                 request.admission = relay(upstream, timeout, queried=frames[-1]['message']['content'])
-                # A Hermes auxiliary one-shot (summary, title: marked by the profile hook, one turn, no tools) is
+                # A elnox auxiliary one-shot (summary, title: marked by the profile hook, one turn, no tools) is
                 # never replayed, so the relay drops its message cache marks instead of moving them.
                 request.admission.one_shot = kwargs.get('hermes_auxiliary') is True and not manifest and len(frames) == 1
                 env['ANTHROPIC_BASE_URL'] = request.admission.url
                 # Native settings apply env inside the process, avoiding execve's
-                # per-argument/environment-string limit for full Hermes schemas.
+                # per-argument/environment-string limit for full elnox schemas.
                 (root / 'settings.json').write_text(json.dumps({'env': {'CLAUDE_CODE_EXTRA_BODY': body}}), encoding='utf-8')
                 (root / 'system.md').write_text(system, encoding='utf-8')
                 parsed = json.loads(body)
@@ -1307,7 +1307,7 @@ class Client:
                     if frame['type'] == 'user' and index < len(frames) - 1:
                         frame['shouldQuery'] = False
                     elif frame['type'] == 'user':
-                        # Hermes' text, never a command line: native runs a turn that opens with one of its built-in
+                        # elnox' text, never a command line: native runs a turn that opens with one of its built-in
                         # names (/skills, /help, /cost) as a local command even under --disable-slash-commands, and
                         # answers with no model request (#550). Native's own SDK mark for such a message.
                         frame['text_not_typed'] = True
@@ -1374,7 +1374,7 @@ class Client:
                             yield self._chunk(kwargs['model'], {'reasoning_content': delta['thinking']})
                         elif native['type'] not in ('message_stop', 'ping'):
                             # The model is working but has nothing to show: tool-call arguments (input_json_delta),
-                            # thinking signatures, block boundaries. Hermes' stale detector only sees chunks, so
+                            # thinking signatures, block boundaries. elnox' stale detector only sees chunks, so
                             # without this a long tool call looks like a stall and the host kills a healthy request.
                             # A ping stays silent: it proves the connection is open, not that the model is working.
                             yield self._chunk(kwargs['model'], {})
@@ -1418,9 +1418,9 @@ class Client:
                 native_failure_handled = admission.denied or (admission.used and assistants[0].get('stop_reason') == 'refusal')
                 if native_error and not native_failure_handled:
                     if native_error_code == 'authentication_failed' and not admission.used:
-                        # No usable login where Hermes runs native: it refuses before any upstream request; only its /api/hello pre-flight reaches the relay.
+                        # No usable login where elnox runs native: it refuses before any upstream request; only its /api/hello pre-flight reaches the relay.
                         # Name what was tried: bot surfaces resolve a different environment than the user's shell (#47).
-                        # The child's own HOME, not Hermes': that is where native looked for ~/.claude.
+                        # The child's own HOME, not elnox': that is where native looked for ~/.claude.
                         home = env.get('HOME') or env.get('USERPROFILE')
                         login = env.get('CLAUDE_CONFIG_DIR') or str((Path(home) if home else Path.home()) / '.claude')
                         raise ClaudeCodeLoggedOut(f'{LOGGED_OUT_HINT} (native: {native_error}; cli: {resolved[0]}; login: {login}){_stderr_tail(native_stderr)}')
@@ -1440,8 +1440,8 @@ class Client:
                         calls.append({'id': block['id'], 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(block['input'], separators=(',', ':'), allow_nan=False)}})
                 refused = any(a.get('stop_reason') == 'refusal' for a in assistants)
                 parsed_calls = list(calls)
-                # A call whose arguments did not parse (cut at max_tokens, or invalid streamed JSON) reaches Hermes with
-                # its raw arguments and finish length: Hermes never runs a call from a length reply, it re-sends the
+                # A call whose arguments did not parse (cut at max_tokens, or invalid streamed JSON) reaches elnox with
+                # its raw arguments and finish length: elnox never runs a call from a length reply, it re-sends the
                 # request with a larger output cap (#164, #221). A refused call stays out (below).
                 unparsed = [] if refused or not admission.used else admission.capture.unparsed_calls
                 for call_id, native_name, raw in unparsed:
@@ -1465,14 +1465,14 @@ class Client:
                     else:
                         raise RuntimeError('Native final text differs from incremental stream')
                 thinking = ''.join(b.get('thinking', '') for b in blocks if b.get('type') == 'thinking') or None
-                # A turn of thinking alone (no text, no tool call) is Claude stalling, not answering. Hermes promotes a
+                # A turn of thinking alone (no text, no tool call) is Claude stalling, not answering. elnox promotes a
                 # reasoning-only `stop` to the final answer, which ends the tool loop; left empty, its empty-response
                 # recovery nudges the model on, as before summarized display. The signed thinking still replays.
                 message = {'role': 'assistant', 'content': text or None, 'tool_calls': calls or None,
                            'reasoning_content': thinking if text or calls else None}
                 carrier = {'type': CARRIER, 'version': 1, 'messages': assistants, 'projection': projection({**message, 'tool_calls': parsed_calls or None})}
                 message['reasoning_details'] = [carrier]
-                # An upstream refusal is Hermes' content_filter, as core's Anthropic transport maps it (even with a tool
+                # An upstream refusal is elnox' content_filter, as core's Anthropic transport maps it (even with a tool
                 # call cut off by the classifier, which must not run): terminal, one fallback try, never retried as an
                 # empty reply. Its reason rides stop_details, not a content block.
                 if refused:
@@ -1484,7 +1484,7 @@ class Client:
                     request_id = _request_id(admission.request_id)
                     logger.warning('Claude refused the request: model=%s request_id=%s category=%s', kwargs['model'], request_id, category)
                     message['refusal'] = f'{reason or "provider refusal"} (request_id={request_id})' if request_id else reason
-                    # The cut-off call stays out of what Hermes acts on: Hermes promotes a refusal to the text it shows
+                    # The cut-off call stays out of what elnox acts on: elnox promotes a refusal to the text it shows
                     # only when nothing else is in the message, so with the call kept the user read "no explanation".
                     # The carrier above still holds native's turn as sent, refused tool_use included.
                     message['tool_calls'], calls = None, []
@@ -1492,7 +1492,7 @@ class Client:
                 normalized_usage = {'prompt_tokens': inp, 'completion_tokens': usage['output_tokens'], 'total_tokens': inp + usage['output_tokens'], 'prompt_tokens_details': {'cached_tokens': usage.get('cache_read_input_tokens', 0)}, 'cache_creation_input_tokens': usage.get('cache_creation_input_tokens', 0), 'native_usage': usage,
                                     'completion_tokens_details': {'reasoning_tokens': usage.get('output_tokens_details', {}).get('thinking_tokens', 0)},
                                     'native_cost': {'total_cost_usd': final.get('total_cost_usd'), 'modelUsage': final.get('modelUsage')}}
-                # The tier each cache write was granted at, where core reads it: Hermes sends this route no cache marker,
+                # The tier each cache write was granted at, where core reads it: elnox sends this route no cache marker,
                 # so without it /context can only assume 30 minutes.
                 if tiers := cache_write_tiers(usage):
                     normalized_usage['cache_creation'] = tiers

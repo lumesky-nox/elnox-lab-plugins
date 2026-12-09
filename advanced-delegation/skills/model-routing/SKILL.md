@@ -33,7 +33,7 @@ route saves. Subagents start blank and re-read files.
 
 - The advanced-delegation plugin enabled, in Model routes mode, with routes **ordered cheapest
   -> strongest**, each with a one-line description. The order is the ladder this skill climbs.
-  Set them up with `hermes delegation config`, or by hand:
+  Set them up with `elnox delegation config`, or by hand:
 
   ```yaml
   delegation:
@@ -69,12 +69,12 @@ Run every command through the `terminal` tool, in the profile that delegates:
 terminal(command='python "${HERMES_SKILL_DIR}/scripts/route_ledger.py" sync-routes', timeout=240)
 ```
 
-Hermes fills in `${HERMES_SKILL_DIR}` (this skill's folder inside the plugin) when it loads this
+elnox fills in `${HERMES_SKILL_DIR}` (this skill's folder inside the plugin) when it loads this
 file; if `skills.template_vars` is off, use the `skill_dir` that `skill_view` reports.
 
 `sync-routes` reads your routes in config order with
-`hermes config get delegation.backends.model_map.options --json` (falling back to parsing
-`hermes delegation config --show`), spending at most 200 seconds on those calls, and stores names,
+`elnox config get delegation.backends.model_map.options --json` (falling back to parsing
+`elnox delegation config --show`), spending at most 200 seconds on those calls, and stores names,
 descriptions and `provider:model@effort[+tier][+daybreak]` (never keys or URL credentials) in
 `routes.json` beside the ledger. Use `--from FILE` to read saved output of either command (UTF-8,
 or UTF-16 with a BOM), `--hermes PATH` when `hermes` is not on PATH. Malformed routes are skipped
@@ -98,7 +98,7 @@ ladder `routes.json` in the same folder.
 ## Procedure
 
 1. **Sync the ladder.** Run `sync-routes`, then `ladder`. Done when the printed order runs cheapest
-   -> strongest; if not, reorder the routes with `hermes delegation config` and sync again.
+   -> strongest; if not, reorder the routes with `elnox delegation config` and sync again.
 2. **Decide whether to split** (When to Use above). Done when you either do the work in the main
    session or have a list of independent tasks.
 3. **Plan so nothing is left to guess**: files, data shapes, edge cases, acceptance tests. For

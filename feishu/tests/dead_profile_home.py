@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from hermes_constants import mark_named_profile_deleted
+from elnox_constants import mark_named_profile_deleted
 
 MOVES = ("delete", "rename")
 

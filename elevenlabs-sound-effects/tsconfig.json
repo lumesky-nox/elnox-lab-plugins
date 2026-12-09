@@ -15,7 +15,7 @@
     ],
     "types": [],
     "paths": {
-      "@hermes/plugin-sdk": [
+      "@elnox/plugin-sdk": [
         "./sdk.d.ts"
       ]
     }

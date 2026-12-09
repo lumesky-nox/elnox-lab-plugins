@@ -1,4 +1,4 @@
-"""Working-agent snapshots for Hermes Agent's Live Activity.
+"""Working-agent snapshots for elnox agent's Live Activity.
 
 The app shows one Live Activity for the work on all of a device's servers.
 Once the app leaves the screen it hears nothing, so the relay keeps the
@@ -27,7 +27,7 @@ left alone for BACKOFF_SECONDS; a rate limit (429), a server error or no answer
 is tried again after RETRY_SECONDS. Such a report may still have reached the
 relay, so the snapshot after it is posted even when it is the idle one.
 
-A turn leaves the activity at its ``on_session_end``. Hermes does not always
+A turn leaves the activity at its ``on_session_end``. elnox does not always
 fire it, so a turn is also known by its turn id and let go of when it is
 clearly over:
 
@@ -68,7 +68,7 @@ REQUEST_TIMEOUT_SECONDS = 10
 MAX_AGENTS = 32
 # How long a turn may go without a hook before it is taken for over. A running turn
 # fires one at every model call, retry and tool; the longest silence between them
-# with Hermes' defaults is one model call, which the stale-stream watchdog ends
+# with elnox' defaults is one model call, which the stale-stream watchdog ends
 # after at most 10 minutes for reasoning models (agent/reasoning_timeouts.py).
 IDLE_SECONDS = 900.0
 # A tool (a foreground command, up to 10 minutes by default; a delegated subagent)
@@ -83,7 +83,7 @@ UNCONFIRMED = object()
 
 THINKING, TOOL, WRITING, WAITING = "thinking", "tool", "writing", "waiting"
 
-# Messaging platforms notify natively, so their turns are not Hermes Agent's to show;
+# Messaging platforms notify natively, so their turns are not elnox agent's to show;
 # the adapter passes its NATIVELY_NOTIFYING set in.
 UNATTENDED_PLATFORMS = frozenset({"cron", "kanban", "msgraph_webhook", "oneshot", "subagent", "webhook"})
 UNATTENDED_PREFIXES = ("cron_", "kanban_", "subagent_")
@@ -93,19 +93,19 @@ _missing_fork_origin_logged = False
 
 
 def fork_origin(ctx=None):
-    """The running detached fork's label (``ctx.fork_origin()`` / ``hermes_cli.plugin_session.fork_origin``), or ""."""
+    """The running detached fork's label (``ctx.fork_origin()`` / ``elnox_cli.plugin_session.fork_origin``), or ""."""
     global _missing_fork_origin_logged
     if ctx is not None:
         accessor = getattr(ctx, "fork_origin", None)
     else:
         try:
-            from hermes_cli.plugin_session import fork_origin as accessor
+            from elnox_cli.plugin_session import fork_origin as accessor
         except ImportError:
             accessor = None
     if not callable(accessor):
         if not _missing_fork_origin_logged:
             _missing_fork_origin_logged = True
-            logger.debug("Hermes does not expose fork_origin(); detached-fork filtering is off")
+            logger.debug("elnox does not expose fork_origin(); detached-fork filtering is off")
         return ""
     try:
         return str(accessor() or "")
@@ -115,12 +115,12 @@ def fork_origin(ctx=None):
 
 
 def session_source(ctx=None):
-    """The calling session's creation label (``ctx.session_source()`` / ``hermes_cli.plugin_session.session_source``), or ""."""
+    """The calling session's creation label (``ctx.session_source()`` / ``elnox_cli.plugin_session.session_source``), or ""."""
     if ctx is not None:
         accessor = getattr(ctx, "session_source", None)
     else:
         try:
-            from hermes_cli.plugin_session import session_source as accessor
+            from elnox_cli.plugin_session import session_source as accessor
         except ImportError:
             accessor = None
     if not callable(accessor):

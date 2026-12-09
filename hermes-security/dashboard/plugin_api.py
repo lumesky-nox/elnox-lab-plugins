@@ -1,6 +1,6 @@
 """Host-authenticated, profile-local workbench API with explicit user consent.
 
-Hermes imports this file standalone and supplies /api/plugins/hermes-security.
+elnox imports this file standalone and supplies /api/plugins/hermes-security.
 Load only our sibling package by path; never depend on cwd or mutate sys.path.
 """
 import hashlib
@@ -111,7 +111,7 @@ router = APIRouter(route_class=SecurityRoute)
 
 def _broadcast(event, payload):
     try:
-        from hermes_cli.plugin_events import broadcast_plugin_event
+        from elnox_cli.plugin_events import broadcast_plugin_event
         broadcast_plugin_event('hermes-security', event, payload)
     except Exception:
         pass  # Optional delivery must never roll back an accepted action.
@@ -142,7 +142,7 @@ def _delegation_info():
     info = {'installed': False, 'backend': 'default', 'available': False, 'choices': [], 'default': None}
     try:
         from agent.delegation_backends import list_backends
-        from hermes_cli.config import load_config_readonly
+        from elnox_cli.config import load_config_readonly
     except ImportError:
         return info
     config = load_config_readonly()
@@ -177,7 +177,7 @@ def delegation():
 
 @router.get('/owner')
 def owner():
-    """The Hermes profile whose plugin store holds these scans: the agent that runs and fixes them.
+    """The elnox profile whose plugin store holds these scans: the agent that runs and fixes them.
     Chats are created on this profile explicitly; an omitted profile lands on the socket's launch profile."""
     return {'profile': get_service().profile}
 

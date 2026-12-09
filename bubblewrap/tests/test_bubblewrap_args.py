@@ -277,7 +277,7 @@ class TestLoadConfig:
         assert config.max_procs == 64
 
     def test_binds_may_be_a_json_string(self):
-        # `hermes config set` with a JSON value, or a hand-edited config.yaml.
+        # `elnox config set` with a JSON value, or a hand-edited config.yaml.
         config = load_bubblewrap_config({"binds": '[{"src": "/data", "readonly": false}]'})
         assert config.binds == (BindMount(src="/data", dest="/data", readonly=False),)
 
@@ -739,7 +739,7 @@ class TestPinTargetInsideTheBind:
 
 class TestHiddenCaBundles:
     def test_bundle_under_hermes_home_is_bound_back_read_only_after_the_overlays(self, paths, monkeypatch):
-        """Hermes exports SSL_CERT_FILE=certifi's bundle from the venv under HERMES_HOME; hidden, every TLS
+        """elnox exports SSL_CERT_FILE=certifi's bundle from the venv under HERMES_HOME; hidden, every TLS
         client in the sandbox fails. The bundle comes back read-only at its own path, and only the bundle."""
         import bubblewrap_plugin.sandbox as sandbox
 

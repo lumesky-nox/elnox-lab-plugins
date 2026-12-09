@@ -55,7 +55,7 @@ def _load_chat_xdk():
     except ImportError as exc:
         raise ImportError(
             "X Chat needs the chatxdk package. Reinstall the plugin with its dependencies "
-            "(hermes plugins install xchat), or run: hermes pm repair"
+            "(elnox plugins install xchat), or run: elnox pm repair"
         ) from exc
     return chat_xdk
 
@@ -105,7 +105,7 @@ class XChatCrypto:
         """Import an existing private-key blob (from ``export_keys``) and adopt it.
 
         ``private_keys_b64`` is the base64 blob produced during registration
-        (``hermes xchat setup``). Raises on a malformed blob.
+        (``elnox xchat setup``). Raises on a malformed blob.
         """
         blob = base64.b64decode(private_keys_b64.strip())
         self.chat.import_keys(blob, version=signing_key_version)
@@ -129,7 +129,7 @@ class XChatCrypto:
 
         Returns the registration body for ``POST /2/users/{id}/public_keys``
         plus the exported private-key blob (base64) to persist locally.
-        Used by ``hermes xchat setup`` only — the adapter never generates keys.
+        Used by ``elnox xchat setup`` only — the adapter never generates keys.
         """
         reg = self.chat.generate_keypairs()
         version = str(reg.version) if getattr(reg, "version", None) is not None else "1"

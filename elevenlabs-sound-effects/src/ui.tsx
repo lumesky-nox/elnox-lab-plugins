@@ -1,6 +1,6 @@
 // Shared UI pieces: waveform, transport (play/pause/loop), download menu, reveal, Next menu.
 
-import type { PluginContext } from '@hermes/plugin-sdk'
+import type { PluginContext } from '@elnox/plugin-sdk'
 import {
   Button,
   Codicon,
@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   host
-} from '@hermes/plugin-sdk'
+} from '@elnox/plugin-sdk'
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import { errorText, fetchAudio, loadSound, player, saveDownload, SEND_FAILED, sendToChat } from './audio.ts'
@@ -210,7 +210,7 @@ export function Transport({ sound, compact }: { sound: ReturnType<typeof useSoun
   )
 }
 
-/** Download per format, converted by the plugin backend on the Hermes host; saved on THIS machine. */
+/** Download per format, converted by the plugin backend on the elnox host; saved on THIS machine. */
 export function DownloadMenu({ ctx, rec, info }: { ctx: PluginContext; rec: SoundRecord; info: HostInfo | null }) {
   const [busy, setBusy] = useState<null | string>(null)
   const run = async (format: string) => {
@@ -243,7 +243,7 @@ export function DownloadMenu({ ctx, rec, info }: { ctx: PluginContext; rec: Soun
           </DropdownMenuItem>
         ))}
         {info && !info.ffmpeg && (
-          <DropdownMenuItem data-sfx-format="none" disabled title="Install ffmpeg on the Hermes host for conversions">
+          <DropdownMenuItem data-sfx-format="none" disabled title="Install ffmpeg on the elnox host for conversions">
             Other formats need ffmpeg on {info.host}
           </DropdownMenuItem>
         )}
@@ -259,12 +259,12 @@ export function DownloadMenu({ ctx, rec, info }: { ctx: PluginContext; rec: Soun
 export function Where({ ctx, rec, info, remote }: { ctx: PluginContext; rec: SoundRecord; info: HostInfo | null; remote: boolean | null }) {
   const [note, setNote] = useState<null | string>(null)
   if (!rec.exists || !rec.path) {
-    return <span style={S.muted}>File no longer on the Hermes host</span>
+    return <span style={S.muted}>File no longer on the elnox host</span>
   }
   if (remote) {
     return (
       <span data-sfx-remote="" style={S.muted} title={rec.path}>
-        Saved on {info?.host ?? 'the Hermes host'} (remote); use Download to get a copy here
+        Saved on {info?.host ?? 'the elnox host'} (remote); use Download to get a copy here
       </span>
     )
   }
@@ -274,7 +274,7 @@ export function Where({ ctx, rec, info, remote }: { ctx: PluginContext; rec: Sou
         data-sfx-reveal=""
         onClick={() => {
           void ctx.os.revealPath(rec.path as string).then(ok => {
-            setNote(ok ? null : `Not on this computer: the file is on ${info?.host ?? 'the Hermes host'} at ${rec.path}`)
+            setNote(ok ? null : `Not on this computer: the file is on ${info?.host ?? 'the elnox host'} at ${rec.path}`)
           })
         }}
         size="sm"

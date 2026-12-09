@@ -45,7 +45,7 @@ def test_daily_log_keeps_full_activity_record(memory_wiki_core, cron_and_chat_se
 
 def test_cron_burst_does_not_empty_recent_sessions(memory_wiki_core, tmp_path):
     """The 10 newest rows being cron runs must not push the last conversation out of the list."""
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=tmp_path / "state.db")
     try:

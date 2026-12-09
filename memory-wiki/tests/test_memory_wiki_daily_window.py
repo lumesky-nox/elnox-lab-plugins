@@ -14,7 +14,7 @@ DAY0 = datetime(2026, 11, 10, 0, 30)  # local time: every session below stays on
 
 
 class _FakeDB:
-    """``list_sessions_rich`` in the order Hermes returns it: most recently active first."""
+    """``list_sessions_rich`` in the order elnox returns it: most recently active first."""
 
     def __init__(self, sessions):
         self.sessions = sorted(sessions, key=lambda s: s["last_active"], reverse=True)

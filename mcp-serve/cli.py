@@ -7,12 +7,12 @@ def setup_cli(parser) -> None:
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose logging on stderr")
     parser.add_argument(
         "--tools", action="store_true",
-        help="Also expose Hermes' web, vision, image generation, skills and TTS tools to the "
+        help="Also expose elnox's web, vision, image generation, skills and TTS tools to the "
              "MCP client, under this profile's credentials (off by default; never terminal, file or "
              "kanban tools)")
     parser.add_argument(
         "--tools-only", action="store_true",
-        help="Expose ONLY Hermes' own tool face (web, vision, image generation, skills and TTS) "
+        help="Expose ONLY elnox's own tool face (web, vision, image generation, skills and TTS) "
              "and none of the messaging, conversation or approval bridge tools. Implies --tools.")
     parser.add_argument(
         "--accept-hooks", action="store_true",

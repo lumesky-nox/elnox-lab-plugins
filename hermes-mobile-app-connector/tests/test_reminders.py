@@ -33,7 +33,7 @@ def test_an_older_app_is_asked_to_update_rather_than_ignore_new_arguments(tmp_pa
         ("reminders.create", {"title": "Milk", "due_date": "2026-10-12"}),
     ]
     for index, (operation, arguments) in enumerate(gated):
-        with pytest.raises(bridge.AccessUnavailable, match="update Hermes Agent") as error:
+        with pytest.raises(bridge.AccessUnavailable, match="update elnox agent") as error:
             store.request(operation, arguments, idempotency_key=f"gated-{index}")
         assert error.value.update_required
     # What older apps already understood still works.
@@ -53,7 +53,7 @@ def test_features_register_and_unknown_ones_are_ignored(tmp_path):
     assert store.request("reminders.update", {"id": "r1", "priority": "low"},
                          idempotency_key="edit")["status"] == "pending"
     # reminders.update alone does not cover the list filters.
-    with pytest.raises(bridge.AccessUnavailable, match="update Hermes Agent"):
+    with pytest.raises(bridge.AccessUnavailable, match="update elnox agent"):
         store.request("reminders.list", {"query": "milk"})
     for features in ["reminders.update", ["x"] * 65, [1]]:
         with pytest.raises(bridge.BridgeError, match="features"):

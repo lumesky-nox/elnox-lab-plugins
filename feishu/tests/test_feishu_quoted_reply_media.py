@@ -27,7 +27,7 @@ def _make_adapter() -> FeishuAdapter:
     )
     adapter = FeishuAdapter(cfg)
     adapter._bot_open_id = "ou_bot"
-    adapter._bot_name = "Hermes"
+    adapter._bot_name = "elnox"
     adapter._client = MagicMock()
     adapter.get_chat_info = AsyncMock(return_value={"name": "Test Group", "chat_type": "group"})
     adapter._resolve_sender_profile = AsyncMock(
@@ -63,7 +63,7 @@ def _make_group_reply(
         chat_id=chat_id,
         chat_type="group",
         content=json.dumps(content if content is not None else {"text": text}),
-        mentions=[SimpleNamespace(key="@_user_1", id=SimpleNamespace(open_id="ou_bot"), name="Hermes")],
+        mentions=[SimpleNamespace(key="@_user_1", id=SimpleNamespace(open_id="ou_bot"), name="elnox")],
         parent_id=parent_id,
         upper_message_id=None,
         root_id=None,

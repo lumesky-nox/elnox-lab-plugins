@@ -15,7 +15,7 @@ function loadDashboard(dir) {
   const script = fs.readFileSync(path.join(dir, manifest.entry), 'utf8');
   const registrations = [];
   const slots = [];
-  const window = { __HERMES_PLUGINS__: {
+  const window = { __ELNOX_PLUGINS__: {
     register: (name, component) => registrations.push({ name, component }),
     registerSlot: (...args) => slots.push(args),
   } };

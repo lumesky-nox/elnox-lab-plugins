@@ -1,17 +1,17 @@
-"""``hermes import-agent grok-bot``: bring a Grok Bot's routines, skills, memories and role into Hermes.
+"""``elnox import-agent grok-bot``: bring a Grok Bot's routines, skills, memories and role into elnox.
 
 Grok Bot keeps everything in its cloud account and has no export button, so the export is done by
 the Bot itself: the user pastes :data:`EXPORT_PROMPT` into a Bot's chat, and the Bot writes its own
 setup as one JSON document (a file it attaches, or a code block in its reply). This module reads
 that document and maps it:
 
-- routines with a schedule → Hermes cron jobs, created paused unless ``--activate-routines``
+- routines with a schedule → elnox cron jobs, created paused unless ``--activate-routines``
   (the Grok copy keeps running until the user turns it off, so two live copies would double-run);
 - event-triggered routines (Slack, GitHub, email, webhook, ...) → listed in a notes file, since a
   schedule cannot express them;
 - skills → ``skills/grok-bot-imports/<name>/SKILL.md``;
 - memories → ``memories/MEMORY.md`` entries, facts about the user → ``memories/USER.md``;
-- the Bot's role → ``SOUL.md`` while that still holds Hermes' seeded default, else memory entries;
+- the Bot's role → ``SOUL.md`` while that still holds elnox' seeded default, else memory entries;
 - apps with a remote MCP URL → ``mcp_servers``; the others are reported (their logins stay in
   Grok Bot).
 
@@ -288,7 +288,7 @@ _FRONTMATTER_NAME_RE = re.compile(r"\A(---\s*\n(?:.*\n)*?)name:[^\n]*\n", re.MUL
 
 
 def _rename_skill(skill_md: Path, name: str) -> None:
-    """Make a copied SKILL.md's frontmatter ``name`` its new folder's name: Hermes finds a skill by
+    """Make a copied SKILL.md's frontmatter ``name`` its new folder's name: elnox finds a skill by
     either, so a copy renamed to ``x-2`` that still says ``name: x`` makes ``x`` ambiguous."""
     text = read_text(skill_md)
     renamed = _FRONTMATTER_NAME_RE.sub(lambda m: f"{m.group(1)}name: {name}\n", text, count=1)
@@ -305,7 +305,7 @@ def _skill_markdown(skill: dict[str, Any], name: str) -> str:
 
 
 class GrokBotImporter(AgentImporter):
-    """Plan/apply a Grok Bot export into one Hermes home; same item records as the other importers.
+    """Plan/apply a Grok Bot export into one elnox home; same item records as the other importers.
 
     Works on normalized bot dicts (the export's shape), so another product's reader (OpenBot) only
     overrides :meth:`load_bots`. A skill may carry ``path`` (a folder with ``SKILL.md``, copied) instead
@@ -416,7 +416,7 @@ class GrokBotImporter(AgentImporter):
                       if i.get("kind") == "event-routines" and i.get("source") == source), None)
         left_out = (f" Routines the import could not turn into jobs are in {notes}." if notes else "")
         entry = (f"Imported from {self.PRODUCT} on {date.today().isoformat()}: Bot '{bot_name}' "
-                 f"routines became Hermes cron jobs: {rendered}.{left_out} Do not recreate these "
+                 f"routines became elnox cron jobs: {rendered}.{left_out} Do not recreate these "
                  f"routines — they already exist as cron jobs; resume or edit them instead.")
         self.merge_memory_entries("import-record", source,
                                   self.target_root / "memories" / "MEMORY.md", [entry])
@@ -428,7 +428,7 @@ class GrokBotImporter(AgentImporter):
         self.merge_memory_entries(kind, source, destination, entries)
 
     def _import_role(self, source: str, bot: dict[str, Any], single: bool) -> None:
-        """The Bot's role becomes SOUL.md while that is still Hermes' seeded default and only one Bot
+        """The Bot's role becomes SOUL.md while that is still elnox' seeded default and only one Bot
         is imported; otherwise its lines join the memory entries."""
         name, title = str(bot["name"]).strip(), str(bot.get("title") or "").strip()
         product = self.PRODUCT
@@ -455,7 +455,7 @@ class GrokBotImporter(AgentImporter):
         self.merge_memory_entries("role", source, self.target_root / "memories" / "MEMORY.md", entries)
 
     def _import_skills(self, source: str, skills: list[dict[str, Any]]) -> dict[str, str]:
-        """Write each skill; returns export skill name (lowercased) → imported Hermes skill name."""
+        """Write each skill; returns export skill name (lowercased) → imported elnox skill name."""
         root = self.target_root / "skills" / self.SKILL_CATEGORY
         mapped: dict[str, str] = {}
         if not skills:
@@ -580,7 +580,7 @@ class GrokBotImporter(AgentImporter):
         destination = self.target_root / f"{self.AGENT}-import" / f"{_slug(bot_name)}-event-routines.md"
         lines = [f"# {bot_name}: {self.PRODUCT} routines that run on an event", "",
                  "These start on something happening instead of a schedule, so they were not turned into "
-                 "cron jobs. Recreate each in Hermes (ask Hermes to set it up from this file).", ""
+                 "cron jobs. Recreate each in elnox (ask elnox to set it up from this file).", ""
                  ] if routines else []
         for r in routines:
             lines += [f"## {str(r.get('name') or 'routine').strip()}", "",
@@ -589,8 +589,8 @@ class GrokBotImporter(AgentImporter):
                       str(r.get("instruction") or "").strip(), ""]
         if needs_schedule:
             lines += ["# Routines that need a schedule", "",
-                      "These ARE scheduled routines, but their time is only in words Hermes cron "
-                      "could not parse. Give each a schedule (ask Hermes to create the cron job "
+                      "These ARE scheduled routines, but their time is only in words elnox cron "
+                      "could not parse. Give each a schedule (ask elnox to create the cron job "
                       "from this file).", ""]
             for r in needs_schedule:
                 lines += [f"## {str(r.get('name') or 'routine').strip()}", "",
@@ -625,19 +625,19 @@ class GrokBotImporter(AgentImporter):
                   if _slug(str(a.get("name"))) not in servers and str(a.get("name") or "").strip()]
         if others:
             self.record("apps", source, None, "skipped",
-                        f"Connect these in Hermes yourself (their logins stay in {self.PRODUCT}): " + ", ".join(others))
+                        f"Connect these in elnox yourself (their logins stay in {self.PRODUCT}): " + ", ".join(others))
 
 
 def _is_seeded_soul(text: str) -> bool:
     try:
-        from hermes_cli.default_soul import DEFAULT_SOUL_MD, is_legacy_template_soul
+        from elnox_cli.default_soul import DEFAULT_SOUL_MD, is_legacy_template_soul
     except ImportError:
         return False
     return text.strip() == DEFAULT_SOUL_MD.strip() or is_legacy_template_soul(text)
 
 
 def _routine_schedule(routine: dict[str, Any], parse_schedule) -> Optional[str]:
-    """A schedule string Hermes cron accepts, or None for an event-triggered routine."""
+    """A schedule string elnox cron accepts, or None for an event-triggered routine."""
     trigger = str(routine.get("trigger") or "schedule").strip().lower()
     if trigger not in _SCHEDULE_TRIGGERS:
         return None
@@ -665,10 +665,10 @@ def _delivery_target(target_root: Path) -> Optional[str]:
     must say where its output lands instead of staying silent (#264). The process env counts
     only when the target IS the running profile: it holds the launch profile's channels, and a
     job in another profile cannot deliver through them."""
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
     env: dict[str, str] = {}
-    if target_root.resolve() == get_hermes_home().resolve():
+    if target_root.resolve() == get_elnox_home().resolve():
         env.update(os.environ)
 
     dotenv = target_root / ".env"
@@ -695,7 +695,7 @@ def _delivery_target(target_root: Path) -> Optional[str]:
 
 
 def _create_job_kwargs(create_job, routine: dict[str, Any], paused: bool, product: str) -> dict[str, Any]:
-    """``paused`` always; the routine's time zone only where this Hermes can pin one per job (older
+    """``paused`` always; the routine's time zone only where this elnox can pin one per job (older
     releases schedule in the profile's zone)."""
     kwargs: dict[str, Any] = {"paused": paused}
     if paused:
@@ -721,11 +721,11 @@ def _zone_note(routine: dict[str, Any], kwargs: dict[str, Any]) -> str:
         return ""
     if not _valid_zone(routine):
         return f"unknown time zone {tz!r}, runs in this profile's time zone"
-    return f"this Hermes cannot pin a zone per job, so it runs in the profile's time zone, not {tz}"
+    return f"this elnox cannot pin a zone per job, so it runs in the profile's time zone, not {tz}"
 
 
 def print_export_instructions(prompt_file: Optional[Path]) -> None:
-    from hermes_cli.cli_output import print_header, print_info
+    from elnox_cli.cli_output import print_header, print_info
 
     from .grok_bot_cache import read_cache
     print()
@@ -743,7 +743,7 @@ def print_export_instructions(prompt_file: Optional[Path]) -> None:
     print_info("Copy the Bot's whole reply and press Enter when asked, or save the file it attaches")
     print_info("to ~/Downloads (grok-bot-export-<bot>.json, one per Bot) and run this command again.")
     print_info("Exports in ~/Downloads named grok-bot-export*.json are found without --source; a file")
-    print_info("elsewhere: hermes import-agent grok-bot --source <file>")
+    print_info("elsewhere: elnox import-agent grok-bot --source <file>")
 
 
 # Stands for the export read from stdin (``--source -``); the text rides on the importer.
@@ -751,9 +751,9 @@ PASTED = Path("<pasted export>")
 
 
 def read_pasted_export() -> str:
-    """The export from stdin: piped (``pbpaste | hermes import-agent grok-bot --source -``) or pasted
+    """The export from stdin: piped (``pbpaste | elnox import-agent grok-bot --source -``) or pasted
     at the terminal, ended with Ctrl-D (Ctrl-Z then Enter on Windows)."""
-    from hermes_cli.cli_output import print_info
+    from elnox_cli.cli_output import print_info
     if sys.stdin.isatty():
         print_info("Paste the Bot's whole reply.")
         return read_terminal_paste()
@@ -811,7 +811,7 @@ def read_terminal_paste() -> str:
     """Text pasted at a terminal, up to Ctrl-D. A POSIX terminal in line mode cuts each line at
     ~4 KB (1 KB on macOS) and a Bot's skill text is one long JSON line, so the tty is switched to
     raw input for the read; elsewhere, plain stdin."""
-    from hermes_cli.cli_output import print_info
+    from elnox_cli.cli_output import print_info
     print_info("Press Ctrl-D once it has all pasted (Ctrl-Z then Enter on Windows).")
     try:
         import termios
@@ -838,8 +838,8 @@ def read_terminal_paste() -> str:
 def resolve_export_files(args) -> list[Path]:
     """The export files for this run; with none found, print the export steps and (interactively)
     ask for a path."""
-    from hermes_cli.cli_output import print_error
-    from hermes_constants import get_hermes_home
+    from elnox_cli.cli_output import print_error
+    from elnox_constants import get_elnox_home
     if args.source == "-":
         return [PASTED]
     source = Path(args.source).expanduser().resolve() if args.source else None
@@ -856,7 +856,7 @@ def resolve_export_files(args) -> list[Path]:
         raise SystemExit(1)
     prompt_file: Optional[Path] = None
     if not args.dry_run:
-        prompt_file = get_hermes_home() / "grok-bot-import" / "export-prompt.txt"
+        prompt_file = get_elnox_home() / "grok-bot-import" / "export-prompt.txt"
         try:
             prompt_file.parent.mkdir(parents=True, exist_ok=True)
             atomic_write_text(prompt_file, EXPORT_PROMPT)

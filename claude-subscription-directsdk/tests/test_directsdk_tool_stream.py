@@ -119,7 +119,7 @@ def tool_deltas(chunks):
 
 
 def test_tool_header_streams_before_its_arguments(tmp_path):
-    # #326: Hermes shows the tool being prepared from its first named delta; the arguments follow as they are written.
+    # #326: elnox shows the tool being prepared from its first named delta; the arguments follow as they are written.
     with upstream(tmp_path, reply(['{"path": ', '"/tmp/a.txt"}'], 'tool_use')) as (client, _):
         chunks = list(client.create(**REQUEST, stream=True))
     deltas = tool_deltas(chunks)
@@ -130,7 +130,7 @@ def test_tool_header_streams_before_its_arguments(tmp_path):
 
 
 def test_refusal_mid_call_leaves_streamed_arguments_that_parse(tmp_path):
-    # Hermes cannot take back a streamed fragment. One it cannot repair turns content_filter into a truncation it
+    # elnox cannot take back a streamed fragment. One it cannot repair turns content_filter into a truncation it
     # retries; a refusal must stay one terminal request.
     details = {'type': 'refusal', 'category': 'cyber', 'explanation': 'Flagged'}
     with upstream(tmp_path, reply(['{"path": "/tm'], 'refusal', details)) as (client, bodies):

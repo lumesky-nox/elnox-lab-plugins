@@ -1,4 +1,4 @@
-"""The one admission point for Claude Code turn processes: at most ``max_concurrent`` live at once per Hermes process.
+"""The one admission point for Claude Code turn processes: at most ``max_concurrent`` live at once per elnox process.
 
 A turn holds its slot from just before its ``claude`` starts (its extra-usage check included) until that process has
 exited and been reaped. The picker handshake, ``/usage`` and ``auth status`` take none: they send no Messages
@@ -14,7 +14,7 @@ import types
 
 logger = logging.getLogger(__name__)
 
-# Hermes imports this plugin once per profile home (one module per HERMES_HOME), so plain module globals would give
+# elnox imports this plugin once per profile home (one module per HERMES_HOME), so plain module globals would give
 # each profile of a multiplexed gateway its own pool. Every copy finds the one pool under this name.
 _KEY = '_claude_subscription_directsdk_slots_v1'
 _pool = types.ModuleType(_KEY)
@@ -28,7 +28,7 @@ _BEAT_S = 1.0
 
 
 class SlotCapacityCancelled(RuntimeError):
-    """``Client.cancel()`` (Hermes' stale watchdog, or an interrupt) stopped a call still queued behind a full
+    """``Client.cancel()`` (elnox' stale watchdog, or an interrupt) stopped a call still queued behind a full
     ``max_concurrent`` pool. It is the plugin's cancel error, classified as a timeout like any cancel; the message
     also names the cap that kept the call from starting (#475)."""
 
@@ -76,13 +76,13 @@ def _notice(running, limit, waited):
     if loud:
         _pool.warned_at = now
     (logger.warning if loud else logger.info)(
-        'Claude Code call waiting %.0f s for a free slot: %d running in this Hermes process, max_concurrent %d. '
+        'Claude Code call waiting %.0f s for a free slot: %d running in this elnox process, max_concurrent %d. '
         'Raise the plugin setting max_concurrent to run more at once.', waited, running, limit)
 
 
 def acquire(limit, cancelled, timeout, beat):
     """A generator that returns a held ``Slot``. While it waits it yields ``beat()`` about once a second: a
-    liveness chunk, without which Hermes' stale timer kills the waiting call and sends it to the back of the queue.
+    liveness chunk, without which elnox' stale timer kills the waiting call and sends it to the back of the queue.
 
     Raises the plugin's cancel error within ``_POLL_S`` of ``cancelled`` being set, and ``TimeoutError`` once it
     has waited ``timeout`` seconds."""

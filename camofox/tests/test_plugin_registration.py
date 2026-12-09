@@ -58,8 +58,8 @@ def test_a_refused_page_backend_still_loads_the_browser_tools():
 
 def test_manifest_lists_exactly_the_registered_tools():
     import pathlib
-    import hermes_yaml
-    manifest = hermes_yaml.safe_load((pathlib.Path(camofox_plugin.__file__).parent / "plugin.yaml").read_text())
+    import elnox_yaml
+    manifest = elnox_yaml.safe_load((pathlib.Path(camofox_plugin.__file__).parent / "plugin.yaml").read_text())
     assert set(manifest["provides_tools"]) == EXPECTED_TOOLS
 
 

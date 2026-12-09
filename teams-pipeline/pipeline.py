@@ -16,7 +16,7 @@ import httpx
 
 from agent.auxiliary_client import async_call_llm, extract_content_or_reasoning
 from agent.secret_scope import get_secret
-from hermes_constants import get_hermes_home
+from elnox_constants import get_elnox_home
 from .meetings import (
     download_recording_artifact,
     enrich_meeting_with_call_record,
@@ -28,7 +28,7 @@ from .meetings import (
 from .models import (
     MeetingArtifact, TeamsMeetingPipelineJob, TeamsMeetingRef, TeamsMeetingSummaryPayload)
 from .store import TeamsPipelineStore
-try:  # speech.transcription.transcriber since Hermes 0.23.6; tools.transcription_tools before
+try:  # speech.transcription.transcriber since elnox 0.23.6; tools.transcription_tools before
     from speech.transcription.transcriber import transcribe_audio
 except ImportError:
     from tools.transcription_tools import transcribe_audio
@@ -318,7 +318,7 @@ class TeamsMeetingPipeline:
         return TeamsMeetingPipelineJob.from_dict(self.store.upsert_job(job.job_id, {**job.to_dict(), **updates}))
 
     async def _transcribe_recording(self, job: TeamsMeetingPipelineJob, meeting_ref: TeamsMeetingRef, recording: MeetingArtifact) -> str:
-        temp_root = self.config.tmp_dir or (get_hermes_home() / "tmp" / "teams_pipeline")
+        temp_root = self.config.tmp_dir or (get_elnox_home() / "tmp" / "teams_pipeline")
         temp_root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=str(temp_root), prefix="teams-recording-") as tmp_dir:
             # display_name is organizer-controlled Graph data: keep only the basename so a crafted

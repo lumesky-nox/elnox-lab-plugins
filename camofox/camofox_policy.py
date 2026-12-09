@@ -1,6 +1,6 @@
 """Safety and output shaping for the Camofox browser tools.
 
-* Navigation policy, the checks core ran before a Camofox navigation: URLs carrying a Hermes
+* Navigation policy, the checks core ran before a Camofox navigation: URLs carrying an elnox
   secret, cloud-metadata endpoints and hosts on the user's website blocklist
   (``security.website_blocklist``) are refused before the request is sent. Camofox counted as a
   local browser in core, so private/LAN addresses stay reachable, as before; like core's Camofox
@@ -25,7 +25,7 @@ import re
 import urllib.parse
 from typing import Any, Optional
 
-from hermes_cli.config import cfg_get, read_raw_config
+from elnox_cli.config import cfg_get, read_raw_config
 
 logger = logging.getLogger(__name__)
 
@@ -236,14 +236,14 @@ def _store_full_snapshot(snapshot_text: str) -> Optional[str]:
     """Write the force-redacted full snapshot to ``cache/web`` (content-hash name) and return the
     path the agent's file tools see, or None on failure."""
     try:
-        from hermes_constants import get_hermes_dir
+        from elnox_constants import get_elnox_dir
         from tools.credential_files import to_agent_visible_cache_path
 
         content = redact_text(snapshot_text)
         if len(content) > MAX_STORED_SNAPSHOT_CHARS:
             content = (content[:MAX_STORED_SNAPSHOT_CHARS]
                        + f"\n\n[... stored copy truncated at {MAX_STORED_SNAPSHOT_CHARS:,} chars of {len(content):,} ...]")
-        cache_dir = get_hermes_dir("cache/web", "web_cache")
+        cache_dir = get_elnox_dir("cache/web", "web_cache")
         if cache_dir.is_symlink():
             raise OSError(f"refusing to write through a symlinked {cache_dir}")
         cache_dir.mkdir(parents=True, exist_ok=True)

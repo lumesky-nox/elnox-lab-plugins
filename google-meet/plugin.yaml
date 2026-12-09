@@ -4,7 +4,7 @@ version: 0.4.1
 manifest_version: 2
 author: NousResearch
 kind: standalone
-homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/google-meet
+homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/google-meet
 description: >
   Join a Google Meet call, transcribe live captions, optionally speak in it, and follow up afterwards.
   Transcribe-only is the default; mode='realtime' adds speech out (text to OpenAI Realtime, the returned

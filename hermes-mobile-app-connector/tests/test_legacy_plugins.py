@@ -25,7 +25,7 @@ EVERYTHING = list(HOOKS)
 
 
 class Context:
-    """What Hermes hands ``register``: it keeps each callback it is given."""
+    """What elnox hands ``register``: it keeps each callback it is given."""
 
     def __init__(self):
         self.hooks = {}
@@ -39,8 +39,8 @@ class Context:
 
 
 class Loaded:
-    """The plugin as Hermes loads it for *home*: its own ``register(ctx)`` ran, with stand-in halves
-    that register one callback per hook. Everything between Hermes and those callbacks is shipped code."""
+    """The plugin as elnox loads it for *home*: its own ``register(ctx)`` ran, with stand-in halves
+    that register one callback per hook. Everything between elnox and those callbacks is shipped code."""
 
     def __init__(self, home, monkeypatch, *, owner=CONNECTOR, ctx=None):
         home.mkdir(parents=True, exist_ok=True)
@@ -93,7 +93,7 @@ class Loaded:
                 del sys.modules[name]
 
     def fire(self, names=EVERYTHING):
-        """Call the callbacks Hermes holds, as its dispatch does; return the ones that ran."""
+        """Call the callbacks elnox holds, as its dispatch does; return the ones that ran."""
         self.ran.clear()
         for name in names:
             if name == "unload":
@@ -278,7 +278,7 @@ def test_standing_down_and_sending_again_are_each_logged_once(load, monkeypatch,
         down = _messages(caplog)
         assert len(down) == 1, down
         assert f"legacy {OLD_PUSH} plugin" in down[0]
-        assert "leaves push notifications to it until the Hermes Agent app removes it" in down[0]
+        assert "leaves push notifications to it until the elnox agent app removes it" in down[0]
         caplog.clear()
         plugin.owner = CONNECTOR
         for _ in range(3):
@@ -304,7 +304,7 @@ def test_each_plugin_load_logs_its_own_first_stand_down(tmp_path, load, monkeypa
 
 
 def test_a_context_without_hooks_or_unload_gets_none_added(load):
-    """An older Hermes without ``register_hook`` / ``on_unload``: the push half still sees it has none."""
+    """An older elnox without ``register_hook`` / ``on_unload``: the push half still sees it has none."""
     class Bare:
         session_source = "kept"
 

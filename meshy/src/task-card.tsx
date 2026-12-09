@@ -4,7 +4,7 @@
  * The finished model is downloaded (free) into the plugin's own folder only when the user opens it.
  */
 
-import { Button, Codicon } from '@hermes/plugin-sdk'
+import { Button, Codicon } from '@elnox/plugin-sdk'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { ChatSender } from './chat.ts'

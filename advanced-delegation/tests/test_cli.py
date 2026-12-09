@@ -1,4 +1,4 @@
-"""``hermes delegation config``: driven headlessly through core's real curses menus.
+"""``elnox delegation config``: driven headlessly through core's real curses menus.
 
 Each curses menu the flow opens pops the next fake screen (its queued key presses); typed answers
 come from ``input()``. Only the provider inventory and the price lookup are replaced, so the
@@ -16,14 +16,14 @@ if sys.platform == "win32":
     pytest.skip("curses is not available on Windows", allow_module_level=True)
 import curses  # noqa: E402
 
-import hermes_yaml as yaml  # noqa: E402
+import elnox_yaml as yaml  # noqa: E402
 
 from advanced_delegation_plugin import cli  # noqa: E402
-from hermes_cli import auth_model_picker  # noqa: E402
+from elnox_cli import auth_model_picker  # noqa: E402
 
 # The route editor opens core's public, titled model picker (the same core release as the delegation seam).
 needs_model_picker = pytest.mark.skipif(not hasattr(auth_model_picker, "prompt_model_selection"),
-                                        reason="core without hermes_cli.auth_model_picker.prompt_model_selection")
+                                        reason="core without elnox_cli.auth_model_picker.prompt_model_selection")
 
 DOWN, UP, ENTER, SPACE, QUIT = curses.KEY_DOWN, curses.KEY_UP, 10, ord(" "), ord("q")
 PROVIDER_ROWS = [
@@ -101,17 +101,17 @@ def terminal(monkeypatch):
     monkeypatch.setattr(curses, "wrapper", wrapper)
     monkeypatch.setattr(curses, "curs_set", lambda _v: None)
     monkeypatch.setattr(curses, "has_colors", lambda: False)
-    monkeypatch.setattr("hermes_cli.curses_ui.flush_stdin", lambda: None)
+    monkeypatch.setattr("elnox_cli.curses_ui.flush_stdin", lambda: None)
     monkeypatch.setattr("builtins.input", fake_input)
-    monkeypatch.setattr("hermes_cli.inventory.build_aux_picker_rows", lambda **kw: [dict(r) for r in PROVIDER_ROWS])
-    monkeypatch.setattr("hermes_cli.models_pricing.get_pricing_for_provider", lambda slug, **kw: {})
+    monkeypatch.setattr("elnox_cli.inventory.build_aux_picker_rows", lambda **kw: [dict(r) for r in PROVIDER_ROWS])
+    monkeypatch.setattr("elnox_cli.models_pricing.get_pricing_for_provider", lambda slug, **kw: {})
     yield t
     assert not t.screens, "queued menus were never opened"
     assert not t.lines, "queued answers were never read"
 
 
 def _run(*argv):
-    parser = argparse.ArgumentParser(prog="hermes delegation")
+    parser = argparse.ArgumentParser(prog="elnox delegation")
     cli.setup_parser(parser)
     args = parser.parse_args(list(argv))
     return args.func(args) if hasattr(args, "func") else cli.handle(args)
@@ -146,7 +146,7 @@ def test_show_prints_the_mode_and_routes_without_a_terminal(monkeypatch, capsys,
 
 def test_mode_picker_lists_the_three_modes_and_default_turns_delegation_model_back_on(terminal, capsys, home):
     _write(home, {"delegation": {"backend": "model_map", "model": "sub-model", "provider": "openrouter"}})
-    terminal.menu(UP, ENTER)  # the cursor opens on the current mode (Model routes), like hermes model
+    terminal.menu(UP, ENTER)  # the cursor opens on the current mode (Model routes), like elnox model
     _run("config")
     shown = terminal.shown(0)
     assert "Default" in shown and "Model routes" in shown and "Profile routes" in shown
@@ -168,7 +168,7 @@ def test_add_a_model_route_like_hermes_model_then_finish_in_model_routes_mode(te
     terminal.menu(ENTER)                       # routes list (empty) -> "+ Add a route"
     terminal.type("fast", "Cheap and quick: lookups and summaries.")
     terminal.menu(ENTER)                       # provider picker -> OpenRouter (first configured provider)
-    terminal.menu(ENTER)                       # hermes model's model picker -> first model
+    terminal.menu(ENTER)                       # elnox model's model picker -> first model
     terminal.menu(ENTER)                       # reasoning picker opens on "Inherit parent"
     terminal.menu(DOWN, DOWN, ENTER)           # routes list: fast, + Add a route, Done -> "Done"
     terminal.menu(ENTER)                       # no default yet: default route -> fast
@@ -337,14 +337,14 @@ def test_unchecking_every_profile_clears_the_list_after_confirming(terminal, cap
 def test_profile_routes_without_other_profiles_says_how_to_make_one(terminal, capsys, home):
     terminal.menu(DOWN, DOWN, ENTER)           # Profile routes
     _run("config")
-    assert "hermes profile create" in capsys.readouterr().out
+    assert "elnox profile create" in capsys.readouterr().out
     assert "backend" not in _config(home).get("delegation", {})
 
 
 def test_a_refused_write_ends_with_the_reason_and_exit_1(terminal, capsys, home, monkeypatch):
     cli.store.delegation_section()  # create the home layout first: a managed install never creates it
-    monkeypatch.setattr("hermes_cli.config.is_managed", lambda: True)
-    monkeypatch.setattr("hermes_cli.config.get_managed_system", lambda: "nix")
+    monkeypatch.setattr("elnox_cli.config.is_managed", lambda: True)
+    monkeypatch.setattr("elnox_cli.config.get_managed_system", lambda: "nix")
     terminal.menu(ENTER)                       # Default
     assert _run("config") == 1
     assert "nix" in capsys.readouterr().err.lower()

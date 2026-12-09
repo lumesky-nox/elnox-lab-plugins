@@ -345,6 +345,6 @@ def test_expired_7day_grant_surfaces_clean_relogin_in_status_and_desktop(tmp_pat
     out = capsys.readouterr().out
     assert "session expired for expired@example.com" in out
     assert "7 days" in out
-    assert "hermes auth add google-ai-ultra" in out
+    assert "elnox auth add google-ai-ultra" in out
     assert "legacy pilot" not in out.lower()
     assert "oauth" not in out.lower()

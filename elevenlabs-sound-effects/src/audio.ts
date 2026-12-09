@@ -1,7 +1,7 @@
 // Audio decode, waveform peaks and gapless playback (Web Audio), plus the host doors the card and the
-// library share: where the Hermes backend runs, sending a follow-up to the right chat, saving a download.
+// library share: where the elnox backend runs, sending a follow-up to the right chat, saving a download.
 
-import { host, type PluginContext } from '@hermes/plugin-sdk'
+import { host, type PluginContext } from '@elnox/plugin-sdk'
 
 import { PromiseCache, type SendResult, submitToChat } from './sound.ts'
 
@@ -242,7 +242,7 @@ export function sendToChat(directiveSession: null | string | undefined, text: st
   return submitToChat(host.composer?.submit, directiveSession, text)
 }
 
-/** Bytes for one format through the plugin backend (works against a remote Hermes too). */
+/** Bytes for one format through the plugin backend (works against a remote elnox too). */
 export const fetchAudio = (ctx: PluginContext, id: string, format: string) =>
   ctx.rest<AudioPayload>(`audio?id=${encodeURIComponent(id)}&format=${encodeURIComponent(format)}`, { timeoutMs: 60_000 })
 
@@ -268,7 +268,7 @@ export function errorText(err: unknown): string {
     }
     // The host's own 404s (the route is not mounted for this profile), not one of this plugin's details.
     if (m[1] === '404' && (detail === undefined || detail === 'Not Found' || detail === 'Plugin not found')) {
-      return 'ElevenLabs Sound Effects is not enabled in this profile’s Hermes (or its backend has not loaded it yet). Install or enable it for this profile; a running backend may need a restart.'
+      return 'ElevenLabs Sound Effects is not enabled in this profile’s elnox (or its backend has not loaded it yet). Install or enable it for this profile; a running backend may need a restart.'
     }
     if (typeof detail === 'string') return detail
     return `${m[1]}: ${m[2].slice(0, 200)}`

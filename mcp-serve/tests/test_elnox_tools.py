@@ -1,5 +1,5 @@
-"""``--tools``: the Hermes tool surface on the MCP wire, gated off by default and limited to the
-curated allowlist (never terminal/file/kanban), dispatched through Hermes' real tool registry."""
+"""``--tools``: the elnox tool surface on the MCP wire, gated off by default and limited to the
+curated allowlist (never terminal/file/kanban), dispatched through elnox' real tool registry."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from mcp_serve_plugin import bridge, hermes_tools
+from mcp_serve_plugin import bridge, elnox_tools
 
 _BRIDGE_TOOLS = set(bridge._TOOL_NAMES)
 
@@ -47,7 +47,7 @@ def test_tools_mode_adds_only_allowlisted_available_tools(real_tools):
     assert set(listed) == _BRIDGE_TOOLS | {"web_search", "skills_list", "web_extract", "vision_analyze",
                                            "text_to_speech"}
     assert "terminal" not in listed and "kanban_create" not in listed
-    schema = listed["web_search"].input_schema  # Hermes' own schema, descriptions included
+    schema = listed["web_search"].input_schema  # elnox's own schema, descriptions included
     assert schema["required"] == ["query"] and schema["properties"]["query"]["description"] == "what to look for"
     assert "output_path" not in listed["text_to_speech"].input_schema["properties"]
 
@@ -61,7 +61,7 @@ def test_tools_mode_dispatches_through_handle_function_call(real_tools):
 
 
 def test_tools_only_mode_serves_the_face_without_the_bridge(real_tools):
-    """--tools-only: the curated Hermes tools, none of the ten messaging/approval bridge tools."""
+    """--tools-only: the curated elnox tools, none of the ten messaging/approval bridge tools."""
     server = bridge.create_mcp_server(tools_only=True)
     listed = _listed(server)
     with_bridge = _listed(bridge.create_mcp_server(event_bridge=bridge.EventBridge(), include_tools=True))
@@ -118,15 +118,15 @@ def test_tools_mode_refuses_bare_host_for_vision(real_tools):
 
 
 def test_bare_host_allowance_is_web_extract_only():
-    assert hermes_tools._URL_ARGS["web_extract"][2] is True   # allow_bare
-    assert hermes_tools._URL_ARGS["vision_analyze"][2] is False
+    assert elnox_tools._URL_ARGS["web_extract"][2] is True   # allow_bare
+    assert elnox_tools._URL_ARGS["vision_analyze"][2] is False
 
 
 def test_every_exposed_tool_is_a_registered_hermes_tool():
     """Advertised names must exist in core's registry: --help and README promise them to clients."""
     from model_tools import get_all_tool_names
 
-    assert set(hermes_tools.EXPOSED_TOOLS) <= set(get_all_tool_names())
+    assert set(elnox_tools.EXPOSED_TOOLS) <= set(get_all_tool_names())
 
 
 def test_tools_mode_offers_tool_search_deferred_tools(monkeypatch, require_mcp_2_sdk):
@@ -154,12 +154,12 @@ def test_tools_mode_offers_tool_search_deferred_tools(monkeypatch, require_mcp_2
 def test_tools_mode_follows_the_profiles_cli_toolsets(tmp_path, monkeypatch, require_mcp_2_sdk):
     """Real registry: a profile that enabled only the skills toolset for the CLI exposes no web tools."""
     (tmp_path / "hermes" / "config.yaml").write_text("platform_toolsets:\n  cli: [skills]\n", encoding="utf-8")
-    names = set(hermes_tools.available_tool_specs())
+    names = set(elnox_tools.available_tool_specs())
     assert "skills_list" in names
     assert not names & {"web_search", "web_extract", "text_to_speech", "image_generate"}
 
 
 def test_allowlist_excludes_shell_reaching_tools():
-    exposed = set(hermes_tools.EXPOSED_TOOLS)
+    exposed = set(elnox_tools.EXPOSED_TOOLS)
     assert not exposed & {"terminal", "process", "execute_code", "read_file", "write_file", "patch",
                           "search_files", "delegate_task", "kanban_create", "kanban_complete"}

@@ -38,7 +38,7 @@ from ..target import signals
 PLANNER_VERSION = 4
 PLANNERS = (3, 4)              # what a new standard scan may choose; 3 plans by folder only
 MAX_PARALLEL_WORKERS = 10      # delegates running at once (rolling pool); the whole host limit
-HOST_WORKER_LIMIT = 10         # Hermes delegation.max_concurrent_children default
+HOST_WORKER_LIMIT = 10         # elnox delegation.max_concurrent_children default
 PACKET_LINE_BUDGET = 35_000    # planner 1: reading budget per area packet
 PACKET_FILE_CAP = 400
 MAX_REMAINDER_ROUNDS = 3

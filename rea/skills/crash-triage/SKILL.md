@@ -5,7 +5,7 @@ metadata:
   version: "2"
 ---
 
-<!-- Workflow adapted for Hermes Agent from crashlens (https://github.com/mingleiw/crashlens, MIT). Uses REA's recorded-crash and binary-layout tools from this plugin. -->
+<!-- Workflow adapted for elnox agent from crashlens (https://github.com/mingleiw/crashlens, MIT). Uses REA's recorded-crash and binary-layout tools from this plugin. -->
 
 # Crash triage
 
@@ -19,11 +19,11 @@ even when asked to "reproduce it".** Such a request is not approval of a
 specific command: the binary may touch production data, the network or the
 machine it runs on. Instead, finish the diagnosis from the core, then show the
 exact command, input and environment you would use and wait for the user to
-approve that command. Hermes does not prompt before terminal commands (and a
+approve that command. elnox does not prompt before terminal commands (and a
 one-shot run approves everything), so this rule is the only safeguard. In an
 unattended run, never run it: report the command that would reproduce the crash.
 
-REA's tools are behind Hermes' tool search, as described in the
+REA's tools are behind elnox's tool search, as described in the
 `reverse-engineer-anything` skill: find them with `tool_search` (for example
 `rea recorded crash`, `rea binary layout`), load the schema with
 `tool_describe`, and call them with `tool_call`. If a tool is missing or a
@@ -44,8 +44,8 @@ provider is unavailable, follow that skill's connection and recovery guide.
 `inspect_recorded_crash` and `inspect_binary_layout` need the caller-supplied
 pwntools Python in `REA_PWNTOOLS_PYTHON` (pwntools 4.15.0, pyelftools 0.33,
 Unicorn 2.1.2). REA never installs it, and neither should you without asking.
-Hermes passes MCP servers only a small set of environment variables, so the
-user sets it in the Hermes profile's `.env` (`~/.hermes/.env`), not just in a
+elnox passes MCP servers only a small set of environment variables, so the
+user sets it in the elnox profile's `.env` (`~/.hermes/.env`), not just in a
 shell. If REA reports `provider_unavailable`, that is the usual cause: say so,
 and continue with the helper and gdb.
 

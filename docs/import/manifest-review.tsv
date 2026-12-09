@@ -1,0 +1,29 @@
+manifest	installed name	requires_hermes	updated top-level fields	static result
+accent-picker/plugin.yaml	accent-picker		description, homepage	Core fields, dependencies and configuration values preserved
+advanced-delegation/plugin.yaml	advanced-delegation	>=0.22.5	description, homepage	Core fields, dependencies and configuration values preserved
+agent-importers/plugin.yaml	agent-importers	>=0.21.6	description, homepage	Core fields, dependencies and configuration values preserved
+blender/plugin.json	blender		description, repository	Core fields, dependencies and configuration values preserved
+bubblewrap/plugin.yaml	bubblewrap	>=0.22.6	description, homepage	Core fields, dependencies and configuration values preserved
+camofox/plugin.yaml	camofox		description, homepage	Core fields, dependencies and configuration values preserved
+claude-subscription-directsdk/plugin.yaml	claude-subscription-directsdk-experimental	>=0.21.4	config_schema, description, homepage	Core fields, dependencies and configuration values preserved
+elevenlabs-music/plugin.yaml	elevenlabs-music	>=0.22.0	config_schema, description, homepage	Core fields, dependencies and configuration values preserved
+elevenlabs-sound-effects/plugin.yaml	elevenlabs-sound-effects	>=0.22.0	config_schema, description, homepage	Core fields, dependencies and configuration values preserved
+feishu/plugin.yaml	feishu	>=0.23.4	description, homepage	Core fields, dependencies and configuration values preserved
+google/plugin.yaml	google	>=0.23.6	description	Core fields, dependencies and configuration values preserved
+google-meet/plugin.yaml	google-meet	>=0.23.3	homepage	Core fields, dependencies and configuration values preserved
+hermes-mobile-app-connector/plugin.yaml	hermes-mobile-app-connector	>=0.23.6	description, label, optional_env	Core fields, dependencies and configuration values preserved
+hermes-security/plugin.yaml	hermes-security	>=0.21.5	homepage	Core fields, dependencies and configuration values preserved
+homeassistant/plugin.yaml	homeassistant	>=0.21.5	description, homepage	Core fields, dependencies and configuration values preserved
+langfuse/plugin.yaml	langfuse	>=0.21.7	description, homepage	Core fields, dependencies and configuration values preserved
+mcp-serve/plugin.yaml	mcp-serve	>=0.22.0	description, homepage	Core fields, dependencies and configuration values preserved
+memory-wiki/plugin.yaml	memory-wiki	>=0.21	homepage	Core fields, dependencies and configuration values preserved
+meshy/plugin.json	meshy		description, extensions, homepage, repository	Core fields, dependencies and configuration values preserved
+qqbot/plugin.yaml	qqbot	>=0.23.4	description, homepage	Core fields, dependencies and configuration values preserved
+rea/plugin.json	rea		extensions, homepage, repository	Core fields, dependencies and configuration values preserved
+singularity/plugin.yaml	singularity	>=0.21.6	description, homepage	Core fields, dependencies and configuration values preserved
+snyk/plugin.json	snyk		homepage, repository	Core fields, dependencies and configuration values preserved
+spotify/plugin.yaml	spotify	>=0.21.6	description, homepage, optional_env	Core fields, dependencies and configuration values preserved
+teams-pipeline/plugin.yaml	teams-pipeline	>=0.21.7	description, homepage	Core fields, dependencies and configuration values preserved
+touchdesigner/plugin.json	td		homepage, repository	Core fields, dependencies and configuration values preserved
+weixin/plugin.yaml	weixin	>=0.22.3	description, homepage, requires_env	Core fields, dependencies and configuration values preserved
+xchat/plugin.yaml	xchat	>=0.21.5	description, homepage, optional_env, requires_env	Core fields, dependencies and configuration values preserved

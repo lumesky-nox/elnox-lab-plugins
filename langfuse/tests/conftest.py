@@ -1,9 +1,9 @@
 """Test bootstrap: make the plugin directory importable as the package ``langfuse_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``); tests use
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``); tests use
 a stable alias instead (``langfuse`` itself is the SDK's name). Many tests drop the module from
 ``sys.modules`` and import it again for a clean client cache, so the alias is served by a meta-path
-finder rather than loaded once. Hermes core (``agent``, ``hermes_cli``) must be importable — run with a
+finder rather than loaded once. elnox core (``agent``, ``elnox_cli``) must be importable — run with a
 hermes-agent checkout on ``PYTHONPATH``.
 """
 

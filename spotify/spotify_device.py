@@ -25,7 +25,7 @@ def configured_default_device_name() -> str:
     restart.
     """
     try:
-        from hermes_cli.config import load_config_readonly
+        from elnox_cli.config import load_config_readonly
         config: Any = load_config_readonly()
     except Exception:
         return ""

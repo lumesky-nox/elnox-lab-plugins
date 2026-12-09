@@ -14,9 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli.plugins import PluginManager
-from hermes_cli.plugins_loader import _evict_modules
-from hermes_cli.plugins_manifest import PluginManifest
+from elnox_cli.plugins import PluginManager
+from elnox_cli.plugins_loader import _evict_modules
+from elnox_cli.plugins_manifest import PluginManifest
 
 _FEISHU_DIR = Path(__file__).resolve().parents[1]
 # Appended to the copy's cards/authz.py: later definitions win, so the reloaded helpers answer

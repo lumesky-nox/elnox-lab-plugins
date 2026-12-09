@@ -10,7 +10,7 @@ from gateway.session import SessionSource, build_session_context
 from feishu_plugin.adapter import FeishuAdapter
 from approval_helpers import write_approvers
 from tools import approval as approval_mod
-try:  # approval.gateway_wait since Hermes 0.23.6; tools.approval_gateway_wait before
+try:  # approval.gateway_wait since elnox 0.23.6; tools.approval_gateway_wait before
     from approval.gateway_wait import _ApprovalEntry
 except ImportError:
     from tools.approval_gateway_wait import _ApprovalEntry

@@ -17,10 +17,10 @@ its next turn (one cache break) so the agent's choices follow the new mode in th
 
 Core does both behind ``ctx.delegation_backends`` (``list_backends`` /
 ``set_global_backend(name, session_key=, apply_now=)``). It is a host remote facade, so under
-``plugins.isolation: host`` the save and the rebuild land in the Hermes process the chat runs in, not
+``plugins.isolation: host`` the save and the rebuild land in the elnox process the chat runs in, not
 in the plugin host. Feature-detected: on a core without the API the plugin writes
 ``delegation.backend`` itself through ``store``; on a core whose ``set_global_backend`` has no
-``apply_now``, ``--now`` saves for the next session and says it needs a newer Hermes. When the
+``apply_now``, ``--now`` saves for the next session and says it needs a newer elnox. When the
 configured backend fails, core's error names this command, so the listing flags a backend that cannot
 run and switching away from it is the fix.
 """
@@ -95,7 +95,7 @@ def _detail(mode: str, section: Mapping[str, Any]) -> str:
         return f"subagents use delegation.model: {model}"
     names = _ready(mode, section)
     if not names:
-        return "nothing set up yet (`hermes delegation config`)"
+        return "nothing set up yet (`elnox delegation config`)"
     default = _mode_default(mode, section)
     shown = ", ".join(f"{n} (default)" if n == default else n for n in names)
     noun = "route" if mode == "model_map" else "profile"
@@ -176,7 +176,7 @@ def _preset(words: list[str], section: Mapping[str, Any], session_key: str,
         active = store.active_preset(section)
         if not names:
             if not presets:
-                return "No model-route presets saved. Create one with `hermes delegation preset save NAME`."
+                return "No model-route presets saved. Create one with `elnox delegation preset save NAME`."
             choices = [{"value": name, "label": name + (" (current)" if name == active else "")}
                        for name in presets]
             name = ask_choice("Choose a model-route preset:", choices) if ask_choice else None
@@ -210,8 +210,8 @@ def _preset(words: list[str], section: Mapping[str, Any], session_key: str,
     head = f"Preset {name!r} saved"
     if not now:
         return (f"{head} for the next session (/new). Add --now to rebuild this chat's tools. "
-                "Older Hermes versions that do not pin route settings may use the saved models "
-                "in existing chats before then; update Hermes for next-session isolation.")
+                "Older elnox versions that do not pin route settings may use the saved models "
+                "in existing chats before then; update elnox for next-session isolation.")
     if api is None:
         return f"{head} for the next session (/new). Applying it now needs a newer Hermes."
     try:
@@ -244,7 +244,7 @@ def _save(mode: str, now: bool, api, session_key: str) -> bool:
 def _switch(mode: str, now: bool, section: Mapping[str, Any], saved: str, api, session_key: str) -> str:
     if not _ready(mode, section):
         return (f"{store.mode_label(mode)} has nothing set up yet, so the agent would have nothing to pick. "
-                "Set it up with `hermes delegation config`, then switch.")
+                "Set it up with `elnox delegation config`, then switch.")
     head = f"Delegation mode: {store.mode_label(mode)}"
     if mode == saved and not now:
         return f"{head} is already saved. Add --now to apply it to this chat (rebuilds its tools once)."

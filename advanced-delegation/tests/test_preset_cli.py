@@ -7,7 +7,7 @@ from advanced_delegation_plugin import cli
 
 
 def run(*argv):
-    parser = argparse.ArgumentParser(prog="hermes delegation")
+    parser = argparse.ArgumentParser(prog="elnox delegation")
     cli.setup_parser(parser)
     args = parser.parse_args(argv)
     return args.func(args)

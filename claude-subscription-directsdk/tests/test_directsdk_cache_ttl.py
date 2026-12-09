@@ -1,6 +1,6 @@
 """A delegated child never uses the 1-hour cache tier.
 
-Hermes core clamps a delegated child to 5m (``tools.delegate_tool._apply_child_cache_ttl``: a subagent calls every
+elnox core clamps a delegated child to 5m (``tools.delegate_tool._apply_child_cache_ttl``: a subagent calls every
 few seconds for minutes and is gone, so the 2x write buys retention it never collects). Core can only do that to
 the ``cache_control`` markers it builds, and on this route native places them: a ``claude -p`` turn is Claude
 Code's "main conversation" bucket, which asks for one hour on a subscription within plan usage, so every child

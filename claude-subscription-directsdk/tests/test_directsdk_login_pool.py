@@ -1,8 +1,8 @@
-"""#441 / #37: several Claude logins in one profile, held in Hermes' credential pool.
+"""#441 / #37: several Claude logins in one profile, held in elnox' credential pool.
 
 Core hands the pool row it selected to the client as ``api_key`` (and rebuilds the client with the next row after a
 usage limit). The child must then see exactly that login, whatever the profile's single-login settings say, and a
-signed-out login must leave rotation where `hermes auth list` shows it.
+signed-out login must leave rotation where `elnox auth list` shows it.
 """
 import json
 import os
@@ -23,7 +23,7 @@ REQUEST = dict(model="sonnet", messages=[{"role": "user", "content": "go"}],
 @pytest.mark.parametrize("kind", ["config_dir", "token"])
 def test_a_pooled_login_is_the_only_login_the_child_sees(profile, tmp_path, kind):
     import directsdk
-    from hermes_cli.config import get_config_path
+    from elnox_cli.config import get_config_path
     get_config_path().write_text("plugins:\n  enabled: []\n  entries:\n    %s:\n      settings:\n        claude_config_dir: %s\n"
                                  % (PLUGIN_NAME, json.dumps(str(tmp_path / "profile-setting"))), encoding="utf-8")
     capture = tmp_path / "logins.jsonl"
@@ -65,7 +65,7 @@ def test_hermes_auth_add_and_status_track_each_logins_health(profile, tmp_path, 
     (home / "signed-in").write_text("")
     add = lambda path, label: profile.auth_handler("add", SimpleNamespace(api_key=str(path), label=label, priority=None))
     if not login_pool.pool_supported():
-        with pytest.raises(SystemExit, match="needs a Hermes release"):
+        with pytest.raises(SystemExit, match="needs an elnox release"):
             add(home, "home")
         return
     from agent.credential_pool import STATUS_DEAD, load_pool
@@ -198,7 +198,7 @@ def _status_cli(tmp_path, monkeypatch, login_pool, answer):
                                     {"loggedIn": True, "authMethod": "claude.ai", "apiProvider": "bedrock"}])
 def test_hermes_auth_add_refuses_a_login_that_bills_api_usage(profile, tmp_path, monkeypatch, answer):
     # `claude auth status` says loggedIn for a Console API key or a cloud backend too; a pool row on it would bill
-    # every request to the API. Setup refuses that login with this warning, and so does `hermes auth add`.
+    # every request to the API. Setup refuses that login with this warning, and so does `elnox auth add`.
     login_pool = sys.modules[profile.auth_handler.__module__]
     if not login_pool.pool_supported():
         pytest.skip("core without the external-process pool seam refuses every add")
@@ -301,7 +301,7 @@ def test_hermes_auth_add_allows_setup_token_when_auth_status_is_unknown(profile,
 
 
 def test_pool_login_and_client_refuse_console_api_key(profile, tmp_path, monkeypatch):
-    # #650: a Console API key written outside `hermes auth add` must never be treated as a pooled OAuth token
+    # #650: a Console API key written outside `elnox auth add` must never be treated as a pooled OAuth token
     # or handed to Claude Code as CLAUDE_CODE_OAUTH_TOKEN.
     import directsdk
     import directsdk_setup

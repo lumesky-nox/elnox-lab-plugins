@@ -1,7 +1,7 @@
 [project]
 name = "hermes-mcp-serve"
 version = "1.0.3"
-description = "Run Hermes Agent as an MCP server: messaging bridge plus optional Hermes tools (official plugin)"
+description = "Run elnox agent as an MCP server: messaging bridge plus optional elnox tools"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -14,4 +14,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/mcp-serve"
+Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/mcp-serve"

@@ -1,4 +1,4 @@
-"""register(ctx) wiring: ``hermes mcp-serve`` goes through the public plugin API, and the plugin
+"""register(ctx) wiring: ``elnox mcp-serve`` goes through the public plugin API, and the plugin
 registers no model tools (its tools live on the MCP wire, not in the agent's tool list)."""
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
-"""`GET /sessions/silent` reads the store of the profile Hermes binds the request to.
+"""`GET /sessions/silent` reads the store of the profile elnox binds the request to.
 
-Runs against a real Hermes checkout on PYTHONPATH through the published storage interface;
+Runs against a real elnox checkout on PYTHONPATH through the published storage interface;
 skips without one.
 """
 import pytest
@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from test_push_silent_sessions import load_api
 
-hermes_constants = pytest.importorskip("hermes_constants")
+elnox_constants = pytest.importorskip("elnox_constants")
 persistence_assembly = pytest.importorskip("persistence_assembly")
 sessions_mod = pytest.importorskip("persistence.conversation.sessions")
 messages_mod = pytest.importorskip("persistence.conversation.messages")
@@ -79,16 +79,16 @@ def homes(tmp_path, monkeypatch):
 
 
 def test_a_secondary_profiles_plugin_host_reads_its_own_store(homes):
-    # Hermes strips `?profile=` before forwarding to the work profile's plugin host,
+    # elnox strips `?profile=` before forwarding to the work profile's plugin host,
     # which runs with that profile's home bound.
     api = load_api().push_api
     _root, work = homes
-    token = hermes_constants.set_hermes_home_override(work)
+    token = elnox_constants.set_elnox_home_override(work)
     try:
         assert api.silent() == {"silent": ["cron_work"]}
         assert api.silent(profile="work") == {"silent": ["cron_work"]}
     finally:
-        hermes_constants.reset_hermes_home_override(token)
+        elnox_constants.reset_elnox_home_override(token)
 
 
 def test_the_launch_profile_reads_the_default_store(homes):
@@ -99,7 +99,7 @@ def test_the_launch_profile_reads_the_default_store(homes):
 
 
 def test_an_unbound_request_for_another_profile_reads_that_profile(homes):
-    # Older Hermes leaves every plugin request in the launch profile's home.
+    # Older elnox leaves every plugin request in the launch profile's home.
     api = load_api().push_api
     assert api.silent(profile="work") == {"silent": ["cron_work"]}
 

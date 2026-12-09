@@ -27,8 +27,8 @@ import pytest
 @pytest.fixture(autouse=True)
 def _isolate_hermes_home(tmp_path, monkeypatch):
     """Redirect HERMES_HOME to a temp directory. The env var only: patching
-    ``hermes_constants.get_hermes_home`` would leak into every core module that first imports the
-    name during the test (``from hermes_constants import get_hermes_home``)."""
+    ``elnox_constants.get_elnox_home`` would leak into every core module that first imports the
+    name during the test (``from elnox_constants import get_elnox_home``)."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     return tmp_path
 
@@ -115,7 +115,7 @@ def populated_sessions_dir(sessions_dir, sample_sessions):
     return sessions_dir
 
 def _create_test_db(db_path, session_id, messages):
-    """Create a minimal SQLite DB mimicking hermes_state schema."""
+    """Create a minimal SQLite DB mimicking elnox_state schema."""
     conn = sqlite3.connect(str(db_path))
     conn.execute("""
         CREATE TABLE IF NOT EXISTS sessions (
@@ -763,7 +763,7 @@ class TestMCPToolParameterCoercion:
 
 class TestE2EMessagesSend:
     def test_send_dispatches_to_current_sender(self, fake_mcp_server, _event_loop, monkeypatch):
-        outbound_send = pytest.importorskip("gateway.outbound.send", reason="requires the current Hermes sender layout")
+        outbound_send = pytest.importorskip("gateway.outbound.send", reason="requires the current elnox sender layout")
 
         sender = MagicMock(return_value='{"success": true}')
         monkeypatch.setattr(outbound_send, "send_message_tool", sender)
@@ -1330,7 +1330,7 @@ class TestEventBridgePollE2E:
         """A WAL-mode commit lands in state.db-wal; state.db's own mtime moves only at a
         checkpoint, so a gate keyed on the main file alone kept new messages undelivered."""
         from mcp_serve_plugin import bridge as mcp_serve
-        from hermes_state import SessionDB
+        from elnox_state import SessionDB
 
         def commit_message(role, content, ts):
             # Another process's connection: its commit lands in the WAL like a gateway turn's.
@@ -1365,7 +1365,7 @@ class TestEventBridgePollE2E:
         """A commit in the same coarse mtime tick as the baseline leaves every stat field the
         same; the gate must still see it."""
         from mcp_serve_plugin import bridge as mcp_serve
-        from hermes_state import SessionDB
+        from elnox_state import SessionDB
 
         db = SessionDB(tmp_path / "state.db")
         try:
@@ -1394,7 +1394,7 @@ class TestEventBridgePollE2E:
         the gate exactly once: a gate that distrusts recent mtimes re-polls for seconds after every
         write, and a gateway writing that often keeps the bridge in permanent full-poll mode."""
         from mcp_serve_plugin import bridge as mcp_serve
-        from hermes_state import SessionDB
+        from elnox_state import SessionDB
 
         db = SessionDB(tmp_path / "state.db")
         try:
@@ -1429,7 +1429,7 @@ class TestEventBridgePollE2E:
         """``#``/``?``/``%xx`` in HERMES_HOME must not truncate or re-decode the read-only URI: the
         gate would then watch some other (empty) database whose version never follows state.db."""
         from mcp_serve_plugin import bridge as mcp_serve
-        from hermes_state import SessionDB
+        from elnox_state import SessionDB
 
         home = tmp_path / home_name
         home.mkdir()

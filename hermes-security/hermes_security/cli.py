@@ -1,4 +1,4 @@
-"""JSON CLI for Hermes users and worker submissions; stdlib-only and lazy."""
+"""JSON CLI for elnox users and worker submissions; stdlib-only and lazy."""
 from __future__ import annotations
 
 import argparse

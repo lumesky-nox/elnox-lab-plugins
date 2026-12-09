@@ -1,10 +1,8 @@
-<p align="center"><img src="../assets/google-meet.jpg" alt="Google Meet: official Hermes Agent plugin" width="100%"></p>
-
 # google-meet plugin
 
-> Part of the [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly bundled with Hermes core as `google_meet`; existing users are migrated automatically.
+> Part of [elnox plugins](../README.md). Formerly bundled with Hermes core as `google_meet`.
 
-Let the hermes agent join a Google Meet call, transcribe it, optionally speak
+Let the elnox agent join a Google Meet call, transcribe it, optionally speak
 in it, and do the followup work afterwards.
 
 ## What ships
@@ -70,7 +68,7 @@ Without v2: the "realtime" path is skipped; transcribe runs alone.
 ## Local quick start
 
 ```bash
-hermes plugins install google-meet
+elnox plugins install lumesky-nox/elnox-lab-plugins#google-meet
 hermes meet install                                      # Chromium
 hermes meet setup                                        # preflight
 hermes meet auth                                         # optional
@@ -113,7 +111,7 @@ Transcribe mode turns the camera and the mic off before joining and never unmute
 
 On the node machine (e.g. user's Mac with a signed-in Chrome):
 ```bash
-hermes plugins install google-meet
+elnox plugins install lumesky-nox/elnox-lab-plugins#google-meet
 hermes meet install
 hermes meet node run --display-name my-mac --host 0.0.0.0 --port 18789
 # prints the bearer token on first run; copy it
@@ -138,13 +136,13 @@ Read off the code at this commit (paths are in this directory):
 | Realtime mode: the session instructions, the voice name and each `meet_say` text | OpenAI, over `wss://api.openai.com/v1/realtime`, with `HERMES_MEET_REALTIME_KEY` (or `OPENAI_API_KEY`). OpenAI sends back synthesized speech (PCM), which is written to `speaker.pcm` and played into the virtual microphone, so it reaches the meeting through Google Meet | `realtime/openai_client.py` `RealtimeSession.connect` (`session.update`), `speak` (`conversation.item.create` with `input_text`, `response.create`); `meet_bot.py` `_start_pcm_pump` |
 | Meeting audio | Never sent to OpenAI or anywhere else by the plugin: no audio is read from the call. Barge-in sends only `response.cancel`, triggered by a caption | `realtime/openai_client.py` `cancel_response` |
 | Remote node mode: requests (Meet URL, guest name, duration, `meet_say` text) and replies (status, transcript lines) | The node you approved, over a plain WebSocket (`ws://`, no TLS built in) with the shared token in every request. The node then does all of the above from its own machine | `node/client.py`, `node/protocol.py`, `node/server.py` |
-| Installation | `hermes meet install` downloads Chromium through Hermes and, with `--realtime`, asks before running `apt-get` or `brew` for audio tools | `cli.py` `_cmd_install` |
+| Installation | `hermes meet install` downloads Chromium through elnox and, with `--realtime`, asks before running `apt-get` or `brew` for audio tools | `cli.py` `_cmd_install` |
 
 ## Caption language
 
 Meet picks a caption language for each participant. Set the exact name shown in Meet's English
 caption settings (for example, `French`) in the profile that runs Chromium. For a remote node,
-set it in the node's Hermes profile.
+set it in the node's elnox profile.
 
 ```yaml
 plugins:

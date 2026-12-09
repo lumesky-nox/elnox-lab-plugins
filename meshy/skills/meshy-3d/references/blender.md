@@ -19,8 +19,8 @@ Two plugin settings (Settings > Plugins > Meshy, stored in `plugins.entries.mesh
 Read them with the terminal tool:
 
 ```
-hermes config get plugins.entries.meshy.settings.blender_handoff   # "Config key not set" (exit 1) = ask
-hermes config get plugins.entries.meshy.settings.blender_path
+elnox config get plugins.entries.meshy.settings.blender_handoff   # "Config key not set" (exit 1) = ask
+elnox config get plugins.entries.meshy.settings.blender_path
 ```
 
 - `never`: do not offer. `always`: offer the copy after every download without the first-time
@@ -29,7 +29,7 @@ hermes config get plugins.entries.meshy.settings.blender_path
   "Blender is installed: want an optimized copy for game testing (packed textures, optional
   triangle budget) plus a .blend? Runs locally, no additional Meshy credits. Should I always
   offer this, or never?" If the user answers always/never, persist it:
-  `hermes config set plugins.entries.meshy.settings.blender_handoff always` (or `never`).
+  `elnox config set plugins.entries.meshy.settings.blender_handoff always` (or `never`).
   Settings > Plugins > Meshy shows the same value.
 
 ## 2. Find Blender

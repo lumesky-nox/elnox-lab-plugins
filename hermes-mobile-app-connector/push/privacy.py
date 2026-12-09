@@ -1,6 +1,6 @@
 """Private notification previews. No plaintext network fallback, ever.
 
-AES-256-GCM key stays in the Hermes home and paired devices' Keychains.
+AES-256-GCM key stays in the elnox home and paired devices' Keychains.
 The relay capability is deliberately NOT an encryption key.
 """
 import base64
@@ -46,8 +46,8 @@ def _exclusive_lock(path):
 
 def _home():
     try:
-        from hermes_constants import get_hermes_home
-        return Path(get_hermes_home())
+        from elnox_constants import get_elnox_home
+        return Path(get_elnox_home())
     except ImportError:
         return Path(os.getenv("HERMES_HOME", str(Path.home() / ".hermes")))
 
@@ -111,7 +111,7 @@ def protect(payload, install_key):
     if session:
         public["session_id"] = session
     source = str(meta.get("source") or meta.get("platform") or "").lower()
-    # "gui": the unified runtime's (Hermes 0.22.1+) label for app and Desktop sessions alike.
+    # "gui": the unified runtime's (elnox 0.22.1+) label for app and Desktop sessions alike.
     if source in {"desktop", "gui", "ios", "android", "mobile", "web", "cli", "tui", "subagent"}:
         public["source"] = source
     if meta.get("is_subagent") is True or source == "subagent" or session.startswith("subagent_"):
@@ -120,7 +120,7 @@ def protect(payload, install_key):
     # by it for a device that chose so. Only a Desktop reply carries it: the relay reads it for no other.
     if kind == "reply" and source == "desktop" and isinstance(meta.get("desktop_active"), bool):
         public["desktop_active"] = meta["desktop_active"]
-    safe = {"title": "Hermes Agent", "body": "New activity. Open Hermes Agent to view.",
+    safe = {"title": "elnox agent", "body": "New activity. Open elnox agent to view.",
             "kind": kind, "hermes": public}
     try:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -135,7 +135,7 @@ def protect(payload, install_key):
         meta = {k: str(v)[:_FIELD_LIMITS.get(k, 256)] for k, v in meta.items()
                 if k in {"profile", "profile_name", "session_id", "session_key", "kind", "request_id", "question_id",
                          "answer_mode", "platform", "source"}}
-        private = {"title": str(payload.get("title") or "Hermes Agent")[:100],
+        private = {"title": str(payload.get("title") or "elnox agent")[:100],
                    "subtitle": str(payload.get("subtitle") or "")[:100],
                    "body": str(payload.get("body") or "New activity.")[:600],
                    "thread_id": str(payload.get("thread_id") or "")[:256],

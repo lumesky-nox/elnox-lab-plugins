@@ -1,7 +1,7 @@
 """Test bootstrap: import the plugin directory as the package ``bubblewrap_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Hermes core
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
 (``agent``, ``tools``, ...) must be importable: run with a hermes-agent checkout on ``PYTHONPATH``.
 
 bwrap is Linux-only and the plugin declares ``platforms: [linux]``, so off Linux only the provider
@@ -49,9 +49,9 @@ def _isolated_hermes_home(tmp_path, monkeypatch):
     home = tmp_path / "hermes_test"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
-    import hermes_constants
+    import elnox_constants
 
-    monkeypatch.setattr(hermes_constants, "_PINNED_PROCESS_HERMES_HOME", None, raising=False)
+    monkeypatch.setattr(elnox_constants, "_PINNED_PROCESS_ELNOX_HOME", None, raising=False)
 
 
 @pytest.fixture

@@ -25,7 +25,7 @@ from agent.secret_scope import (
     set_multiplex_active,
     set_secret_scope,
 )
-from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
+from elnox_constants import get_elnox_home, reset_elnox_home_override, set_elnox_home_override
 
 
 def _observe(routed_home: Path) -> tuple:
@@ -33,7 +33,7 @@ def _observe(routed_home: Path) -> tuple:
         secret = get_secret("FEISHU_PROBE_TOKEN")
     except UnscopedSecretError:
         secret = "<unscoped>"
-    return ("routed" if Path(get_hermes_home()) == routed_home else "launch", secret)
+    return ("routed" if Path(get_elnox_home()) == routed_home else "launch", secret)
 
 
 @pytest.fixture
@@ -42,13 +42,13 @@ def routed_scope(tmp_path):
     routed_home = tmp_path / "profiles" / "b"
     routed_home.mkdir(parents=True)
     set_multiplex_active(True)
-    home_token = set_hermes_home_override(str(routed_home))
+    home_token = set_elnox_home_override(str(routed_home))
     secret_token = set_secret_scope({"FEISHU_PROBE_TOKEN": "routed-value"})
     try:
         yield routed_home
     finally:
         reset_secret_scope(secret_token)
-        reset_hermes_home_override(home_token)
+        reset_elnox_home_override(home_token)
         set_multiplex_active(False)
 
 
@@ -95,17 +95,17 @@ def test_drive_comment_agent_turn_binds_the_unscoped_launch_profile(tmp_path):
     launch_home.mkdir()
     seen = {}
 
-    # The comment entry point enters core's async twin; since Hermes 0.23.6 that twin builds the scope
+    # The comment entry point enters core's async twin; since elnox 0.23.6 that twin builds the scope
     # itself instead of entering launch_profile_scope_if_multiplexed, so patch the twin.
     @asynccontextmanager
     async def _launch_scope():
-        home_token = set_hermes_home_override(str(launch_home))
+        home_token = set_elnox_home_override(str(launch_home))
         secret_token = set_secret_scope({"FEISHU_PROBE_TOKEN": "launch-value"})
         try:
             yield
         finally:
             reset_secret_scope(secret_token)
-            reset_hermes_home_override(home_token)
+            reset_elnox_home_override(home_token)
 
     def _fake_agent(prompt, client, session_key=""):
         seen["turn"] = _observe(launch_home)

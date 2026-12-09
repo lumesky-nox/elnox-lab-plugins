@@ -1,4 +1,4 @@
-import { host } from '@hermes/plugin-sdk'
+import { host } from '@elnox/plugin-sdk'
 
 import { type EventOrigin, taskIdFrom } from './active.ts'
 

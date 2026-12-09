@@ -1,9 +1,9 @@
-"""An Anthropic API credential Hermes holds for its own ``anthropic`` provider never reaches Claude Code.
+"""An Anthropic API credential elnox holds for its own ``anthropic`` provider never reaches Claude Code.
 
-Hermes loads ``~/.hermes/.env`` into its process, so ``ANTHROPIC_API_KEY`` set for the ``anthropic``
+elnox loads ``~/.hermes/.env`` into its process, so ``ANTHROPIC_API_KEY`` set for the ``anthropic``
 provider is inherited by this plugin too. Claude Code would sign in with that key and bill API usage
 instead of the subscription; the turn path refused it instead, so picking a subscription model failed
-(and Hermes fell back to another provider) whenever the same Hermes also used the API-key provider.
+(and elnox fell back to another provider) whenever the same elnox also used the API-key provider.
 
 Each test reads the environment the fake CLI actually received.
 """
@@ -22,7 +22,7 @@ CREDENTIALS = {
 
 
 def _inherited_turn_env(profile, tmp_path, monkeypatch):
-    """A turn as the gateway runs it: no explicit env, so the child inherits Hermes' own process env."""
+    """A turn as the gateway runs it: no explicit env, so the child inherits elnox's own process env."""
     for key, value in CREDENTIALS.items():
         monkeypatch.setenv(key, value)
     monkeypatch.setenv("ENV_CAPTURE", str(tmp_path / "env.jsonl"))
@@ -54,7 +54,7 @@ BOOTSTRAP = {"OP_SERVICE_ACCOUNT_TOKEN": "ops_test", "BWS_ACCESS_TOKEN": "bws-te
 
 @pytest.mark.parametrize("child", ["discovery", "turn"])
 def test_a_secret_source_bootstrap_token_never_reaches_the_child(profile, tmp_path, monkeypatch, child):
-    """`secrets.onepassword` needs OP_SERVICE_ACCOUNT_TOKEN in Hermes' process env; core keeps it from every
+    """`secrets.onepassword` needs OP_SERVICE_ACCOUNT_TOKEN in elnox' process env; core keeps it from every
     child (Tier 1), and the plugin's own child env used to carry it to Claude Code."""
     for key, value in BOOTSTRAP.items():
         monkeypatch.setenv(key, value)

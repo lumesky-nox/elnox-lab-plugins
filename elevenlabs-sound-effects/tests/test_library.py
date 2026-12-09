@@ -15,7 +15,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 import pytest
 
 PLUGIN = "elevenlabs-sound-effects"
@@ -63,8 +63,8 @@ def stand_in():
 
 def _load(home: Path, plugin_root: Path, stand_in: _StandIn, monkeypatch):
     """The plugin installed in ``home`` and loaded by a fresh core ``PluginManager`` (real discovery)."""
-    from hermes_cli import plugins as plugins_mod
-    from hermes_cli.plugins import PluginManager
+    from elnox_cli import plugins as plugins_mod
+    from elnox_cli.plugins import PluginManager
     from tools.registry import registry
 
     target = home / "plugins" / PLUGIN
@@ -137,7 +137,7 @@ def test_each_generation_is_recorded_and_served_to_the_desktop(loaded, api, stan
     assert base64.b64decode(audio["data_url"].split(",", 1)[1]) == AUDIO
 
     # The record lives in the plugin's own data dir (the one ctx.state uses), never in the plugin folder.
-    from hermes_cli.plugins_state import PluginState
+    from elnox_cli.plugins_state import PluginState
 
     assert (PluginState(PLUGIN).data_dir / "sounds.jsonl").is_file()
     assert not list((_hermes_home / "plugins" / PLUGIN).rglob("sounds.jsonl"))
@@ -278,7 +278,7 @@ def _write_tone(path: Path, seconds: float = 0.5, rate: int = 48000) -> None:
         out.writeframes(b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / rate)))
                                  for i in range(int(seconds * rate))))
 
-# How a generated sound reaches the user: the plain ``MEDIA:`` line, which every surface plays. Hermes
+# How a generated sound reaches the user: the plain ``MEDIA:`` line, which every surface plays. elnox
 # Desktop upgrades it to the plugin's sound card by itself (its tool-media renderer seam maps the path to
 # the tool call that produced it). The length reported is the length of the audio ElevenLabs returned.
 

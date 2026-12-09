@@ -1,9 +1,9 @@
 """Test bootstrap and shared fixture.
 
-The standalone plugin imports Hermes core (`providers`, `agent`) from a checkout: set
+The standalone plugin imports elnox core (`providers`, `agent`) from a checkout: set
 ``HERMES_AGENT_REPO`` to your hermes-agent clone (default ``~/.hermes/hermes-agent``).
 
-``profile`` loads this repo exactly as `hermes plugins install` leaves it —
+``profile`` loads this repo exactly as `elnox plugins install` leaves it —
 ``$HERMES_HOME/plugins/<name>/`` with ``kind: model-provider`` — through core's provider discovery.
 """
 import os

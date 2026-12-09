@@ -153,7 +153,7 @@ def test_extract_subject_candidates_hyphenated_title_alias(memory_wiki_core):
 
 def test_build_memory_overview_aggregates_subjects_and_daily_logs(memory_wiki_core, tmp_path, hermes_home):
     build_memory_overview = memory_wiki_core.build_memory_overview
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=tmp_path / "state.db")
     try:
@@ -193,7 +193,7 @@ def test_memory_subject_and_daily_log_detail_lookup_and_query_filter(memory_wiki
     build_memory_subjects = memory_wiki_core.build_memory_subjects
     get_daily_log = memory_wiki_core.get_daily_log
     get_memory_subject = memory_wiki_core.get_memory_subject
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=tmp_path / "state.db")
     try:
@@ -363,7 +363,7 @@ def _dated_session(db, db_path, session_id, messages, *, hidden=False):
 
 
 def test_build_hidden_session_subjects_and_daily_logs(memory_wiki_core, tmp_path):
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=tmp_path / "state.db")
     try:
@@ -378,7 +378,7 @@ def test_build_hidden_session_subjects_and_daily_logs(memory_wiki_core, tmp_path
 
 
 def test_build_forever_session_buckets_messages_by_day(memory_wiki_core, tmp_path):
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=tmp_path / "state.db")
     try:
@@ -409,7 +409,7 @@ def test_build_forever_session_buckets_messages_by_day(memory_wiki_core, tmp_pat
 
 
 def test_build_single_day_session_unchanged(memory_wiki_core, tmp_path):
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=tmp_path / "state.db")
     try:

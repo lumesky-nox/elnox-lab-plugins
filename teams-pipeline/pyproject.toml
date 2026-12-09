@@ -1,7 +1,7 @@
 [project]
 name = "hermes-teams-pipeline"
 version = "0.2.2"
-description = "Microsoft Teams meeting transcript and summary pipeline for Hermes Agent (official plugin)"
+description = "Microsoft Teams meeting transcript and summary pipeline for elnox agent"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -11,4 +11,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/teams-pipeline"
+Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/teams-pipeline"

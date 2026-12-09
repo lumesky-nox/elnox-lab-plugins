@@ -5,10 +5,10 @@ import importlib
 import sys
 
 import pytest
-from hermes_constants import (
-    hermes_home_key,
-    reset_hermes_home_override,
-    set_hermes_home_override,
+from elnox_constants import (
+    elnox_home_key,
+    reset_elnox_home_override,
+    set_elnox_home_override,
 )
 
 
@@ -51,11 +51,11 @@ class Client:
 
 @contextlib.contextmanager
 def profile(home):
-    token = set_hermes_home_override(home)
+    token = set_elnox_home_override(home)
     try:
         yield
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
 
 
 @pytest.fixture
@@ -67,8 +67,8 @@ def plugin(monkeypatch, tmp_path):
     for home in homes:
         home.mkdir()
         with profile(home):
-            clients[hermes_home_key()] = Client()
-    monkeypatch.setattr(module, "_build_client", lambda: clients[hermes_home_key()])
+            clients[elnox_home_key()] = Client()
+    monkeypatch.setattr(module, "_build_client", lambda: clients[elnox_home_key()])
     monkeypatch.setattr(module.atexit, "register", lambda callback: None)
     monkeypatch.setattr(module, "propagate_attributes", None)
     return module, homes, clients
@@ -162,7 +162,7 @@ def test_sessionless_trace_exports_no_profile_namespace(plugin, monkeypatch):
 
     monkeypatch.setattr(module, "propagate_attributes", capture)
     with profile(homes[0]):
-        home_key = hermes_home_key()
+        home_key = elnox_home_key()
         open_turn(module, session_id="")
     assert exported, "the root trace did not propagate its attributes"
     session = exported[0]["session_id"]
@@ -186,14 +186,14 @@ class _OptInByHome:
         return None
 
     def get_config(self, name, default=False):
-        return self.opt_in.get(hermes_home_key(), False) if name == "end_user_attribution" else default
+        return self.opt_in.get(elnox_home_key(), False) if name == "end_user_attribution" else default
 
 
 def _opt_in(module, homes, a_enabled, b_enabled):
     keys = []
     for home in homes:
         with profile(home):
-            keys.append(hermes_home_key())
+            keys.append(elnox_home_key())
     module._PLUGIN_CTX = _OptInByHome({keys[0]: a_enabled, keys[1]: b_enabled})
     return keys
 

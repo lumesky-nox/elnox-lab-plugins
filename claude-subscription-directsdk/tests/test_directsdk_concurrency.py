@@ -1,4 +1,4 @@
-"""#329: one Hermes process runs at most ``max_concurrent`` Claude Code turn processes at once.
+"""#329: one elnox process runs at most ``max_concurrent`` Claude Code turn processes at once.
 
 Each fake native records when it starts and exits and how many fakes were alive when it started, in its own
 log file: appends from several processes to one file are not atomic on Windows and lose lines.
@@ -54,7 +54,7 @@ def natives(tmp_path, monkeypatch):
     log.mkdir()
 
     def limit(n):
-        # Where `hermes config set plugins.entries.<id>.settings.max_concurrent <n>` writes it.
+        # Where `elnox config set plugins.entries.<id>.settings.max_concurrent <n>` writes it.
         (home / 'config.yaml').write_text('plugins:\n  entries:\n    claude-subscription-directsdk-experimental:\n'
                                           f'      settings:\n        max_concurrent: {n}\n', encoding='utf-8')
 

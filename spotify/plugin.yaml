@@ -3,11 +3,11 @@ label: Spotify
 kind: standalone
 version: 2.2.1
 author: NousResearch
-homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/spotify
+homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/spotify
 description: >
-  Spotify for Hermes Agent: seven tools (playback, devices, queue, search,
+  Spotify for elnox agent: seven tools (playback, devices, queue, search,
   playlists, albums, library) over the Spotify Web API, plus
-  `hermes spotify login|status|logout` (loopback PKCE with your own Spotify
+  `elnox spotify login|status|logout` (loopback PKCE with your own Spotify
   developer app) and a `/spotify play|pause|skip|np|queue` slash command.
   Playback control needs Spotify Premium and an active
   Spotify Connect device. Formerly built into Hermes core.
@@ -23,7 +23,7 @@ provides_tools:
 provides_hooks: []
 optional_env:
   - name: HERMES_SPOTIFY_CLIENT_ID
-    description: "Client ID of your Spotify developer app (`hermes spotify login` asks for it and saves it)"
+    description: "Client ID of your Spotify developer app (`elnox spotify login` asks for it and saves it)"
     prompt: "Spotify Client ID"
     password: false
   - name: HERMES_SPOTIFY_REDIRECT_URI

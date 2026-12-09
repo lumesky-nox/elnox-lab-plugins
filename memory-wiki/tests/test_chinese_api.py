@@ -8,7 +8,7 @@ from urllib.parse import quote
 def test_chinese_subjects_api_round_trip_without_database_writes(hermes_home, plugin_api):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     database = hermes_home / "state.db"
     raw_messages = {

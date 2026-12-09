@@ -1,4 +1,4 @@
-"""The bundled ``openclaw_to_hermes.py`` migration script, ported from core's
+"""The bundled ``openclaw_to_elnox.py`` migration script, ported from core's
 ``tests/skills/test_openclaw_migration.py``."""
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ SCRIPT_PATH = (
     / "skills"
     / "openclaw-migration"
     / "scripts"
-    / "openclaw_to_hermes.py"
+    / "openclaw_to_elnox.py"
 )
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location("openclaw_to_hermes", SCRIPT_PATH)
+    spec = importlib.util.spec_from_file_location("openclaw_to_elnox", SCRIPT_PATH)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     sys.modules[spec.name] = module
@@ -38,12 +38,12 @@ def test_extract_markdown_entries_promotes_heading_context():
 
 ### Active Projects
 
-- Hermes Agent
+- elnox agent
 """
     entries = mod.extract_markdown_entries(text)
     assert "Tyler Williams: Founder of VANTA Research" in entries
     assert "Tyler Williams: Timezone: America/Los_Angeles" in entries
-    assert "Tyler Williams > Active Projects: Hermes Agent" in entries
+    assert "Tyler Williams > Active Projects: elnox agent" in entries
 
 
 
@@ -201,7 +201,7 @@ def test_readable_config_keeps_every_pre_existing_key(tmp_path: Path):
 
     migrator.migrate()
 
-    import hermes_yaml as yaml
+    import elnox_yaml as yaml
 
     merged = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     assert merged["model"] == "hermes-4-405b"
@@ -318,7 +318,7 @@ def test_migrator_optionally_imports_supported_secrets_and_messaging_settings(tm
     migrator.migrate()
 
     env_text = (target / ".env").read_text(encoding="utf-8")
-    # Hermes dropped MESSAGING_CWD: OpenClaw's workspace becomes terminal.cwd in config.yaml.
+    # elnox dropped MESSAGING_CWD: OpenClaw's workspace becomes terminal.cwd in config.yaml.
     assert "MESSAGING_CWD" not in env_text
     assert mod.load_yaml_file(target / "config.yaml")["terminal"]["cwd"] == "/tmp/openclaw-workspace"
     assert "TELEGRAM_ALLOWED_USERS=111,222" in env_text
@@ -326,7 +326,7 @@ def test_migrator_optionally_imports_supported_secrets_and_messaging_settings(tm
 
 
 def test_a_workspace_inside_the_openclaw_dir_is_not_made_the_working_directory(tmp_path: Path, monkeypatch):
-    """``~/.openclaw/workspace`` (OpenClaw's default, spelled with ``~``) stays OpenClaw's: Hermes would
+    """``~/.openclaw/workspace`` (OpenClaw's default, spelled with ``~``) stays OpenClaw's: elnox would
     otherwise run in the old workspace and pick up its AGENTS.md / MEMORY.md."""
     mod = load_module()
     monkeypatch.setenv("HOME", str(tmp_path))  # what ``~`` expands to (POSIX)
@@ -633,13 +633,13 @@ def test_skill_installs_cleanly_under_skills_guard():
 
 def test_rebrand_text_replaces_openclaw_variants():
     mod = load_module()
-    # Mixed-case / capitalized matches → capital-H ``Hermes``.
-    assert mod.rebrand_text("OpenClaw prefers Python 3.11") == "Hermes prefers Python 3.11"
-    assert mod.rebrand_text("I told Open Claw to use dark mode") == "I told Hermes to use dark mode"
-    assert mod.rebrand_text("Open-Claw config is great") == "Hermes config is great"
-    assert mod.rebrand_text("OPENCLAW uses tools well") == "Hermes uses tools well"
+    # Mixed-case / capitalized matches → capital-H ``elnox``.
+    assert mod.rebrand_text("OpenClaw prefers Python 3.11") == "elnox prefers Python 3.11"
+    assert mod.rebrand_text("I told Open Claw to use dark mode") == "I told elnox to use dark mode"
+    assert mod.rebrand_text("Open-Claw config is great") == "elnox config is great"
+    assert mod.rebrand_text("OPENCLAW uses tools well") == "elnox uses tools well"
     # All-lowercase matches → lowercase ``hermes``; this preserves the
-    # real filesystem path ``~/.hermes`` (Hermes home) when rebranding
+    # real filesystem path ``~/.hermes`` (elnox home) when rebranding
     # memory entries that reference ``~/.openclaw`` or ``openclaw`` prose.
     assert mod.rebrand_text("openclaw should always respond concisely") == "hermes should always respond concisely"
 

@@ -1,7 +1,7 @@
 """Baseline public guarded writer and optional public transaction compatibility."""
 import pytest
-import hermes_yaml as yaml
-from hermes_cli import config
+import elnox_yaml as yaml
+from elnox_cli import config
 from advanced_delegation_plugin import store
 
 
@@ -92,7 +92,7 @@ def test_public_transaction_errors_never_fall_back(tmp_path, monkeypatch, error)
 
 @pytest.mark.parametrize("baseline", [False, True])
 def test_writer_uses_host_bound_profile_not_launch_environment(tmp_path, monkeypatch, baseline):
-    from hermes_constants import set_hermes_home_override, reset_hermes_home_override
+    from elnox_constants import set_elnox_home_override, reset_elnox_home_override
 
     if baseline:
         monkeypatch.delattr(config, "update_user_config", raising=False)
@@ -102,12 +102,12 @@ def test_writer_uses_host_bound_profile_not_launch_environment(tmp_path, monkeyp
     work.mkdir()
     target = work / "config.yaml"
     target.write_text("delegation:\n  backend: default\n")
-    token = set_hermes_home_override(work)
+    token = set_elnox_home_override(work)
     try:
         store.set_mode("model_map")
         assert store.current_mode(store.delegation_section()) == "model_map"
         assert yaml.safe_load(target.read_text())["delegation"]["backend"] == "model_map"
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
     assert launch.read_text() == "delegation:\n  backend: default\n"
     assert store.current_mode(store.delegation_section()) == "default"

@@ -38,7 +38,7 @@ class _FakePersistenceError(Exception):
 
 
 class _FakeStoreRegistry:
-    """In-memory stand-in for Hermes' published storage interface (runs in stubbed mode too)."""
+    """In-memory stand-in for elnox' published storage interface (runs in stubbed mode too)."""
 
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -133,10 +133,10 @@ def fake_storage(tmp_path, monkeypatch):
     assembly_mod.store_exists = registry.store_exists
     assembly_mod.open_persistence_reader = registry.open_reader
 
-    constants_mod = types.ModuleType("hermes_constants")
+    constants_mod = types.ModuleType("elnox_constants")
     constants_mod.PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-    constants_mod.get_default_hermes_root = lambda: tmp_path
-    constants_mod.get_hermes_home = lambda: Path(os.getenv("HERMES_HOME", str(tmp_path)))
+    constants_mod.get_default_elnox_root = lambda: tmp_path
+    constants_mod.get_elnox_home = lambda: Path(os.getenv("HERMES_HOME", str(tmp_path)))
     constants_mod.named_profile_home = lambda p: Path(p) if Path(p).parent.name == "profiles" else None
     constants_mod.profile_name_for_home = lambda p: (
         Path(p).name if Path(p).parent.name == "profiles" else "default"
@@ -148,7 +148,7 @@ def fake_storage(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "persistence.conversation.sessions", sessions_mod)
     monkeypatch.setitem(sys.modules, "persistence.conversation.messages", messages_mod)
     monkeypatch.setitem(sys.modules, "persistence_assembly", assembly_mod)
-    monkeypatch.setitem(sys.modules, "hermes_constants", constants_mod)
+    monkeypatch.setitem(sys.modules, "elnox_constants", constants_mod)
     return registry
 
 
@@ -221,7 +221,7 @@ def test_route_validates_the_profile_and_reads_its_store(tmp_path, monkeypatch, 
     aria.mkdir(parents=True)
     (aria / "config.yaml").write_text("{}\n")
     fake_storage.seed(tmp_path, RUNS)
-    # The request is bound to the default profile; `?profile=` asks for another (older Hermes).
+    # The request is bound to the default profile; `?profile=` asks for another (older elnox).
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
 
     app = FastAPI()

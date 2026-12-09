@@ -1,4 +1,4 @@
-"""Claude Subscription DirectSDK (Experimental) — standalone Hermes model-provider registration."""
+"""Claude Subscription DirectSDK (Experimental) — standalone elnox model-provider registration."""
 from datetime import datetime, timezone
 import logging
 import os
@@ -7,7 +7,7 @@ import shutil
 from providers import register_provider
 from providers.base import ProviderProfile
 
-# Dual import: the Hermes loader imports this directory as a package; the flat test path does not.
+# Dual import: the elnox loader imports this directory as a package; the flat test path does not.
 try:
     from .model_catalog import ALIASES, MODEL_METADATA, MODEL_CAPABILITIES, PICKER_ROUTES, native_model
     from .directsdk_setup import INSTALL_HINT, _resolve
@@ -137,8 +137,8 @@ class ClaudeOAuthDirectSDKProfile(ProviderProfile):
         route = native_model(model)
         pinned = self.model_metadata.get(route, {}).get('context_window')
         # Unpinned: behind the relay native Claude Code runs a plain id within its 200K default, and
-        # Hermes' own family guess (claude-opus-5-5 -> 1M before it was pinned) would outgrow that.
-        # A [1m] id stays unreported: no Hermes guess exceeds the 1M native budget, nor is it promised.
+        # elnox's own family guess (claude-opus-5-5 -> 1M before it was pinned) would outgrow that.
+        # A [1m] id stays unreported: no elnox guess exceeds the 1M native budget, nor is it promised.
         return pinned or (None if route.endswith('[1m]') else 200_000)
 
     def get_usage_cost(self, model, usage):
@@ -166,7 +166,7 @@ class ClaudeOAuthDirectSDKProfile(ProviderProfile):
 
     def fetch_models(self, **kwargs):
         # No HTTP /models endpoint: the account's own picker (CLI `initialize` handshake) is the
-        # live list for /model, the Desktop picker and `hermes model`; None degrades to the catalog.
+        # live list for /model, the Desktop picker and `elnox model`; None degrades to the catalog.
         rows = self.discover_models(**kwargs)
         return [row["id"] for row in rows] if rows else None
 
@@ -178,7 +178,7 @@ class ClaudeOAuthDirectSDKProfile(ProviderProfile):
 
     def build_api_kwargs_extras(self, *, reasoning_config=None, **context):
         extra = {'reasoning': dict(reasoning_config)} if reasoning_config else {}
-        # Hermes' auxiliary calls (call_llm: compression summaries, titles) reach this hook without the
+        # elnox' auxiliary calls (call_llm: compression summaries, titles) reach this hook without the
         # conversation context its chat path always passes (session_id). Mark them so the client can skip
         # a message cache write that no later request would read.
         auxiliary = context.get('task') is not None or 'session_id' not in context
@@ -214,9 +214,9 @@ def _plan_limit(message):
 
 
 def classify_api_error(error, **_):
-    # Hermes' stale-call watchdog stops a hung call through Client.cancel(), so its kill comes back as our cancel
-    # error, which Hermes would retry as unknown: classify it as the timeout it is. A user interrupt never arrives
-    # as this error; Hermes marks its request cancelled first, drops ours and raises InterruptedError.
+    # elnox' stale-call watchdog stops a hung call through Client.cancel(), so its kill comes back as our cancel
+    # error, which elnox would retry as unknown: classify it as the timeout it is. A user interrupt never arrives
+    # as this error; elnox marks its request cancelled first, drops ours and raises InterruptedError.
     if isinstance(error, RuntimeError) and (str(error) == 'Claude request cancelled'
                                             or type(error).__name__ == 'SlotCapacityCancelled'):
         return {'reason': 'timeout'}
@@ -245,7 +245,7 @@ profile = ClaudeOAuthDirectSDKProfile(
     name='claude-subscription-directsdk-experimental',
     # Short on purpose (#699): pickers render "<label> · <model>" and a narrow one cuts the model id off.
     display_name='Claude Code (subscription)',
-    description='Claude Subscription DirectSDK, experimental (Claude Pro/Max subscription via your Claude Code login; Hermes owns tools)',
+    description='Claude Subscription DirectSDK, experimental (Claude Pro/Max subscription via your Claude Code login; elnox owns tools)',
     api_mode='chat_completions',
     auth_type='external_process',
     supports_health_check=False,
@@ -262,20 +262,20 @@ profile = ClaudeOAuthDirectSDKProfile(
     # Access-gated models (Mythos) stay out: an account sees one only when its own picker offers it.
     fallback_models=PICKER_ROUTES,
     model_aliases={alias: native_model(alias) for alias in ALIASES},
-    # A dataclass field (Hermes >= 0.21.4), so a method on the subclass would be shadowed by its None default.
+    # A dataclass field (elnox >= 0.21.4), so a method on the subclass would be shadowed by its None default.
     classify_api_error=classify_api_error,
 )
 # Attribute assignment keeps the plugin loadable on hosts predating this capability.
 # Newer hosts use it to avoid buffering a healthy native stream behind a stale-call timer.
 profile.supports_streaming = True
-# Schema-less json_object is refused (only json_schema maps to native structured output); Hermes drops it up front.
+# Schema-less json_object is refused (only json_schema maps to native structured output); elnox drops it up front.
 profile.unsupported_response_formats = ('json_object',)
-# `hermes auth add/status` for several Claude logins in this profile's credential pool (#441). A plain attribute
+# `elnox auth add/status` for several Claude logins in this profile's credential pool (#441). A plain attribute
 # like the two above; on a core without the external-process pool seam, `add` refuses with what to update.
 profile.auth_handler = _login_pool.auth_handler
 register_provider(profile)
 
-# The provider stays registered when Claude Code is missing so `hermes model` can show the
+# The provider stays registered when Claude Code is missing so `elnox model` can show the
 # install hint; the request path (`directsdk.Client`) refuses with the same message.
 if _found is None:
     logger.warning("%s: %s", profile.display_name, INSTALL_HINT)

@@ -1,4 +1,4 @@
-"""register(ctx): ``hermes import-agent`` and ``hermes claw`` keep core's spelling and flags, and each
+"""register(ctx): ``elnox import-agent`` and ``elnox claw`` keep core's spelling and flags, and each
 stays inert on a core that still ships its own copy (two subparsers of one name would abort
 plugin-command wiring)."""
 
@@ -103,7 +103,7 @@ def test_real_discovery_matches_the_running_core(tmp_path, monkeypatch):
     """Loaded the way users get it: copied into the profile's plugins/ and enabled in config.yaml."""
     import shutil
 
-    from hermes_cli.plugins import PluginManager
+    from elnox_cli.plugins import PluginManager
 
     home = tmp_path / ".hermes"
     shutil.copytree(agent_importers_plugin.__path__[0], home / "plugins" / "agent-importers",

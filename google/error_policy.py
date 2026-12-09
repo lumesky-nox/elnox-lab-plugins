@@ -274,7 +274,7 @@ def classify_google_error(
             message=msg,
             user_message=(
                 "Your Google Account session expired or was rejected. "
-                "Refreshing your sign-in; if this continues, run `hermes auth add google-ai-ultra` "
+                "Refreshing your sign-in; if this continues, run `elnox auth add google-ai-ultra` "
                 "to sign in again."
             ),
             model=model,
@@ -554,7 +554,7 @@ def _classify_403(
             message=msg,
             user_message=(
                 "Your Google Account sign-in is missing the required Gemini access permission "
-                "(`generative-language.peruserquota`). Sign in again with `hermes auth add google-ai-ultra`."
+                "(`generative-language.peruserquota`). Sign in again with `elnox auth add google-ai-ultra`."
             ),
             model=model,
             retryable=False,

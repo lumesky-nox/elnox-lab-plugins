@@ -39,7 +39,7 @@ from .tools import url_scheme_problem
 logger = logging.getLogger(__name__)
 
 # Title of the persistent notification outbound replies are posted as.
-NOTIFICATION_TITLE = "Hermes Agent"
+NOTIFICATION_TITLE = "elnox agent"
 # A notify service name (``notify.<name>``): the form cron delivery targets take.
 _NOTIFY_SERVICE = re.compile(r"[a-z0-9_]+")
 
@@ -80,7 +80,7 @@ def _connect_error_detail(exc: BaseException) -> str:
             and getattr(os_error, "errno", None) == errno.EHOSTUNREACH):
         return (
             f"{text} — macOS Local Network Privacy is blocking this launchd gateway from the LAN. "
-            "Run `hermes gateway install` to regenerate the launchd job, then `hermes gateway restart`. "
+            "Run `elnox gateway install` to regenerate the launchd job, then `elnox gateway restart`. "
             "https://github.com/NousResearch/hermes-agent/issues/71206"
         )
     return text
@@ -239,7 +239,7 @@ class HomeAssistantAdapter(BasePlatformAdapter):
         self._ws_heartbeat: Optional[float] = self._read_heartbeat(extra.get("ws_heartbeat_seconds"))
         # A stable ID updates one HA notification instead of accumulating routine replies.
         # An explicit empty value preserves HA's default create-a-new behavior.
-        self._notification_id: str = str(extra.get("notification_id", "hermes_agent"))
+        self._notification_id: str = str(extra.get("notification_id", "elnox_agent"))
         self._last_event_time: Dict[str, float] = {}  # entity_id -> last event ts
 
         # Deliver target overrides (issue #35060)
@@ -452,7 +452,7 @@ class HomeAssistantAdapter(BasePlatformAdapter):
         missing = _missing_gateway_internals(getattr(self, "gateway_runner", None))
         if missing:
             logger.warning(
-                "[%s] This Hermes core lacks gateway internals that cross-platform deliver uses (%s); "
+                "[%s] This elnox core lacks gateway internals that cross-platform deliver uses (%s); "
                 "deliver falls back to the Home Assistant notification until the plugin is updated",
                 self.name, ", ".join(missing),
             )
@@ -1272,7 +1272,7 @@ class HomeAssistantAdapter(BasePlatformAdapter):
             return self.gateway_runner.config.get_home_channel(platform)
         from gateway.config import load_gateway_config
         from gateway.run import _profile_runtime_scope
-        from hermes_cli.profiles import get_profile_dir
+        from elnox_cli.profiles import get_profile_dir
         with _profile_runtime_scope(get_profile_dir(profile)):
             return load_gateway_config().get_home_channel(platform)
 

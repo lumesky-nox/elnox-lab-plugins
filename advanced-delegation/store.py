@@ -1,4 +1,4 @@
-"""Read and write the delegation settings this plugin owns, for ``hermes delegation config`` and
+"""Read and write the delegation settings this plugin owns, for ``elnox delegation config`` and
 ``/delegation``.
 
 Reads use the effective config (``load_config_readonly``). Writes prefer core's public
@@ -20,7 +20,7 @@ MODES: dict[str, str] = {"default": "Default", "model_map": "Model routes", "pro
 MODE_BLURBS: dict[str, str] = {
     "default": "every subagent uses delegation.model / delegation.provider (else your main model)",
     "model_map": "the agent picks a named model route for each subagent",
-    "profile_routes": "the agent runs a subagent as one of your Hermes profiles",
+    "profile_routes": "the agent runs a subagent as one of your elnox profiles",
 }
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 #: Route keys the editor writes, in the order they are saved.
@@ -31,7 +31,7 @@ _STRING_ROUTE_KEYS = tuple(key for key in ROUTE_KEYS if key != "daybreak")  # da
 def delegation_section(config: Mapping[str, Any] | None = None) -> Mapping[str, Any]:
     """The ``delegation`` section of the active profile's effective config (read-only)."""
     if config is None:
-        from hermes_cli.config import load_config_readonly
+        from elnox_cli.config import load_config_readonly
         config = load_config_readonly() or {}
     section = config.get("delegation") if isinstance(config, Mapping) else None
     return section if isinstance(section, Mapping) else {}
@@ -78,7 +78,7 @@ def profile_default(section: Mapping[str, Any]) -> str:
 def _write(mutate: Callable[[dict[str, Any]], None]) -> None:
     """Raises RuntimeError (with the user-facing reason) when the config must not be written: a
     package-manager-managed install, or an unreadable / would-lose-settings file."""
-    from hermes_cli import config
+    from elnox_cli import config
 
     def edit(data: dict[str, Any]) -> None:
         section = data.get("delegation")
@@ -138,8 +138,8 @@ def save_profiles(entries: list[dict[str, Any]], default: str = "") -> None:
 # --- validation -------------------------------------------------------------------------------
 
 def _provider_known(provider: str) -> bool:
-    from hermes_cli.config import get_compatible_custom_providers, load_config_readonly
-    from hermes_cli.providers import resolve_provider_full
+    from elnox_cli.config import get_compatible_custom_providers, load_config_readonly
+    from elnox_cli.providers import resolve_provider_full
     config = load_config_readonly() or {}
     return resolve_provider_full(provider, config.get("providers"), get_compatible_custom_providers(config)) is not None
 
@@ -164,7 +164,7 @@ def _tier_problem(route: Mapping[str, Any]) -> str:
 def offered_tier(route: Mapping[str, Any], tier: str) -> bool:
     """Whether the route's model/provider offers ``tier`` (``priority`` or ``ultrafast``), by the same
     gate as ``/fast``. Core re-checks at spawn (for ultrafast also against the Codex account)."""
-    from hermes_cli.models import resolve_fast_mode_overrides
+    from elnox_cli.models import resolve_fast_mode_overrides
     return bool(resolve_fast_mode_overrides(
         _text(route.get("model")) or None, provider=_text(route.get("provider")) or None,
         base_url=_text(route.get("base_url")) or None, tier=tier))
@@ -173,7 +173,7 @@ def offered_tier(route: Mapping[str, Any], tier: str) -> bool:
 def offered_daybreak(route: Mapping[str, Any]) -> bool:
     """Whether Daybreak (OpenAI's ``daybreak_blue`` trusted-access program) is offered for the route's model:
     the ``openai-codex`` route and this account's Codex catalog listing it, by the same check as the Desktop
-    switch. False on a Hermes without Daybreak support or when the catalog cannot be read."""
+    switch. False on an elnox without Daybreak support or when the catalog cannot be read."""
     try:
         from agent.codex_service_tiers import daybreak_offered
     except ImportError:
@@ -193,7 +193,7 @@ def _daybreak_problem(route: Mapping[str, Any]) -> str:
     if route.get("daybreak") is not True:
         return _daybreak_shape_problem(route)
     provider = _text(route.get("provider"))
-    from hermes_cli.models import normalize_provider
+    from elnox_cli.models import normalize_provider
     if not provider or normalize_provider(provider) != "openai-codex":
         return "Daybreak needs provider openai-codex (the ChatGPT/Codex subscription)."
     if not offered_daybreak(route):
@@ -225,10 +225,10 @@ def _validate_route(route: Mapping[str, Any], others: Sequence[Mapping[str, Any]
     if not provider and not _text(route.get("base_url")):
         problems.append("A route needs a provider or a base_url.")
     elif runtime and provider and not _provider_known(provider):
-        problems.append(f"Unknown provider {provider!r} (see `hermes model` for the providers Hermes knows).")
+        problems.append(f"Unknown provider {provider!r} (see `elnox model` for the providers elnox knows).")
     effort = route.get("reasoning_effort")
     if effort not in (None, ""):
-        from hermes_constants import VALID_REASONING_EFFORTS, parse_reasoning_effort
+        from elnox_constants import VALID_REASONING_EFFORTS, parse_reasoning_effort
         if parse_reasoning_effort(effort) is None:
             problems.append(f"Unknown reasoning effort {effort!r}; use none or one of: "
                             f"{', '.join(VALID_REASONING_EFFORTS)}.")
@@ -468,7 +468,7 @@ def describe(section: Mapping[str, Any]) -> str:
             lines.append(f"    {name.ljust(width)}  {_text(option.get('description'))}")
             lines.append(f"    {''.ljust(width)}  {route_summary(option)}{mark}")
         if not options:
-            lines.append("    (none yet: run `hermes delegation config`)")
+            lines.append("    (none yet: run `elnox delegation config`)")
     elif mode == "profile_routes":
         entries, default = listed_profiles(section), profile_default(section)
         lines.append(f"  Profile routes ({len(entries)}){f', default: {default}' if default else ''}:")
@@ -478,7 +478,7 @@ def describe(section: Mapping[str, Any]) -> str:
             mark = "  (default)" if name == default else ""
             lines.append(f"    {name.ljust(width)}  {_text(entry.get('description'))}{mark}".rstrip())
         if not entries:
-            lines.append("    (none yet: run `hermes delegation config`)")
+            lines.append("    (none yet: run `elnox delegation config`)")
     if mode == "default":
         model = _text(section.get("model")) or "your main model"
         provider = _text(section.get("provider")) or _text(section.get("base_url"))

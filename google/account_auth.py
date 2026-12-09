@@ -9,7 +9,7 @@ Security boundaries:
   Gemini API inference requests and never to ``POST https://oauth2.googleapis.com/revoke``).
 - OAuth access tokens, refresh tokens, client secrets, PKCE verifiers, and DPoP private keys are
   never logged, printed, or exported into agent subprocess environments.
-- Zero private Hermes core imports and lazy ``httpx`` / ``cryptography`` imports so provider
+- Zero private elnox core imports and lazy ``httpx`` / ``cryptography`` imports so provider
   discovery remains lightweight and standalone-ready.
 """
 
@@ -23,8 +23,8 @@ import uuid
 from typing import Any, Callable, Iterable, Mapping, Optional
 from urllib.parse import urlparse
 
-from hermes_cli.auth_constants import AuthError
-from hermes_cli.auth_oauth_pkce_plugin import (
+from elnox_cli.auth_constants import AuthError
+from elnox_cli.auth_oauth_pkce_plugin import (
     DEFAULT_OAUTH_TIMEOUT_SECONDS,
     OAuthLoginCancelled,
     OAuthPKCEConfig,
@@ -85,7 +85,7 @@ GOOGLE_PROFILE_SECRET_ENV_VARS: tuple[str, ...] = (
     "HERMES_GOOGLE_DPOP_PRIVATE_JWK",
 )
 
-# Pool-row ``extra`` keys that hold the Google account subject (``hermes auth logout --sub``).
+# Pool-row ``extra`` keys that hold the Google account subject (``elnox auth logout --sub``).
 GOOGLE_SUBJECT_EXTRA_KEYS: tuple[str, ...] = ("sub", "google_sub")
 
 _SECRET_PATTERN = re.compile(r"\b(?:ya29\.[A-Za-z0-9._-]+|1//[A-Za-z0-9._-]+|GOCSPX-[A-Za-z0-9._-]+)\b")
@@ -184,7 +184,7 @@ def _parse_cache_max_age(cache_control: Optional[str]) -> float:
 
 def _default_http_get(url: str, *, headers: Mapping[str, str], timeout: float) -> Any:
     import httpx
-    from hermes_cli.auth import default_httpx_verify
+    from elnox_cli.auth import default_httpx_verify
 
     return httpx.get(
         url,
@@ -226,11 +226,11 @@ def fetch_desktop_oauth_config(
             return cached[1], cached[2]
 
         getter = http_get or _default_http_get
-        from hermes_cli.version_info import hermes_user_agent
+        from elnox_cli.version_info import elnox_user_agent
 
         headers = {
             "Accept": "application/json",
-            "User-Agent": hermes_user_agent("hermes-agent"),
+            "User-Agent": elnox_user_agent("hermes-agent"),
         }
         failure = ""
         try:
@@ -429,7 +429,7 @@ def is_access_token_expiring(
 
 def _default_http_post(url: str, *, data: Mapping[str, str], headers: Mapping[str, str], timeout: float) -> Any:
     import httpx
-    from hermes_cli.auth import default_httpx_verify
+    from elnox_cli.auth import default_httpx_verify
 
     return httpx.post(
         url,
@@ -601,7 +601,7 @@ def exchange_authorization_code(
         if not effective_refresh_token:
             logger.warning(
                 "Google token exchange for sub %s returned no refresh_token; "
-                "re-run `hermes auth add google-ai-ultra --force-consent` if renewal is needed.",
+                "re-run `elnox auth add google-ai-ultra --force-consent` if renewal is needed.",
                 identity["sub"],
             )
 
@@ -640,7 +640,7 @@ def exchange_authorization_code(
 def _legacy_reauth_error() -> AuthError:
     return _err(
         "This saved Google AI Ultra sign-in was created with a legacy broker and has no device DPoP key. "
-        "Sign in again with Google (`hermes auth add google-ai-ultra`) to upgrade to direct sign-in.",
+        "Sign in again with Google (`elnox auth add google-ai-ultra`) to upgrade to direct sign-in.",
         "google_legacy_credential_reauth_required",
         relogin=True,
     )
@@ -1234,7 +1234,7 @@ def _is_grant_expired(record: GoogleAccountRecord, *, now: Optional[float] = Non
 
 
 def _format_grant_remaining(record: GoogleAccountRecord, *, now: Optional[float] = None) -> str:
-    """Format remaining 7-day grant lifetime for ``hermes auth status`` (no OAuth jargon)."""
+    """Format remaining 7-day grant lifetime for ``elnox auth status`` (no OAuth jargon)."""
     exp = record.refresh_token_expires_at
     if not isinstance(exp, int) or exp <= 0:
         return ""
@@ -1371,12 +1371,12 @@ def google_auth_handler(
                     print(
                         f"{provider}: session expired for {expired_label} "
                         "(Google sign-in grants expire after 7 days). "
-                        "Run `hermes auth add google-ai-ultra` to sign in again."
+                        "Run `elnox auth add google-ai-ultra` to sign in again."
                     )
                 elif _has_legacy_pilot_credentials(provider, account_store):
                     print(
                         f"{provider}: legacy pilot session detected (missing device DPoP key). "
-                        "Run `hermes auth add google-ai-ultra` to sign in again with your Google AI Ultra plan."
+                        "Run `elnox auth add google-ai-ultra` to sign in again with your Google AI Ultra plan."
                     )
                 else:
                     print(f"{provider}: logged out")
@@ -1385,7 +1385,7 @@ def google_auth_handler(
             if all(_is_grant_expired(acct, now=now_ts) for acct in accounts):
                 print(
                     f"{provider}: session expired (Google sign-in grants expire after 7 days{origin}). "
-                    "Run `hermes auth add google-ai-ultra` to sign in again."
+                    "Run `elnox auth add google-ai-ultra` to sign in again."
                 )
             else:
                 print(f"{provider}: signed in (Google AI Ultra plan{origin})")

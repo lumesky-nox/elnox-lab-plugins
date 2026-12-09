@@ -1,6 +1,6 @@
 """Tool schemas for the camofox toolset.
 
-Names match the browser tools Hermes core used to ship, so skills and prompts that call
+Names match the browser tools elnox core used to ship, so skills and prompts that call
 ``browser_navigate`` / ``browser_snapshot`` / ... keep working. Descriptions are core's text,
 trimmed only where Camofox cannot do what core's text promised: snapshots have no compact/full
 switch, screenshots have no numbered-label overlay and are always analysed by the auxiliary vision

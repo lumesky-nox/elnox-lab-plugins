@@ -2,9 +2,9 @@
 
 Security-hardened with --containall, --no-home, capability dropping. Supports
 resource limits and optional persistence via writable overlay dirs that survive sessions
-(until the Hermes process exits, as when this backend shipped in core).
+(until the elnox process exits, as when this backend shipped in core).
 
-Imported only by :meth:`SingularityProvider.create_environment`, i.e. on a Hermes core that no
+Imported only by :meth:`SingularityProvider.create_environment`, i.e. on an elnox core that no
 longer ships its own Singularity backend.
 """
 
@@ -22,7 +22,7 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from hermes_constants import get_hermes_home
+from elnox_constants import get_elnox_home
 from tools.environments.base import BaseEnvironment
 # The shared spawn helper (stdin written on a thread, stdin errors surfaced by the base class) and
 # the shared task-id sanitizer (every backend maps a session id to the same directory name, so
@@ -74,7 +74,7 @@ def _ensure_singularity_available() -> str:
 def _get_sandbox_dir() -> Path:
     """Host-side root for sandbox storage: ``TERMINAL_SANDBOX_DIR``, else ``{HERMES_HOME}/sandboxes``."""
     custom = os.getenv("TERMINAL_SANDBOX_DIR")
-    path = Path(custom) if custom else get_hermes_home() / "sandboxes"
+    path = Path(custom) if custom else get_elnox_home() / "sandboxes"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -148,7 +148,7 @@ def check_disk_usage_warning() -> bool:
         return False
 
 
-# --- Orphaned scratch dirs (overlays included) are removed when the Hermes process exits, as core's
+# --- Orphaned scratch dirs (overlays included) are removed when the elnox process exits, as core's
 # exit funnel did while it shipped this backend. Registered on first use, so a process that never
 # starts a Singularity instance never touches /scratch.
 _exit_sweep_lock = threading.Lock()

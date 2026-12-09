@@ -1,4 +1,4 @@
-"""The push plugin's Live Activity reports (activity.py and its hooks), without Hermes or a relay."""
+"""The push plugin's Live Activity reports (activity.py and its hooks), without elnox or a relay."""
 import io
 import logging
 import os
@@ -27,14 +27,14 @@ HMAC_VECTORS = [
     ("session", "20261010_120000_abcdef", "81cf1782621b413d"),
 ]
 
-# Hermes' plugin hook names at the pinned release (hermes_cli/plugins.py
+# elnox' plugin hook names at the pinned release (elnox_cli/plugins.py
 # VALID_HOOKS, v0.21.5), for the hooks this plugin uses.
 HERMES_HOOKS = {
     "pre_api_request", "post_llm_call", "on_session_end", "pre_approval_request",
     "post_approval_response", "on_tool_start", "pre_tool_call", "post_tool_call", "on_stream_start",
-    # tools/human_input_hooks.py, Hermes 0.22.1+ (VALID_HOOKS in hermes_cli/plugins.py).
+    # tools/human_input_hooks.py, elnox 0.22.1+ (VALID_HOOKS in elnox_cli/plugins.py).
     "on_human_input_request", "on_human_input_resolved",
-    # gateway/session_prompt_hooks.py: registered only on a Hermes that has it (an older one would
+    # gateway/session_prompt_hooks.py: registered only on an elnox that has it (an older one would
     # warn at every start that it does not know them).
     "on_session_prompt", "on_session_prompt_settled",
 }
@@ -322,7 +322,7 @@ class TrackerTests(unittest.TestCase):
 
 
 class LifetimeTests(unittest.TestCase):
-    """A turn leaves the activity even when Hermes never says it ended."""
+    """A turn leaves the activity even when elnox never says it ended."""
 
     def test_a_turn_compressed_into_a_new_session_ends_under_it(self):
         # Context compression rotates the session id mid-turn; the turn id stays.
@@ -445,7 +445,7 @@ class LifetimeTests(unittest.TestCase):
 
 
 class HookTests(unittest.TestCase):
-    """The adapter's hooks drive the tracker as Hermes calls them."""
+    """The adapter's hooks drive the tracker as elnox calls them."""
 
     def setUp(self):
         self.tracker, self.clock, self.relay = tracker()
@@ -550,13 +550,13 @@ class ManifestTests(unittest.TestCase):
                 on_unload=lambda callback: None,
                 register_hook=lambda name, callback: bindings.__setitem__(name, callback),
             )
-            modules = {"hermes_constants": constants}
+            modules = {"elnox_constants": constants}
             if attr is None:
-                modules.update({"hermes_cli": None, "hermes_cli.plugins": None})
+                modules.update({"elnox_cli": None, "elnox_cli.plugins": None})
             else:
-                registry = types.ModuleType("hermes_cli.plugins")
+                registry = types.ModuleType("elnox_cli.plugins")
                 setattr(registry, attr, set(core_hooks))
-                modules.update({"hermes_cli": types.ModuleType("hermes_cli"), "hermes_cli.plugins": registry})
+                modules.update({"elnox_cli": types.ModuleType("elnox_cli"), "elnox_cli.plugins": registry})
             with unittest.mock.patch.dict(sys.modules, modules):
                 adapter.register(context)
             return adapter, bindings

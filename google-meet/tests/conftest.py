@@ -1,8 +1,8 @@
 """Test bootstrap: make the plugin directory importable as the package ``google_meet_plugin``.
 
-The Hermes plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
 relative imports resolve; tests use a stable alias instead (the directory name has a hyphen). The
-alias is served by a meta-path finder, so a test that drops it from ``sys.modules`` re-imports cleanly. Hermes core (``agent``, ``gateway``, ``hermes_cli``) must be importable — run with a
+alias is served by a meta-path finder, so a test that drops it from ``sys.modules`` re-imports cleanly. elnox core (``agent``, ``gateway``, ``elnox_cli``) must be importable — run with a
 hermes-agent checkout on ``PYTHONPATH``.
 """
 
@@ -23,7 +23,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 # shadow core packages when core is imported.
 sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != _ROOT]
 
-# Host specs for ``@pytest.mark.platforms(...)``, as Hermes core's test suite reads them. The plugin only
+# Host specs for ``@pytest.mark.platforms(...)``, as elnox core's test suite reads them. The plugin only
 # registers on Linux/macOS, but its pure logic (URL gating, node protocol, transcript parsing) is tested
 # everywhere, as it was in core; tests that need a POSIX host carry the marker.
 _HOST_SPECS = {"any", "posix" if os.name == "posix" else "windows",

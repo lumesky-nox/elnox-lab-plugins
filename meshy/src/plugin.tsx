@@ -1,5 +1,5 @@
 /**
- * Meshy for Hermes Desktop: view what the Meshy MCP server makes without leaving the app.
+ * Meshy for elnox desktop: view what the Meshy MCP server makes without leaving the app.
  *
  * - `::meshy-model{path="/abs/x.glb"}` (or `url="https://assets.meshy.ai/..."`) renders an inline
  *   3D card in the transcript. The meshy-3d skill tells the agent to emit it after a download.
@@ -12,8 +12,8 @@
  * `ctx.rest`; the renderer never reads files or holds the API key.
  */
 
-import type { HermesPlugin, PaletteContribution, TranscriptDirectiveProps } from '@hermes/plugin-sdk'
-import { host, PALETTE_AREA, STATUSBAR_AREAS, TRANSCRIPT_DIRECTIVE_AREA } from '@hermes/plugin-sdk'
+import type { ElnoxPlugin, PaletteContribution, TranscriptDirectiveProps } from '@elnox/plugin-sdk'
+import { host, PALETTE_AREA, STATUSBAR_AREAS, TRANSCRIPT_DIRECTIVE_AREA } from '@elnox/plugin-sdk'
 import { useEffect, useState } from 'react'
 
 import { PICKABLE_EXTENSIONS } from './formats.ts'
@@ -29,7 +29,7 @@ const WORKSPACE_ID = 'meshy-gallery'
 // Settings ▸ Plugins ▸ Meshy is generated from plugin.json's config_schema (agent key `meshy`).
 const SETTINGS_HREF = '/settings?tab=plugins&agent=meshy'
 
-const plugin: HermesPlugin = {
+const plugin: ElnoxPlugin = {
   id: 'meshy',
   name: 'Meshy 3D',
   description: 'View Meshy 3D models inline in chat and in a gallery tab, with your credit balance in the status bar.',
@@ -100,7 +100,7 @@ const plugin: HermesPlugin = {
       pendingSource = source
       galleryListeners.forEach(fn => fn(source))
       if (typeof host.openWorkspace !== 'function') {
-        host.notify({ kind: 'error', message: 'Update Hermes Desktop to open the Meshy gallery.' })
+        host.notify({ kind: 'error', message: 'Update elnox desktop to open the Meshy gallery.' })
         return
       }
       closeWorkspace = host.openWorkspace(WORKSPACE_ID, {
@@ -130,7 +130,7 @@ const plugin: HermesPlugin = {
             return
           }
           const startedIn = scope
-          host.notify({ kind: 'info', message: `Sending ${file.name} to ${locality.get().label || 'the Hermes host'}…` })
+          host.notify({ kind: 'info', message: `Sending ${file.name} to ${locality.get().label || 'the elnox host'}…` })
           void file
             .arrayBuffer()
             .then(bytes => uploadModel(ctx.rest, { name: file.name, bytes, type: file.type }))

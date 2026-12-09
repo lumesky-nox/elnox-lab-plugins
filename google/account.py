@@ -75,7 +75,7 @@ def current_model_id(model: str | None) -> str | None:
     if bare not in _RETIRED_LOGGED:
         _RETIRED_LOGGED.add(bare)
         logger.info(
-            "Google AI Ultra plan no longer serves %s; sending %s instead (pick a model with `hermes model`)",
+            "Google AI Ultra plan no longer serves %s; sending %s instead (pick a model with `elnox model`)",
             bare,
             FALLBACK_MODELS[0],
         )
@@ -127,7 +127,7 @@ _disconnect_account = google_disconnect_account()
 ACCOUNT_CARD: dict[str, Any] = {
     "name": "Google AI Ultra plan",
     "flow": "pkce",
-    "cli_command": "hermes auth add google-ai-ultra",
+    "cli_command": "elnox auth add google-ai-ultra",
     "docs_url": USER_GUIDE_URL,
     "split_sign_out": True,
     "subtitle": "Using your Google AI Ultra plan",
@@ -136,7 +136,7 @@ ACCOUNT_CARD: dict[str, Any] = {
     "sign_out_label": "Sign out on this device",
     "sign_out_confirm": "Your Google Account connection on other devices stays active.",
     "disconnect_label": "Disconnect Google Account",
-    "disconnect_confirm": "This revokes Hermes' access with Google and removes credentials on this device.",
+    "disconnect_confirm": "This revokes elnox' access with Google and removes credentials on this device.",
     "connections_url": GOOGLE_ACCOUNT_CONNECTIONS_URL,
     "connections_label": "Google Account Connections",
     "links": [
@@ -169,17 +169,17 @@ class GoogleAccountProfile(ProviderProfile):
         return {"thinking_config": thinking_config} if thinking_config else {}
 
     def normalize_model_id(self, model: str, *, api_key: str = "") -> str | None:
-        """The default model for a retired id, so a saved one is upgraded where Hermes resolves the model;
+        """The default model for a retired id, so a saved one is upgraded where elnox resolves the model;
         None (core's generic rules) for every other id."""
         return current_model_id(model)
 
     def get_max_tokens(self, model: str | None) -> int | None:
-        return None  # output caps are the backend's; a Hermes default would truncate long answers
+        return None  # output caps are the backend's; an elnox default would truncate long answers
 
     def missing_credentials_hint(self) -> str:
         return (
             "Sign in with Google (AI Ultra) to use your Google AI Ultra plan "
-            "(`hermes auth add google-ai-ultra`), or switch to a Gemini API key. "
+            "(`elnox auth add google-ai-ultra`), or switch to a Gemini API key. "
             f"Requests follow the Gemini API Unpaid Services Terms: {UNPAID_SERVICES_TERMS_URL}"
         )
 

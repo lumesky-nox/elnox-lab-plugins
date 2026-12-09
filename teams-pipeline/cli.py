@@ -7,7 +7,7 @@ import asyncio
 import json
 from typing import Any, Callable
 
-from hermes_constants import display_hermes_home
+from elnox_constants import display_elnox_home
 from gateway.config import Platform, load_gateway_config
 from agent.secret_scope import get_secret
 
@@ -33,7 +33,7 @@ def register_cli(subparser: argparse.ArgumentParser) -> None:
 def teams_pipeline_command(args: argparse.Namespace) -> int:
     action = getattr(args, "teams_pipeline_action", None)
     if not action:
-        print(f"Usage: hermes teams-pipeline {{{'|'.join(spec[0] for spec in _SUBCOMMANDS)}}}")
+        print(f"Usage: elnox teams-pipeline {{{'|'.join(spec[0] for spec in _SUBCOMMANDS)}}}")
         return 2
     handler = _ACTIONS.get(action)
     if handler is None:
@@ -84,7 +84,7 @@ def _print_records(noun: str, empty_message: str, records: list[tuple[Any, list[
 
 def _graph_setup_hint() -> str:
     return f"""
-  Microsoft Graph is not configured. Add these to {display_hermes_home()}/.env:
+  Microsoft Graph is not configured. Add these to {display_elnox_home()}/.env:
 
     MSGRAPH_TENANT_ID=...
     MSGRAPH_CLIENT_ID=...

@@ -235,9 +235,9 @@ Index shape:
 ```
 
 The upstream side must be a completed `codex-security` v1 scan and is loaded
-through `hermes_security.compat.codex_import`; Hermes must be a verified completed
+through `hermes_security.compat.codex_import`; elnox must be a verified completed
 bundle. Both must identify the same expected isolated fixture snapshot, using the
-Hermes content snapshot digest in target metadata for comparison eligibility.
+elnox content snapshot digest in target metadata for comparison eligibility.
 Do not silently fill upstream proof gaps: importer-retained findings stay retained.
 An upstream format without comparable snapshot metadata is an input error, not
 proof of parity. Imported upstream input is not falsely described as byte-identical

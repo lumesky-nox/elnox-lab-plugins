@@ -61,7 +61,7 @@ def host_dir(tmp_path):
 
 @pytest.fixture
 def home(host_dir, monkeypatch):
-    """A fake HOME with dummy credentials, a fake Hermes home and the Python env Hermes runs from."""
+    """A fake HOME with dummy credentials, a fake elnox home and the Python env elnox runs from."""
     home = host_dir / "home"
     secrets = (".ssh/id_ed25519", ".unlisted-tool/token", ".hermes/.env", ".hermes/auth.json")
     for rel in secrets:
@@ -79,7 +79,7 @@ def home(host_dir, monkeypatch):
     monkeypatch.delenv("TERMINAL_SANDBOX_DIR", raising=False)
     for name in CA_BUNDLE_VARS:
         monkeypatch.delenv(name, raising=False)
-    # Inside the hidden Hermes home only the Python environment Hermes runs from may be bound back;
+    # Inside the hidden elnox home only the Python environment elnox runs from may be bound back;
     # here that is the fake venv above, not the interpreter running the tests.
     monkeypatch.setattr(sandbox, "python_env_roots", lambda: (str(pyenv),), raising=False)
     return home
@@ -98,7 +98,7 @@ def _refusals(caplog) -> list[str]:
 
 
 def test_ca_bundle_in_the_hermes_python_env_is_bound_and_readable(home, monkeypatch, caplog):
-    """The trust anchors Hermes runs with come back read-only; the rest of the Hermes home stays hidden."""
+    """The trust anchors elnox runs with come back read-only; the rest of the elnox home stays hidden."""
     monkeypatch.setenv("SSL_CERT_FILE", str(_bundle(home)))
     caplog.set_level(logging.WARNING)
     env = _env(home)
@@ -119,7 +119,7 @@ def test_ca_bundle_in_the_hermes_python_env_is_bound_and_readable(home, monkeypa
     (".hermes/certs/ca.pem", ".hermes/.env"),
 ])
 def test_ca_variable_resolving_into_a_hidden_path_is_skipped(home, monkeypatch, caplog, spelled, target):
-    """A CA path that links into a credential store, a hidden dot entry or the Hermes home's secrets."""
+    """A CA path that links into a credential store, a hidden dot entry or the elnox home's secrets."""
     link = home.parent / spelled if not spelled.startswith(".hermes") else home / spelled
     link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(home / target)

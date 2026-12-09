@@ -1,4 +1,4 @@
-"""Test bootstrap: put the hermes-agent checkout on ``sys.path`` (for ``hermes_state`` /
+"""Test bootstrap: put the hermes-agent checkout on ``sys.path`` (for ``elnox_state`` /
 ``tools.memory_tool`` / FastAPI) and expose the plugin's modules by path.
 
 Set ``HERMES_AGENT_REPO`` to point at a checkout; defaults to ``~/.hermes/hermes-agent``.

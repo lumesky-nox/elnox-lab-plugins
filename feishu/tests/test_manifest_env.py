@@ -5,7 +5,7 @@ every secret the adapter reads must be a password field."""
 import importlib
 from pathlib import Path
 
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 
 SECRETS = {"FEISHU_APP_SECRET", "FEISHU_ENCRYPT_KEY", "FEISHU_VERIFICATION_TOKEN"}
 

@@ -10,7 +10,7 @@ import pytest
 def test_normalized_phrase_api_prefers_original_user(plugin_api, hermes_home, user_text):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     path = hermes_home / "state.db"
     db = SessionDB(db_path=path)
@@ -70,7 +70,7 @@ def test_title_fallback(memory_wiki_core, messages):
 def test_api_relevance_and_read_only(plugin_api, hermes_home):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     path = hermes_home / "state.db"
     db = SessionDB(db_path=path)
@@ -110,7 +110,7 @@ def test_api_relevance_and_read_only(plugin_api, hermes_home):
 
 
 def test_aggregate_ranking_and_daily_limit_ignore_machine_repetition(memory_wiki_core, hermes_home):
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=hermes_home / "state.db")
     try:
@@ -151,7 +151,7 @@ def test_user_metadata_is_not_evidence(memory_wiki_core):
 def test_structured_content_api_round_trip(plugin_api, hermes_home):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     excluded = [
         {"type": "image_url", "image_url": {"url": "data:image/png;base64,PhantomWidget"},
@@ -209,7 +209,7 @@ def test_structured_content_api_round_trip(plugin_api, hermes_home):
 
 @pytest.mark.parametrize("assistant_text", ["", "Implemented", "Implemented unrelated changes", "...", "!!!", "✅"])
 def test_subject_topic_rejects_unrelated_assistant(memory_wiki_core, hermes_home, assistant_text):
-    from hermes_state import SessionDB
+    from elnox_state import SessionDB
 
     db = SessionDB(db_path=hermes_home / "state.db")
     try:

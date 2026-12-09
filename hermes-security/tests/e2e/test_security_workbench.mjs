@@ -66,7 +66,7 @@ export const useQuery=options=>{e.queryOptions.push(options);return {data:option
 export const useMutation=options=>({mutate:options.mutationFn,isPending:false});
 `)
 const moduleCode = source
-  .replaceAll("'@hermes/plugin-sdk'", JSON.stringify(sdkModule))
+  .replaceAll("'@elnox/plugin-sdk'", JSON.stringify(sdkModule))
   .replaceAll("'react/jsx-runtime'", JSON.stringify(jsxModule))
   .replaceAll("'react'", JSON.stringify(reactModule))
 const plugin = await import(uri(moduleCode))
@@ -245,7 +245,7 @@ test('the repository is picked by browsing folders on the gateway machine, not a
   }
 })
 
-test('Hermes projects are offered as repositories, after the scanned ones and once per folder', async () => {
+test('elnox projects are offered as repositories, after the scanned ones and once per folder', async () => {
   env.fixtures['/repositories'] = { items: [{ repoKey: 'r1', root: '/remote/repo' }], total: 1 }
   env.fixtures['/folders'] = { root: '/remote/repo', items: [] }
   const projects = { active_id: 'p1', projects: [
@@ -881,7 +881,7 @@ test('a stalled open scan says so and why instead of waiting for the agent', () 
   const off = render(plugin.ScanDetail({ id: 'scan_stalled', onBack() {}, onFinding() {} }))
   assert.match(off, /Automatic continue is off, or its chat is closed/)
   assert.ok(off.includes(plugin.AUTO_CONTINUE_SETTING))
-  assert.equal(plugin.AUTO_CONTINUE_SETTING, 'hermes config set plugins.entries.hermes-security.allow_gateway_injection true')
+  assert.equal(plugin.AUTO_CONTINUE_SETTING, 'elnox config set plugins.entries.hermes-security.allow_gateway_injection true')
   assert.doesNotMatch(off, /Code review has not finished/)
   env.fixtures['/scans/scan_stalled'].reason = null
   env.fixtures['/scans/scan_stalled'].stall = null

@@ -1,6 +1,6 @@
 """Input and local-disk hardening of the Meshy router, plus the Regenerate button's price.
 
-Same harness as test_plugin_api.py: real router code against a temp Hermes home + temp user home, with a
+Same harness as test_plugin_api.py: real router code against a temp elnox home + temp user home, with a
 network tripwire (every refusal here must happen before the router reaches the network); downloads that
 should happen are served by a stand-in for the router's one network seam (``_open``).
 """

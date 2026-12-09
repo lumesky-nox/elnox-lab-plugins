@@ -1,4 +1,4 @@
-"""``hermes camofox status`` reports what a user needs to fix."""
+"""``elnox camofox status`` reports what a user needs to fix."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from camofox_plugin import camofox_cli as cli
 
 def test_status_without_url_points_at_setup(capsys):
     assert cli.cmd_status() == 1
-    assert "hermes camofox setup" in capsys.readouterr().out
+    assert "elnox camofox setup" in capsys.readouterr().out
 
 
 def test_status_reachable_server(camofox, capsys):
@@ -24,7 +24,7 @@ def test_status_unreachable_server(monkeypatch, capsys):
 
 
 def test_setup_saves_the_url_to_the_profile_env(camofox, monkeypatch, _isolated_home):
-    import hermes_cli.setup as setup
+    import elnox_cli.setup as setup
     answers = iter([camofox.url, ""])
     monkeypatch.setattr(setup, "prompt", lambda *a, **k: next(answers))
     assert cli.cmd_setup(None) == 0

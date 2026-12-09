@@ -39,15 +39,15 @@ FIELDS = ("id", "created_at", "kind", "tool", "title", "prompt", "description", 
 
 
 def data_dir() -> Path:
-    from hermes_cli.plugins_state import PluginState
+    from elnox_cli.plugins_state import PluginState
 
     return PluginState(PLUGIN_ID).data_dir
 
 
 def audio_dir() -> Path:
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
-    return get_hermes_home() / "cache" / "generated" / "audio"
+    return get_elnox_home() / "cache" / "generated" / "audio"
 
 
 def record(entry: dict[str, Any], details: dict[str, Any] | None = None) -> None:

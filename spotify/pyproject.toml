@@ -1,7 +1,7 @@
 [project]
 name = "hermes-spotify"
 version = "2.2.1"
-description = "Spotify playback, search, playlists and library tools for Hermes Agent (official plugin)"
+description = "Spotify playback, search, playlists and library tools for elnox agent"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -15,4 +15,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/spotify"
+Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/spotify"

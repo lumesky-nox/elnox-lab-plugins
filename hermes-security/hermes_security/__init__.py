@@ -1,4 +1,4 @@
-"""Hermes Security: provider-neutral security analysis core for the hermes-security plugin."""
+"""elnox Security: provider-neutral security analysis core for the hermes-security plugin."""
 
 __version__ = "0.1.6"
 METHODOLOGY_VERSION = "hermes-security/method-1"

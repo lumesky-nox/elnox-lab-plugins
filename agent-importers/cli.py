@@ -1,4 +1,4 @@
-"""``hermes import-agent`` and ``hermes claw``: argparse trees and the preview → confirm → apply
+"""``elnox import-agent`` and ``elnox claw``: argparse trees and the preview → confirm → apply
 flow. OpenClaw runs through :mod:`.openclaw`, imported only when an OpenClaw command runs."""
 
 from __future__ import annotations
@@ -17,17 +17,17 @@ from .importer import AGENT_DEFAULT_DIRS, SUPPORTED_AGENTS, AgentImporter, detec
 
 logger = logging.getLogger(__name__)
 
-HELP = "Import an OpenClaw, Claude Code, Codex CLI, Cursor, Grok Bot or OpenBot setup into Hermes"
+HELP = "Import an OpenClaw, Claude Code, Codex CLI, Cursor, Grok Bot or OpenBot setup into elnox"
 DESCRIPTION = (
-    "One-command import of another agent's setup into Hermes. Maps CLAUDE.md/AGENTS.md "
-    "instructions, Cursor rules, permission allowlists, MCP servers, skills, and memories into their Hermes "
+    "One-command import of another agent's setup into elnox. Maps CLAUDE.md/AGENTS.md "
+    "instructions, Cursor rules, permission allowlists, MCP servers, skills, and memories into their elnox "
     "equivalents; Grok Bot and OpenBot routines become cron jobs. Always shows a preview before making changes. "
     "API keys and credentials are "
-    "never imported — run 'hermes setup' for those. OpenClaw (the former 'hermes claw migrate') "
+    "never imported — run 'elnox setup' for those. OpenClaw (the former 'elnox claw migrate') "
     "imports allowlisted secrets only with --migrate-secrets.")
 CLAW_HELP = "OpenClaw migration tools"
-CLAW_DESCRIPTION = ("Migrate settings, memories, skills, and API keys from OpenClaw to Hermes "
-                    "('hermes claw migrate' is the same as 'hermes import-agent openclaw')")
+CLAW_DESCRIPTION = ("Migrate settings, memories, skills, and API keys from OpenClaw to elnox "
+                    "('elnox claw migrate' is the same as 'elnox import-agent openclaw')")
 
 OPENCLAW = "openclaw"
 GROK_BOT = "grok-bot"
@@ -62,7 +62,7 @@ class _BotTarget(NamedTuple):
 def _bot_profile_name(bot_name: str) -> str:
     """A profile id for a Bot's own profile: ``Account Health`` → ``account-health``.
 
-    Only the slug rule lives here: whether Hermes accepts the name is the CLI's call, and a name it
+    Only the slug rule lives here: whether elnox accepts the name is the CLI's call, and a name it
     refuses falls back to a ``-bot`` suffix in :func:`_create_bot_profile`.
     """
     from .grok_bot import _slug
@@ -76,24 +76,24 @@ _PROFILE_PATH_RE = re.compile(r"^Path:\s+(?P<path>.+)$", re.MULTILINE)
 
 
 def _profile_cli(*args: str) -> subprocess.CompletedProcess:
-    """Run ``hermes profile <args>`` in a child process, anchored to the profile this import is in.
+    """Run ``elnox profile <args>`` in a child process, anchored to the profile this import is in.
 
-    The command line is the plugin's public seam for profiles: ``hermes_cli.profiles`` is private
+    The command line is the plugin's public seam for profiles: ``elnox_cli.profiles`` is private
     core with no compatibility promise, so a profile is created the way a user would create it
     rather than by calling the functions behind it. ``HERMES_HOME`` names the home the child acts
     for (a named profile's directory included), and the platform home travels with it because the
     profiles root is derived from it — a child left on its own would write into a different install.
     """
-    from hermes_constants import get_hermes_home
+    from elnox_constants import get_elnox_home
 
-    home = get_hermes_home()
+    home = get_elnox_home()
     env = dict(os.environ, HERMES_HOME=str(home), HOME=str(Path.home()), USERPROFILE=str(Path.home()))
-    argv = [sys.executable, "-P", "-m", "hermes_cli.main", "profile", *args]
+    argv = [sys.executable, "-P", "-m", "elnox_cli.main", "profile", *args]
     return subprocess.run(argv, capture_output=True, text=True, check=False, env=env)
 
 
 def _profile_home(profile: str) -> Optional[Path]:
-    """The directory ``hermes profile show <name>`` reports, or None when it cannot be read."""
+    """The directory ``elnox profile show <name>`` reports, or None when it cannot be read."""
     proc = _profile_cli("show", profile)
     found = _PROFILE_PATH_RE.search(proc.stdout or "") if proc.returncode == 0 else None
     return Path(found.group("path").strip()).expanduser() if found else None
@@ -106,14 +106,14 @@ def _last_line(text: str) -> str:
 
 
 def _create_bot_profile(profile: str) -> Optional[tuple[str, Path]]:
-    """Create the Bot's profile with ``hermes profile create <name> --clone``; ``(name, home)`` back.
+    """Create the Bot's profile with ``elnox profile create <name> --clone``; ``(name, home)`` back.
 
     Cloning is what lets the Bot answer a chat without more setup: this profile's ``config.yaml`` and
     ``.env`` come along, messaging channels do not (two gateways must not fight over one bot token).
     ``--no-alias`` keeps the footprint to the profile itself — an import should not install a wrapper
     script per Bot unasked.
     """
-    from hermes_cli.cli_output import print_error
+    from elnox_cli.cli_output import print_error
 
     for name in (profile, f"{profile}-bot"):
         proc = _profile_cli("create", name, "--clone", "--no-alias")
@@ -125,7 +125,7 @@ def _create_bot_profile(profile: str) -> Optional[tuple[str, Path]]:
                 print_error(f"Created profile '{name}' but could not read its directory back from the CLI.")
                 return None
             # `--clone` copies this profile's SOUL.md, and a Bot's role only replaces a SOUL.md that
-            # still holds Hermes' default. Keeping the clone would send the role to memory instead —
+            # still holds elnox' default. Keeping the clone would send the role to memory instead —
             # the merge #265 reports — so the profile is left without one, for the Bot to own.
             soul = home / "SOUL.md"
             if soul.is_file():
@@ -152,7 +152,7 @@ def _plan_per_bot_profiles(make_importer, args) -> list[_BotTarget]:
     demoted to a memory entry of the same agent, which is the bug itself. Costs nothing when the
     export holds a single Bot, when ``--bot`` picked the Bots, or when nobody can answer.
     """
-    from hermes_cli.cli_output import print_header, print_info, prompt_yes_no
+    from elnox_cli.cli_output import print_header, print_info, prompt_yes_no
 
     bots = make_importer(False).load_bots()
     if len(bots) < 2:
@@ -209,7 +209,7 @@ def add_openclaw_migrate_flags(parser, *, defaults: bool) -> None:
              "Required even under --preset full.")
     parser.add_argument(
         "--no-backup", action="store_true",
-        help="OpenClaw: skip the pre-migration zip snapshot of the Hermes home (by default one "
+        help="OpenClaw: skip the pre-migration zip snapshot of the elnox home (by default one "
              "restore-point archive is written to its backups/ dir before apply; restorable with "
              "'hermes import').")
     parser.add_argument(
@@ -235,14 +235,14 @@ def setup_cli(parser) -> None:
         help="Preview only — stop after showing what would be imported")
     parser.add_argument(
         "--overwrite", action="store_true",
-        help="Overwrite existing Hermes items on name conflicts (default: skip)")
+        help="Overwrite existing elnox items on name conflicts (default: skip)")
     parser.add_argument("-y", "--yes", action="store_true", help="Skip confirmation prompts")
     parser.add_argument(
         "--sync", action="store_true",
         help="Re-import every previously imported source whose files changed since the last "
              "import (registered in HERMES_HOME/import-sync.json). Runs without prompts; "
              "combine with --dry-run to preview.")
-    # `hermes setup` runs the import itself: no pointers back to setup or to flags it already chose.
+    # `elnox setup` runs the import itself: no pointers back to setup or to flags it already chose.
     parser.add_argument("--from-setup", action="store_true", help=argparse.SUPPRESS)
     add_openclaw_migrate_flags(parser, defaults=False)
     parser.add_argument(
@@ -262,7 +262,7 @@ def setup_claw_cli(parser) -> None:
     """Attach ``claw migrate`` / ``claw cleanup`` (the spelling core shipped before the move)."""
     sub = parser.add_subparsers(dest="claw_action")
     migrate = sub.add_parser(
-        "migrate", help="Migrate from OpenClaw to Hermes (same as 'hermes import-agent openclaw')",
+        "migrate", help="Migrate from OpenClaw to elnox (same as 'elnox import-agent openclaw')",
         description="Import settings, memories, skills, and API keys from an OpenClaw installation. "
                     "Always shows a preview before making changes.")
     migrate.add_argument("--source", help="Path to OpenClaw directory (default: ~/.openclaw)")
@@ -290,7 +290,7 @@ def handle_claw_cli(args) -> None:
 def _resolve_agent(args) -> Optional[str]:
     """The agent named on the command line, else the one detected setup. None (reason printed)
     when nothing is found, or several are and no --source picks one."""
-    from hermes_cli.cli_output import print_error, print_info
+    from elnox_cli.cli_output import print_error, print_info
 
     if args.agent:
         return args.agent
@@ -302,12 +302,12 @@ def _resolve_agent(args) -> Optional[str]:
     if not detected:
         print()
         print_error(f"No supported agent setup found ({_dirs_hint()}).")
-        print_info("Specify one explicitly: hermes import-agent claude-code --source /path")
+        print_info("Specify one explicitly: elnox import-agent claude-code --source /path")
         return None
     if len(detected) > 1 and args.source is None:
         print()
         print_info("Multiple agent setups detected: " + ", ".join(detected))
-        print_info("Pick one: " + "   or   ".join(f"hermes import-agent {a}" for a in detected))
+        print_info("Pick one: " + "   or   ".join(f"elnox import-agent {a}" for a in detected))
         return None
     return detected[0]
 
@@ -318,11 +318,11 @@ def _flags_passed(args, flags) -> list[str]:
 
 
 def import_agent_command(args) -> None:
-    """Handle ``hermes import-agent``."""
-    from hermes_cli.cli_output import (print_error, print_header, print_info, print_success,
+    """Handle ``elnox import-agent``."""
+    from elnox_cli.cli_output import (print_error, print_header, print_info, print_success,
                                        prompt_yes_no)
-    from hermes_cli.config import get_config_path, load_config, save_config
-    from hermes_constants import display_hermes_home, get_hermes_home
+    from elnox_cli.config import get_config_path, load_config, save_config
+    from elnox_constants import display_elnox_home, get_elnox_home
 
     if getattr(args, "sync", False):
         from .sync import sync_imported_agents
@@ -341,11 +341,11 @@ def import_agent_command(args) -> None:
         if agent not in owners and (passed := _flags_passed(args, flags)):
             print()
             print_error(f"{', '.join(passed)} only apply to {label} imports; nothing was imported.")
-            print_info(f"Use them with: hermes import-agent {owners[0]} {' '.join(passed)} ...")
+            print_info(f"Use them with: elnox import-agent {owners[0]} {' '.join(passed)} ...")
             return
     explicit_source, overwrite = args.source, args.overwrite
     from_setup = getattr(args, "from_setup", False)
-    hermes_home = get_hermes_home()
+    hermes_home = get_elnox_home()
     if agent == GROK_BOT:
         from .grok_bot import PASTED, GrokBotImporter, read_pasted_export, resolve_export_files
         _print_banner()
@@ -370,7 +370,7 @@ def import_agent_command(args) -> None:
             print()
             print_error("OpenBot's data folder (with openbot.db) was not found"
                         + (f" at {explicit_source}" if explicit_source else "") + ".")
-            print_info("Point at it: hermes import-agent openbot --source '<OpenBot user data folder>'")
+            print_info("Point at it: elnox import-agent openbot --source '<OpenBot user data folder>'")
             raise SystemExit(1)
         source_label = str(user_data)
 
@@ -383,7 +383,7 @@ def import_agent_command(args) -> None:
         if not source_dir.is_dir():
             print()
             print_error(f"Agent directory not found: {source_dir}")
-            print_info(f"Specify a custom path: hermes import-agent {agent} --source /path/to/{AGENT_DEFAULT_DIRS[agent]}")
+            print_info(f"Specify a custom path: elnox import-agent {agent} --source /path/to/{AGENT_DEFAULT_DIRS[agent]}")
             raise SystemExit(1)
         source_label = str(source_dir)
 
@@ -397,7 +397,7 @@ def import_agent_command(args) -> None:
     print_info(f"Source:      {source_label}")
     print_info(f"Target:      {hermes_home}")
     print_info(f"Overwrite:   {'yes' if overwrite else 'no (skip conflicts)'}")
-    print_info("Secrets:     never imported" + ("" if from_setup else " — run 'hermes setup' for credentials"))
+    print_info("Secrets:     never imported" + ("" if from_setup else " — run 'elnox setup' for credentials"))
     # Ensure config.yaml exists before the import tries to merge into it
     if not get_config_path().exists():
         save_config(load_config())
@@ -459,7 +459,7 @@ def import_agent_command(args) -> None:
         if not sys.stdin.isatty():
             print_info("Non-interactive session — preview only.")
             again = f" --source {shlex.quote(explicit_source)}" if explicit_source else ""
-            print_info(f"To execute, re-run with: hermes import-agent {agent}{again} --yes"
+            print_info(f"To execute, re-run with: elnox import-agent {agent}{again} --yes"
                        + (" (piping the reply in again)" if explicit_source == "-" else ""))
             return
         if not prompt_yes_no("Proceed with import?", default=True):
@@ -484,12 +484,12 @@ def import_agent_command(args) -> None:
     else:
         print_success("Import complete.")
     if any(target is not None for target, _ in applied):
-        print_info("Each Bot has its own profile now: 'hermes -p <profile> chat' talks to it.")
+        print_info("Each Bot has its own profile now: 'elnox -p <profile> chat' talks to it.")
     if from_setup:
         print_info("API keys and credentials were NOT imported.")
     else:
-        print_info("API keys and credentials were NOT imported — run 'hermes setup' "
-                   f"to configure providers, or add them to {display_hermes_home()}/.env.")
+        print_info("API keys and credentials were NOT imported — run 'elnox setup' "
+                   f"to configure providers, or add them to {display_elnox_home()}/.env.")
     if combined(applied).get("error"):
         raise SystemExit(1)
 
@@ -497,14 +497,14 @@ def import_agent_command(args) -> None:
 def _print_banner() -> None:
     print()
     print(_color("┌─────────────────────────────────────────────────────────┐", "magenta"))
-    print(_color("│          ☤ Hermes — Import From Another Agent          │", "magenta"))
+    print(_color("│          ☤ elnox — Import From Another Agent          │", "magenta"))
     print(_color("└─────────────────────────────────────────────────────────┘", "magenta"))
 
 
 def _print_target_heading(target: Optional[_BotTarget]) -> None:
     """Name the Bot whose report follows (one-profile-per-Bot); silent for the single-target import."""
     if target is not None:
-        from hermes_cli.cli_output import print_header
+        from elnox_cli.cli_output import print_header
         print()
         print_header(f"{target.bot} → profile '{target.profile}'")
 
@@ -517,8 +517,8 @@ def _print_routine_next_steps(report: dict[str, Any], product: str,
     ``hermes cron resume`` acts on the *caller's* cron store, so a hint without the selector fails
     as printed (#265).
     """
-    from hermes_cli.cli_output import print_info
-    from hermes_constants import get_hermes_home, profile_cli_selector
+    from elnox_cli.cli_output import print_info
+    from elnox_constants import get_elnox_home, profile_cli_selector
 
     jobs = [i for i in report.get("items", []) if i.get("kind") == "routine" and i.get("status") == "imported"]
     paused = [i for i in jobs if i.get("paused")]
@@ -530,7 +530,7 @@ def _print_routine_next_steps(report: dict[str, Any], product: str,
         # (#265): a resume typed from another profile touches that profile's cron store instead.
         # A per-Bot import names that profile outright; otherwise it is the one the import runs in.
         selector = f"-p {profile} " if profile else (
-            profile_cli_selector() if _is_named_profile(get_hermes_home()) else "")
+            profile_cli_selector() if _is_named_profile(get_elnox_home()) else "")
         for item in paused:
             print_info(f"  hermes {selector}cron resume {item.get('job_id')}    # {item.get('destination')}")
     if jobs:
@@ -552,19 +552,19 @@ def _print_routine_next_steps(report: dict[str, Any], product: str,
 
 def _is_named_profile(home: Path) -> bool:
     """True when *home* is a named profile's directory (``<root>/profiles/<name>``), not the default."""
-    from hermes_constants import profile_name_for_home
+    from elnox_constants import profile_name_for_home
     name = profile_name_for_home(home)
     return bool(name) and name != "default"
 
 
 def _register_for_sync(agent: str, source_dir: Path, hermes_home: Path, overwrite: bool,
                        report: dict[str, Any]) -> None:
-    from hermes_cli.cli_output import print_info
+    from elnox_cli.cli_output import print_info
 
     from .sync import update_sync_manifest
     try:
         update_sync_manifest(agent, source_dir.resolve(), hermes_home.resolve(), overwrite, report)
-        print_info("Source registered for sync — re-run 'hermes import-agent --sync' "
+        print_info("Source registered for sync — re-run 'elnox import-agent --sync' "
                    "any time to pull in changes.")
     except OSError as exc:
         logger.warning("Could not update import sync manifest: %s", exc)
@@ -572,8 +572,8 @@ def _register_for_sync(agent: str, source_dir: Path, hermes_home: Path, overwrit
 
 def print_import_report(report: dict[str, Any], dry_run: bool, from_setup: bool = False) -> None:
     """Print a formatted per-item import report."""
-    from hermes_cli.cli_output import print_header, print_info
-    from hermes_constants import display_hermes_home
+    from elnox_cli.cli_output import print_header, print_info
+    from elnox_constants import display_elnox_home
 
     print()
     print_header("Dry Run Results" if dry_run else "Import Results")
@@ -601,8 +601,8 @@ def print_import_report(report: dict[str, Any], dry_run: bool, from_setup: bool 
         print(_color("  ⚷ Secrets stripped (never imported):", "yellow"))
         for name in stripped:
             print(f"      {name}")
-        print_info(f"Re-add them deliberately in {display_hermes_home()}/.env." if from_setup
-                   else "Re-add credentials deliberately via 'hermes setup' or the profile's .env.")
+        print_info(f"Re-add them deliberately in {display_elnox_home()}/.env." if from_setup
+                   else "Re-add credentials deliberately via 'elnox setup' or the profile's .env.")
         print()
     summary = report.get("summary", {})
     parts = [f"{summary[k]} {label}" for k, _, _, label in groups if summary.get(k)]

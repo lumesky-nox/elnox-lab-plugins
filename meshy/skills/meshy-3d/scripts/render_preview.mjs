@@ -59,7 +59,7 @@ function parseArgs(argv) {
 
 const hermesHome = () => path.resolve(process.env.HERMES_HOME || path.join(os.homedir(), '.hermes'))
 
-// Hermes' managed tool store: HERMES_RUNTIME_DIR when set (Hermes exports it to its children),
+// elnox' managed tool store: HERMES_RUNTIME_DIR when set (elnox exports it to its children),
 // else <hermes root>/tools. Profiles live under <root>/profiles/<name>, the store at <root>/tools.
 function toolStores() {
   const out = []

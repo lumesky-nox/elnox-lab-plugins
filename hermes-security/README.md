@@ -1,10 +1,8 @@
-<p align="center"><img src="../assets/hermes-security.jpg" alt="Security: official Hermes Agent plugin" width="100%"></p>
+# Security for elnox agent
 
-# Security for Hermes Agent
+> Part of [elnox plugins](../README.md).
 
-> Part of the [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent.
-
-hermes-security is a Hermes plugin that reviews a repository for security bugs.
+The `hermes-security` plugin reviews a repository for security bugs.
 It keeps each finding together with its evidence, any test results, and a record
 of which code was actually read. Reports separate findings backed by the code
 from findings confirmed by a test. Rejected and inconclusive candidates stay in
@@ -12,37 +10,37 @@ the report so you can see what was ruled out and why.
 
 ## Install
 
-You need Hermes 0.21.5 or later and Python 3.11 or later.
+You need a host meeting the upstream Hermes version floor of 0.21.5 or later and Python 3.11 or later.
 
 ```sh
-hermes plugins install hermes-security --enable
+elnox plugins install lumesky-nox/elnox-lab-plugins#hermes-security --enable
 ```
 
-Restart Hermes afterwards. To update, run `hermes plugins update hermes-security`.
+Restart elnox afterwards. Use the same explicit repository source for later installs.
 
-The plugin also has a **Security** page for Hermes Desktop. Desktop finds it in
+The plugin also has a **Security** page for elnox desktop. Desktop finds it in
 the installed package on its own. Like every Desktop plugin, it starts turned
 off: switch it on under **Capabilities → Plugins**. The page needs the Python
 plugin to stay installed and enabled, because that is where its data comes from.
 
-If Desktop connects to Hermes on another machine, install through the Desktop
+If Desktop connects to elnox on another machine, install through the Desktop
 install dialog so it can fetch the page as well. A plugin installed only on
 the remote machine shows its page as "unavailable (remote backend)". Repository
-paths always refer to the machine running Hermes, not the one running Desktop.
+paths always refer to the machine running elnox, not the one running Desktop.
 
 ### Installing from a local checkout
 
-Clone [hermes-official-plugins](https://github.com/NousResearch/hermes-official-plugins), pick the
+Clone [elnox plugins](https://github.com/lumesky-nox/elnox-lab-plugins), pick the
 profile, then link the plugin's folder into that profile's plugins folder:
 
 ```sh
-export HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
-mkdir -p "$HERMES_HOME/plugins"
-ln -s /absolute/path/to/hermes-official-plugins/hermes-security "$HERMES_HOME/plugins/hermes-security"
-hermes plugins enable hermes-security
+export ELNOX_HOME="${ELNOX_HOME:-$HOME/.elnox}"
+mkdir -p "$ELNOX_HOME/plugins"
+ln -s /absolute/path/to/elnox-lab-plugins/hermes-security "$ELNOX_HOME/plugins/hermes-security"
+elnox plugins enable hermes-security
 ```
 
-Restart Hermes after enabling it. If `$HERMES_HOME/plugins/hermes-security`
+Restart elnox after enabling it. If `$ELNOX_HOME/plugins/hermes-security`
 already exists, check what it points to before replacing it. With a linked
 checkout, Desktop reloads the Security page whenever `desktop/plugin.js`
 changes.
@@ -52,8 +50,8 @@ changes.
 In chat, ask something like "scan this repo for security issues". Or open the
 **Security** page in Desktop, choose **New scan**, and fill in:
 
-1. **Repository:** a folder on the machine running Hermes. Pick a recent one
-   or one of your Hermes projects, use **Browse…**, or clone one with
+1. **Repository:** a folder on the machine running elnox. Pick a recent one
+   or one of your elnox projects, use **Browse…**, or clone one with
    **From URL…**.
 2. **What to scan:** **Whole codebase** or **Only my changes**. Only my changes
    means your uncommitted work, or your branch compared with the default branch.
@@ -66,7 +64,7 @@ In chat, ask something like "scan this repo for security issues". Or open the
 6. **Model** (optional): the model for the scan's chat. It defaults to the one
    your chats use.
 7. **Subagents** (optional): shown when the advanced-delegation plugin is
-   enabled. It picks the model route or Hermes profile every reviewer runs on.
+   enabled. It picks the model route or elnox profile every reviewer runs on.
 8. **Additional context** (optional): what the app does, what worries you, and
    where to look first.
 
@@ -149,7 +147,7 @@ Because this lets the plugin send messages into your chat, you have to switch
 it on once:
 
 ```bash
-hermes config set plugins.entries.hermes-security.allow_gateway_injection true
+elnox config set plugins.entries.hermes-security.allow_gateway_injection true
 ```
 
 Without that setting, a stalled scan is marked as unable to continue on its own
@@ -232,7 +230,7 @@ Scans and reports are stored in the active profile at
 to a findings service or ticket system, and exports go only where you save them.
 
 Storing data locally doesn't keep the analysis local. The model provider
-configured in Hermes receives the code it is asked to review. Treat reports as
+configured in elnox receives the code it is asked to review. Treat reports as
 sensitive.
 
 Keep these limits in mind:
@@ -246,7 +244,7 @@ Keep these limits in mind:
   controls checked and does not decide completeness.
 - The model can miss issues or misread code, so check its conclusions.
 - Deep scans have a fixed budget and can be resumed, but a scan isn't
-  guaranteed to keep running through a Hermes restart.
+  guaranteed to keep running through an elnox restart.
 
 ## Development
 
@@ -255,8 +253,8 @@ the hermes-official-plugins checkout:
 
 ```sh
 HERMES_AGENT_REPO=../../hermes-agent PYTHONPATH=../../hermes-agent python -m pytest -q
-hermes plugins validate .
-hermes plugins doctor .
+elnox plugins validate .
+elnox plugins doctor .
 python scripts/provenance.py --check
 ```
 

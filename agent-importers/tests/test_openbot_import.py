@@ -1,5 +1,5 @@
-"""``hermes import-agent openbot`` end to end: a real OpenBot database (its own table layout, WAL mode,
-as the app leaves it) and agent workspace, through the plugin's parser into a real Hermes home and cron
+"""``elnox import-agent openbot`` end to end: a real OpenBot database (its own table layout, WAL mode,
+as the app leaves it) and agent workspace, through the plugin's parser into a real elnox home and cron
 store (no mocks)."""
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ def test_openbot_agents_become_paused_cron_jobs_skills_memories_and_mcp(tmp_path
     interval routines become paused cron jobs on OpenBot's own times, the agent's skill imports once
     (not the bundled one), the machine-wide MCP servers come along with their plain settings while
     secrets are stripped, and the role lands in SOUL.md."""
-    from hermes_cli.default_soul import DEFAULT_SOUL_MD
+    from elnox_cli.default_soul import DEFAULT_SOUL_MD
     home = tmp_path / ".hermes"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     _user_data, live = _fixture_openbot(tmp_path)

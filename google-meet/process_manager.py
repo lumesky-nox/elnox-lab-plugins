@@ -20,14 +20,14 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from hermes_constants import get_hermes_home
+from elnox_constants import get_elnox_home
 from ._jsonfile import say_queue_lock
 
 from utils import atomic_json_write
 
 
 def _root() -> Path:
-    return Path(get_hermes_home()) / "workspace" / "meetings"
+    return Path(get_elnox_home()) / "workspace" / "meetings"
 
 
 def auth_state_path() -> Path:
@@ -105,7 +105,7 @@ def _pid_is_recorded_bot(pid: int, record: dict[str, Any]) -> bool:
 
 def _caption_language() -> str:
     """Read the caption language from the profile running Chromium."""
-    from hermes_cli.config import load_config_readonly
+    from elnox_cli.config import load_config_readonly
 
     value = load_config_readonly()
     for key in ("plugins", "entries", "google-meet", "settings", "caption_language"):
@@ -116,7 +116,7 @@ def _caption_language() -> str:
 
 
 def start(url: str, *, out_dir: Optional[Path] = None, headed: bool = False,
-          auth_state: Optional[str] = None, guest_name: str = "Hermes Agent", duration: Optional[str] = None,
+          auth_state: Optional[str] = None, guest_name: str = "elnox agent", duration: Optional[str] = None,
           session_id: Optional[str] = None, mode: str = "transcribe", realtime_model: Optional[str] = None,
           realtime_voice: Optional[str] = None, realtime_instructions: Optional[str] = None,
           realtime_api_key: Optional[str] = None) -> dict[str, Any]:
@@ -135,7 +135,7 @@ def start(url: str, *, out_dir: Optional[Path] = None, headed: bool = False,
             (out / name).unlink()
     # The bot acts for the served profile: its home, none of the launch profile's .env residue, no
     # inherited provider credentials (only the key resolved below). It runs this same interpreter,
-    # so it keeps the launcher-composed PYTHONPATH (Hermes tree + deps) the sanitizer strips.
+    # so it keeps the launcher-composed PYTHONPATH (elnox tree + deps) the sanitizer strips.
     from tools.environments.local import served_profile_child_env
     env = {**served_profile_child_env(), "HERMES_MEET_URL": url, "HERMES_MEET_OUT_DIR": str(out),
            "HERMES_MEET_GUEST_NAME": guest_name}

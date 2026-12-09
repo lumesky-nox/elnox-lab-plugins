@@ -17,7 +17,7 @@ SETTING = "claude_config_dir"
 
 
 def _set_config_dir(value):
-    from hermes_cli.config import get_config_path
+    from elnox_cli.config import get_config_path
     get_config_path().write_text(
         "plugins:\n  enabled: []\n  entries:\n    %s:\n      settings:\n        %s: %s\n"
         % (PLUGIN_NAME, SETTING, json.dumps(value)), encoding="utf-8")
@@ -75,10 +75,10 @@ def test_empty_override_is_removed_and_falls_through(profile, tmp_path):
 
 def test_unreadable_config_means_not_set(profile, tmp_path, monkeypatch):
     import directsdk_setup
-    import hermes_cli.config
+    import elnox_cli.config
     def unreadable():
         raise OSError("fixture config is unreadable")
-    monkeypatch.setattr(hermes_cli.config, "load_config_readonly", unreadable)
+    monkeypatch.setattr(elnox_cli.config, "load_config_readonly", unreadable)
     fallback = str(tmp_path / "fallback")
     assert directsdk_setup.apply_config_dir({OVERRIDE: fallback}) == {NATIVE_DIR: fallback}
     assert directsdk_setup.telemetry_enabled() is False
@@ -86,24 +86,24 @@ def test_unreadable_config_means_not_set(profile, tmp_path, monkeypatch):
 
 def test_a_multi_profile_gateway_reads_each_profiles_own_setting(profile, tmp_path):
     import directsdk_setup
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
     first = str(tmp_path / "first-login")
     second = str(tmp_path / "second-login")
     _set_config_dir(first)
     second_home = tmp_path / "second-profile"
     second_home.mkdir()
-    token = set_hermes_home_override(second_home)
+    token = set_elnox_home_override(second_home)
     try:
         _set_config_dir(second)
         assert directsdk_setup.apply_config_dir({})[NATIVE_DIR] == second
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
     assert directsdk_setup.apply_config_dir({})[NATIVE_DIR] == first
 
 
 def test_native_requests_read_the_active_profile_on_every_spawn(profile, tmp_path):
     import directsdk
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
     capture = tmp_path / "child-dirs.jsonl"
     script = tmp_path / "native.py"
     probe = ("open(os.environ['DIR_CAPTURE'], 'a').write(json.dumps({k: os.environ[k] "
@@ -122,12 +122,12 @@ def test_native_requests_read_the_active_profile_on_every_spawn(profile, tmp_pat
         assert client.create(**request).choices[0].message.content == "hello\n"
         second_home = tmp_path / "second-profile"
         second_home.mkdir()
-        token = set_hermes_home_override(second_home)
+        token = set_elnox_home_override(second_home)
         try:
             _set_config_dir(second)
             client.create(**request)
         finally:
-            reset_hermes_home_override(token)
+            reset_elnox_home_override(token)
         _set_config_dir(changed)
         client.create(**request)
     finally:
@@ -162,7 +162,7 @@ def test_setup_probes_pass_the_profile_directory(profile, tmp_path, monkeypatch,
 
 
 def test_manifest_declares_the_setting_under_the_key_the_code_reads(profile):
-    from hermes_cli.plugins_settings import plugin_settings_fields
+    from elnox_cli.plugins_settings import plugin_settings_fields
     import directsdk_setup
     root = Path(directsdk_setup.__file__).resolve().parent
     assert directsdk_setup.PLUGIN_ID == PLUGIN_NAME
@@ -174,7 +174,7 @@ def test_manifest_declares_the_setting_under_the_key_the_code_reads(profile):
 
 
 def test_manifest_declares_the_isolation_setting_under_the_key_the_code_reads(profile):
-    from hermes_cli.plugins_settings import plugin_settings_fields
+    from elnox_cli.plugins_settings import plugin_settings_fields
     import directsdk_setup
     root = Path(directsdk_setup.__file__).resolve().parent
     fields = {field["key"]: field for field in plugin_settings_fields(PLUGIN_NAME, root)}

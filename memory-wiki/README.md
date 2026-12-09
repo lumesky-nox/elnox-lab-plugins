@@ -1,12 +1,10 @@
-<p align="center"><img src="../assets/memory-wiki.jpg" alt="Memory Wiki: official Hermes Agent plugin" width="100%"></p>
-
-# hermes-memory-wiki
+# Memory Wiki
 
 [简体中文说明](README.zh-CN.md)
 
-> Part of [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly [`NousResearch/hermes-memory-wiki`](https://github.com/NousResearch/hermes-memory-wiki), which is archived; this directory carries its full history.
+> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-memory-wiki`](https://github.com/NousResearch/hermes-memory-wiki).
 
-Memory Wiki dashboard and native Desktop plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent):
+Memory Wiki dashboard and native Desktop plugin for [elnox agent](https://github.com/lumesky-nox/elnox-lab):
 a browsable **session-history wiki** (subject pages and daily logs derived deterministically from
 your local `state.db`) plus a read-only **Persistent Memory audit panel** showing the `MEMORY.md` /
 `USER.md` entries the agent actually carries into every session.
@@ -14,7 +12,7 @@ your local `state.db`) plus a read-only **Persistent Memory audit panel** showin
 Hidden sessions are included, and daily logs bucket activity by each message’s day.
 
 No LLM calls, no writes: the plugin opens `state.db` read-only through the public
-`hermes_state.SessionDB` API and only reads memory files. Editing memory stays with the `memory`
+`elnox_state.SessionDB` API and only reads memory files. Editing memory stays with the `memory`
 tool (prompt-cache safe).
 
 ## Languages and Chinese subjects
@@ -36,7 +34,7 @@ For example, `示例甲检索核对` matches `示例甲` or `检索`, and `示�
 
 ## What you get
 
-A **Memory Wiki** tab in `hermes dashboard` (after *Sessions*) with:
+A **Memory Wiki** tab in `elnox dashboard` (after *Sessions*) with:
 
 - **Subjects** — topics derived primarily from every user message, with session titles as
   secondary evidence and a fallback when user content is absent. Plain-language phrases,
@@ -64,25 +62,19 @@ Profile scoping is handled by the host (`?profile=<name>` on any REST call); the
 
 ## Install
 
-From the Nous plugin catalog (pinned, reviewed commit):
+Install directly from this repository:
 
 ```bash
-hermes plugins install hermes-memory-wiki --enable
+elnox plugins install lumesky-nox/elnox-lab-plugins#memory-wiki --enable
 ```
 
-Or directly from this repository:
-
-```bash
-hermes plugins install hermes-memory-wiki --enable
-```
-
-Then start (or restart) the dashboard — `hermes dashboard` — and open the **Memory Wiki** tab. The
-plugin must be in `plugins.enabled` (the `--enable` flag or `hermes plugins enable memory-wiki`
+Then start (or restart) the dashboard — `elnox dashboard` — and open the **Memory Wiki** tab. The
+plugin must be in `plugins.enabled` (the `--enable` flag or `elnox plugins enable memory-wiki`
 does that); the web server never imports backend code from plugins you have not enabled.
 
-Uninstall: `hermes plugins remove memory-wiki`.
+Uninstall: `elnox plugins remove memory-wiki`.
 
-Requires Hermes Agent ≥ 0.21 (dashboard plugin SDK with `fetchJSON`).
+Requires elnox agent ≥ 0.21 (dashboard plugin SDK with `fetchJSON`).
 
 ## Native Desktop UI (opt-in)
 
@@ -93,9 +85,9 @@ of session history, not LLM-generated wiki pages or Hindsight memories. Persiste
 shows read-only agent notes and user profile entries. Session buttons open native history
 when the host supports `openSession`.
 
-Use a current Hermes Desktop with the unified-package disk-plugin SDK. Install the backend
+Use a current elnox desktop with the unified-package disk-plugin SDK. Install the backend
 with the command above on the machine running the gateway and enable it for the desired
-profile (`hermes plugins enable memory-wiki`). Restart that gateway so its API routes mount.
+profile (`elnox plugins enable memory-wiki`). Restart that gateway so its API routes mount.
 
 The Desktop half must be installed on the **client machine**. For a local unified-package
 install, Desktop discovers `plugins/memory-wiki/desktop/plugin.js` and copies it into its
@@ -129,7 +121,7 @@ hermes-memory-wiki/
 │   ├── plugin_api.py            # FastAPI router, mounted at /api/plugins/memory-wiki/
 │   ├── memory_wiki_core.py      # stdlib-only aggregation over SessionDB rows
 │   ├── memory_wiki_cache.py     # bounded per-session cache + JSON sidecar (#49)
-│   ├── src/index.jsx            # UI source (JSX, uses window.__HERMES_PLUGIN_SDK__)
+│   ├── src/index.jsx            # UI source (JSX, uses window.__ELNOX_PLUGIN_SDK__)
 │   └── dist/index.js            # committed build artefact the dashboard loads
 ├── desktop/plugin.js            # native Desktop disk plugin, plain ESM (no build)
 ├── tests/                       # node:test DOM tests and pytest backend tests

@@ -1,35 +1,33 @@
-<p align="center"><img src="../assets/homeassistant.jpg" alt="Home Assistant: official Hermes Agent plugin" width="100%"></p>
+# Home Assistant for elnox agent
 
-# Home Assistant for Hermes Agent
+> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-homeassistant`](https://github.com/NousResearch/hermes-homeassistant).
 
-> Part of the [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly [`NousResearch/hermes-homeassistant`](https://github.com/NousResearch/hermes-homeassistant), which is archived; this directory carries its full history.
-
-Official [Hermes Agent](https://github.com/NousResearch/hermes-agent) plugin for
+[elnox agent](https://github.com/lumesky-nox/elnox-lab) plugin for
 [Home Assistant](https://www.home-assistant.io/). It provides two things:
 
 1. **Gateway platform `homeassistant`**: subscribes to Home Assistant's WebSocket event bus and
    forwards `state_changed` events to the agent, with domain/entity filters and per-entity cooldowns.
-   The agent's replies show up as Home Assistant persistent notifications titled "Hermes Agent".
+   The agent's replies show up as Home Assistant persistent notifications titled "elnox agent".
    Cron jobs can deliver to `deliver=homeassistant[:target]` through the target's own notify service
    (`notify.mobile_app_my_phone` for `target=mobile_app_my_phone`), without a running gateway.
 2. **Toolset `homeassistant`**: four tools the model can call to query and control devices over the
    REST API: `ha_list_entities`, `ha_get_state`, `ha_list_services`, `ha_call_service`.
 
-This used to be built into Hermes core. It now ships as a standalone plugin with the same platform
+This used to be built into elnox core. It now ships as a standalone plugin with the same platform
 name, toolset, tool names and schemas, env vars and config keys. **If you already used Home
-Assistant with Hermes, you don't need to change anything:** `hermes update` (or the first start
+Assistant with elnox, you don't need to change anything:** `elnox update` (or the first start
 after updating) installs and enables this plugin for you.
 
 ## Install
 
-From the Hermes plugin catalog:
+From the upstream plugin catalog:
 
 ```bash
-hermes plugins install homeassistant
+elnox plugins install lumesky-nox/elnox-lab-plugins#homeassistant
 ```
 
-The plugin's only Python dependency is `aiohttp` (`>=3.9,<4`, resolved under Hermes's own pins). It
-needs a Hermes Agent release of `0.21.5` or newer.
+The plugin's only Python dependency is `aiohttp` (`>=3.9,<4`, resolved under elnox's own pins). It
+needs an elnox agent release of `0.21.5` or newer.
 
 ## Configuration
 
@@ -38,7 +36,7 @@ needs a Hermes Agent release of `0.21.5` or newer.
 1. Open your Home Assistant instance.
 2. Go to your **Profile** (click your name in the sidebar).
 3. Scroll to **Long-Lived Access Tokens**.
-4. Click **Create Token**, name it something like "Hermes Agent", and copy it.
+4. Click **Create Token**, name it something like "elnox agent", and copy it.
 
 ### 2. Environment variables
 
@@ -68,7 +66,7 @@ HASS_HOME_CHANNEL=mobile_app_my_phone
 ### 3. Tools
 
 The four tools only appear when `HASS_TOKEN` is set. Turn the `homeassistant` toolset on or off per
-platform with `hermes tools`.
+platform with `elnox tools`.
 
 `ha_list_entities` keeps responses small on large installs. Besides `domain`, it takes `area`
 (resolved against the Home Assistant area registry, so entities match even when their names do not
@@ -110,7 +108,7 @@ When either list is set, `ha_call_service` follows this rule, checked before any
 ### 4. Gateway platform
 
 ```bash
-hermes gateway
+elnox gateway
 ```
 
 By default, **no events are forwarded**. Configure at least one of `watch_domains`, `watch_entities`
@@ -134,9 +132,9 @@ platforms:
         - sensor.cpu_usage
         - sensor.memory_usage
       cooldown_seconds: 30
-      # Reuse one persistent notification for routine Hermes replies.
+      # Reuse one persistent notification for routine elnox replies.
       # Set an empty string to let Home Assistant create a new one per reply.
-      notification_id: hermes_agent
+      notification_id: elnox_agent
 ```
 
 | Setting | Default | Description |
@@ -149,7 +147,7 @@ platforms:
 | `ignore_entities` | *(none)* | Always ignore these entities (applied before domain/entity filters) |
 | `cooldown_seconds` | `30` | Minimum seconds between events for the same entity |
 | `ws_heartbeat_seconds` | `30` | WebSocket ping interval. Raise it if your instance does not answer a ping in time (the adapter then reconnects in a loop); `0` turns the ping off |
-| `notification_id` | `hermes_agent` | Persistent-notification ID for agent replies; set to an empty string to create a new notification per reply |
+| `notification_id` | `elnox_agent` | Persistent-notification ID for agent replies; set to an empty string to create a new notification per reply |
 | `deliver` | `homeassistant` | Default cross-platform target for forwarded events (e.g. `whatsapp`, `telegram`); the destination is that platform's home channel |
 | `deliver_mode` | `broadcast` | `broadcast` = send the alert to the target chat; `session` = inject the event into that chat's session, so the agent reasons inside its own history (one turn per event) |
 
@@ -178,7 +176,7 @@ injected there with a source tag and an explicit silence contract, and the agent
 from within that chat's context (capped by a per-chat rolling-window budget; unmatched
 target sessions degrade to broadcast — a session is never created for an injected event).
 
-Routing reaches gateway internals that are not part of the published plugin API. If a Hermes
+Routing reaches gateway internals that are not part of the published plugin API. If an elnox
 update renames one, the gateway log says so once at startup (naming the missing symbol), and
 routed events fall back to the Home Assistant notification instead of being dropped.
 
@@ -207,7 +205,7 @@ blocklist is the only guard:
 When `HASS_ENTITY_DENYLIST` or `HASS_ENTITY_ALLOWLIST` is set, `ha_call_service` also refuses to control
 any entity the lists exclude, and any call whose targets it cannot check (area/device/floor/label targets,
 `entity_id: all`, or no target); see [Operator entity filters](#operator-entity-filters-optional). For
-defense in depth, also give Hermes a Home Assistant user whose token can only reach what it needs: the
+defense in depth, also give elnox a Home Assistant user whose token can only reach what it needs: the
 lists guard this plugin's tools, not the token itself.
 
 Domain and service names must match `^[a-z][a-z0-9_]*$` and entity IDs

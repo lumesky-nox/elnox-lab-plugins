@@ -1,4 +1,4 @@
-"""Preset transport. Mounted/authenticated/profile-scoped by Hermes' plugin API loader.
+"""Preset transport. Mounted/authenticated/profile-scoped by elnox' plugin API loader.
 
 The dashboard loader imports API entries as standalone modules (not plugin packages).
 Load only our own adjacent store file, without mutating sys.path or loading another

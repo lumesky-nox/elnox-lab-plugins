@@ -36,7 +36,7 @@ def _enqueue(session_key, platform, user_id, user_name, command, **ctx):
     """Enqueue an approval the way the agent thread does, inside the requester's turn."""
     from gateway.session_context import clear_session_vars, set_session_vars
     from tools import approval
-    try:  # approval.gateway_wait since Hermes 0.23.6; tools.approval_gateway_wait before
+    try:  # approval.gateway_wait since elnox 0.23.6; tools.approval_gateway_wait before
         from approval.gateway_wait import _ApprovalEntry
     except ImportError:
         from tools.approval_gateway_wait import _ApprovalEntry
@@ -121,7 +121,7 @@ async def test_feishu_full_command_with_a_refused_chunk_leaves_the_card_deny_onl
     returned success, the card kept Approve and the user could approve text they never received."""
     from tools import approval
     from tools.approval import resolve_gateway_approval_card
-    try:  # approval.gateway_wait since Hermes 0.23.6; tools.approval_gateway_wait before
+    try:  # approval.gateway_wait since elnox 0.23.6; tools.approval_gateway_wait before
         from approval.gateway_wait import _ApprovalEntry
     except ImportError:
         from tools.approval_gateway_wait import _ApprovalEntry

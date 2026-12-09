@@ -1,7 +1,7 @@
-"""Tests for the agent-importers plugin — ``hermes import-agent``.
+"""Tests for the agent-importers plugin — ``elnox import-agent``.
 
 Covers: source detection, Claude Code, Codex and Cursor parsing, mapping into the
-real Hermes stores (memories/MEMORY.md, config.yaml command_allowlist /
+real elnox stores (memories/MEMORY.md, config.yaml command_allowlist /
 approvals.deny / mcp_servers, skills/), dry-run write-nothing guarantees,
 malformed-input skip reports, and the never-import-secrets rule.
 
@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 
 from agent_importers_plugin.importer import (
     ENTRY_DELIMITER,
@@ -880,8 +880,8 @@ class TestCliWiring:
 
     def test_import_run_by_setup_never_sends_the_user_back_to_setup(
             self, claude_tree, hermes_home, capsys):
-        """`hermes setup` runs this import itself (passing --from-setup): its credential hints must not
-        say "run 'hermes setup'"."""
+        """`elnox setup` runs this import itself (passing --from-setup): its credential hints must not
+        say "run 'elnox setup'"."""
         import argparse
         from agent_importers_plugin.cli import handle_cli, setup_cli
 
@@ -892,7 +892,7 @@ class TestCliWiring:
 
         out = capsys.readouterr().out
         assert "Import complete" in out and "Secrets stripped" in out
-        assert "hermes setup" not in out
+        assert "elnox setup" not in out
 
 
 # ---------------------------------------------------------------------------

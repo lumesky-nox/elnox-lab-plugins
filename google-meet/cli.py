@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from hermes_cli.browser_runtime import chromium_executable
+from elnox_cli.browser_runtime import chromium_executable
 from utils import atomic_json_write
 
 from . import process_manager as pm
@@ -72,7 +72,7 @@ def register_cli(subparser: argparse.ArgumentParser) -> None:
     p["install"].add_argument("--yes", "-y", action="store_true",
                               help="Answer yes to all prompts (use with care: system packages get installed without asking).")
     p["join"].add_argument("url", help="https://meet.google.com/...")
-    p["join"].add_argument("--guest-name", default="Hermes Agent")
+    p["join"].add_argument("--guest-name", default="elnox agent")
     p["join"].add_argument("--duration", default=None, help="e.g. 30m, 2h, 90s")
     p["join"].add_argument("--headed", action="store_true", help="show browser")
     p["join"].add_argument("--mode", choices=("transcribe", "realtime"), default="transcribe",
@@ -164,7 +164,7 @@ def _cmd_install(*, realtime: bool, assume_yes: bool) -> int:
     print("\n[1/3] Python dependencies (installed with the plugin)")
     missing = [name for name in ("playwright", "websockets") if importlib.util.find_spec(name) is None]
     if missing:
-        print(f"  missing: {', '.join(missing)} — run: hermes pm repair, then restart Hermes")
+        print(f"  missing: {', '.join(missing)} — run: elnox pm repair, then restart elnox")
         return 1
     print("  ok")
     print("\n[2/3] PM-managed Chromium")

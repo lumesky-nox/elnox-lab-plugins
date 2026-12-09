@@ -1,10 +1,8 @@
-<p align="center"><img src="../assets/singularity.jpg" alt="Singularity/Apptainer: official Hermes Agent plugin" width="100%"></p>
+# Singularity/Apptainer for elnox agent
 
-# Singularity/Apptainer for Hermes Agent
+> Part of [elnox plugins](../README.md). Formerly built into Hermes core as `tools/environments/singularity.py`.
 
-> Part of the [Hermes Official Plugins](../README.md), Nous Research's official plugins for Hermes Agent. Formerly built into Hermes core as `tools/environments/singularity.py`.
-
-A terminal backend for [Hermes Agent](https://github.com/NousResearch/hermes-agent): the terminal,
+A terminal backend for [elnox agent](https://github.com/lumesky-nox/elnox-lab): the terminal,
 file and code tools run inside a [Singularity/Apptainer](https://apptainer.org) container on this
 machine. It is meant for HPC clusters and shared machines where Docker isn't available.
 
@@ -13,7 +11,7 @@ machine. It is meant for HPC clusters and shared machines where Docker isn't ava
 - **Rootless:** runs as you, through `apptainer` (preferred) or `singularity`.
 - **Limits:** `terminal.container_cpu` and `terminal.container_memory` become `--cpus` / `--memory`.
 - **Persistence:** with `terminal.container_persistent: true` (the default) each session writes to an
-  overlay directory that outlives the container instance until the Hermes process exits; with `false`
+  overlay directory that outlives the container instance until the elnox process exits; with `false`
   writes go to a tmpfs and vanish with the instance.
 - **Screen and browser:** Bot Desktop, `computer_use` and the browser follow the terminal into the
   container (the image needs the desktop stack; `nousresearch/hermes-sandbox:desktop` has it).
@@ -21,14 +19,10 @@ machine. It is meant for HPC clusters and shared machines where Docker isn't ava
 ## Install
 
 ```bash
-hermes plugins install singularity
+elnox plugins install lumesky-nox/elnox-lab-plugins#singularity
 ```
 
-or straight from this repo: `hermes plugins install NousResearch/hermes-official-plugins#singularity`.
-
-**Already used Singularity in Hermes?** You don't need to do anything. `hermes update`, or the first
-start after updating, installs this plugin from the catalog for every profile whose `terminal.backend`
-is `singularity`. Your config keys and env vars are unchanged.
+Existing Singularity configuration uses `terminal.backend: singularity`. This repository is an explicit Git install source.
 
 Needs the `apptainer` or `singularity` binary on `PATH`
 ([install Apptainer](https://apptainer.org/docs/admin/main/installation.html)). Linux only.
@@ -36,15 +30,15 @@ Needs the `apptainer` or `singularity` binary on `PATH`
 ## Use it
 
 ```bash
-hermes config set terminal.backend singularity
+elnox config set terminal.backend singularity
 ```
 
-or pick **Singularity/Apptainer** in `hermes setup terminal`. Settings (all optional):
+or pick **Singularity/Apptainer** in `elnox setup terminal`. Settings (all optional):
 
 ```yaml
 terminal:
   backend: singularity
-  singularity_image: "docker://nousresearch/hermes-sandbox:desktop"  # default: Hermes' sandbox image
+  singularity_image: "docker://nousresearch/hermes-sandbox:desktop"  # default: elnox's sandbox image
   container_cpu: 1             # CPU cores (0 = no limit)
   container_memory: 5120       # MB (0 = no limit)
   container_persistent: true   # writable overlay per session (false = tmpfs)
@@ -75,5 +69,5 @@ cd singularity
 HERMES_AGENT_REPO=../../hermes-agent PYTHONPATH=../../hermes-agent python -m pytest -q
 ```
 
-On a Hermes core that still ships the built-in backend the plugin registers nothing (core reserves the
+On an elnox core that still ships the built-in backend the plugin registers nothing (core reserves the
 `singularity` name and serves it itself), so it is safe to install ahead of the core update.

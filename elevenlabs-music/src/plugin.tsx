@@ -1,5 +1,5 @@
 /**
- * ElevenLabs Music for Hermes Desktop.
+ * ElevenLabs Music for elnox desktop.
  *
  * - The music card: on Desktops with the tool-media renderer seam (`TOOL_MEDIA_RENDERER_AREA`), the MEDIA:
  *   line of a track one of this plugin's tools made renders as an inline card: title, genres, synced lyrics,
@@ -10,15 +10,15 @@
  *   the provenance record the tools write per file.
  *
  * Bytes come from this plugin's backend (`dashboard/plugin_api.py`) through `ctx.rest`, so the card and the
- * library work the same when Desktop is connected to a remote Hermes. No account-wide UI (balance, usage) by
+ * library work the same when Desktop is connected to a remote elnox. No account-wide UI (balance, usage) by
  * design: other ElevenLabs integrations share the key.
  */
 
-import type { HermesPlugin, PaletteContribution, PluginContribution, ToolMediaRendererProps } from '@hermes/plugin-sdk'
+import type { ElnoxPlugin, PaletteContribution, PluginContribution, ToolMediaRendererProps } from '@elnox/plugin-sdk'
 // A namespace import: on Desktops older than the tool-media seam the SDK has no TOOL_MEDIA_RENDERER_AREA
 // export, and a named import of a missing export would fail to load.
-import * as sdk from '@hermes/plugin-sdk'
-import { host, PALETTE_AREA } from '@hermes/plugin-sdk'
+import * as sdk from '@elnox/plugin-sdk'
+import { host, PALETTE_AREA } from '@elnox/plugin-sdk'
 import { useEffect, useState } from 'react'
 
 import { clearTrackCache, player } from './audio.ts'
@@ -29,7 +29,7 @@ import { isMusicToolCall, MEDIA_TOOLS } from './music.ts'
 const PLUGIN_ID = 'elevenlabs-music'
 const WORKSPACE_ID = 'elevenlabs-music-library'
 
-const plugin: HermesPlugin = {
+const plugin: ElnoxPlugin = {
   id: PLUGIN_ID,
   name: 'ElevenLabs Music',
   description: 'Play, download and follow up on ElevenLabs songs inline in chat, and browse every track in a library tab.',
@@ -57,7 +57,7 @@ const plugin: HermesPlugin = {
 
     const openLibrary = () => {
       if (typeof host.openWorkspace !== 'function') {
-        host.notify({ kind: 'warning', message: 'Update Hermes Desktop to open the music library.' })
+        host.notify({ kind: 'warning', message: 'Update elnox desktop to open the music library.' })
         return
       }
       closeWorkspace = host.openWorkspace(WORKSPACE_ID, {

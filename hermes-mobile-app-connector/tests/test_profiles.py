@@ -19,14 +19,14 @@ plugin = load_device_package("hermes_mobile_profiles_plugin")
 
 
 def hermes(monkeypatch, root, home, override=None):
-    """Hermes' home helpers and plugin storage; override is the home Hermes bound to the call."""
+    """elnox' home helpers and plugin storage; override is the home elnox bound to the call."""
     bound = [override]
-    constants = types.ModuleType("hermes_constants")
-    constants.get_default_hermes_root = lambda: root
-    constants.get_hermes_home_override = lambda: bound[-1]
-    constants.get_hermes_home = lambda: Path(bound[-1] or home)
-    constants.set_hermes_home_override = lambda path: bound.append(path) or len(bound) - 1
-    constants.reset_hermes_home_override = lambda token: bound.__delitem__(slice(token, None))
+    constants = types.ModuleType("elnox_constants")
+    constants.get_default_elnox_root = lambda: root
+    constants.get_elnox_home_override = lambda: bound[-1]
+    constants.get_elnox_home = lambda: Path(bound[-1] or home)
+    constants.set_elnox_home_override = lambda path: bound.append(path) or len(bound) - 1
+    constants.reset_elnox_home_override = lambda token: bound.__delitem__(slice(token, None))
     constants.PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
     constants.named_profile_is_live = lambda path: (Path(path) / "config.yaml").is_file()
     constants.profile_name_for_home = lambda path: (
@@ -34,11 +34,11 @@ def hermes(monkeypatch, root, home, override=None):
     storage = types.ModuleType("plugins.plugin_storage")
 
     def plugin_data_dir(name):
-        directory = constants.get_hermes_home() / "plugin-data" / name
+        directory = constants.get_elnox_home() / "plugin-data" / name
         directory.mkdir(parents=True, exist_ok=True)
         return directory
     storage.plugin_data_dir = plugin_data_dir
-    monkeypatch.setitem(sys.modules, "hermes_constants", constants)
+    monkeypatch.setitem(sys.modules, "elnox_constants", constants)
     monkeypatch.setitem(sys.modules, "plugins", types.ModuleType("plugins"))
     monkeypatch.setitem(sys.modules, "plugins.plugin_storage", storage)
 
@@ -57,7 +57,7 @@ def test_setup_lists_the_live_profiles(monkeypatch, root):
 
 
 def test_a_secondary_profiles_plugin_host_serves_its_own_profile(monkeypatch, root):
-    # Hermes drops ?profile= when it forwards to the profile's plugin host, which runs in its home.
+    # elnox drops ?profile= when it forwards to the profile's plugin host, which runs in its home.
     hermes(monkeypatch, root, root / "profiles" / "work")
     assert api.home(None) == root / "profiles" / "work"
 
@@ -146,8 +146,8 @@ def test_each_profile_keeps_its_store_in_its_own_plugin_data(monkeypatch, root):
     assert (api.store().path.parent, api.store().profile) == (root / "plugin-data" / api._bridge.NAME, "default")
     with pytest.raises(HTTPException):
         api.store("ghost")
-    assert sys.modules["hermes_constants"].get_hermes_home_override() is None  # the lookup left no binding
-    # A tool call opens the store of the home Hermes runs the turn in.
+    assert sys.modules["elnox_constants"].get_elnox_home_override() is None  # the lookup left no binding
+    # A tool call opens the store of the home elnox runs the turn in.
     hermes(monkeypatch, root, root, override=work)
     store = plugin.store()
     assert (store.path.parent, store.profile) == (work / "plugin-data" / api._bridge.NAME, "work")

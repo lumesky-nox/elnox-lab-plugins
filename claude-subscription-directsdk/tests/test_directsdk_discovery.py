@@ -58,7 +58,7 @@ def test_missing_claude_is_reported_on_every_path(profile, tmp_path, caplog, no_
         client.close()
 
     # Load-time check: importing the plugin logs the install hint (never raises) when Claude Code
-    # is absent, so the provider stays selectable and `hermes model` can explain what is missing.
+    # is absent, so the provider stays selectable and `elnox model` can explain what is missing.
     import providers
     module_name = type(profile).__module__
     assert module_name.startswith("_hermes_user_provider_")
@@ -136,9 +136,9 @@ def test_native_alias_metadata_is_bounded_and_never_claims_subscription_invoice(
 
 
 def test_the_picker_label_leaves_room_for_the_model_id(profile):
-    """#699: Hermes' pickers (ACP's included) render "<provider label> · <model>"; a narrow dropdown cuts the end, so a
+    """#699: elnox' pickers (ACP's included) render "<provider label> · <model>"; a narrow dropdown cuts the end, so a
     long label hides the model ids. The id, which config, pools and saved choices key on, stays as it was."""
-    from hermes_cli.models import provider_label
+    from elnox_cli.models import provider_label
     label = provider_label(PLUGIN_NAME)
     assert label == profile.display_name and len(label) <= 26
     assert profile.name == PLUGIN_NAME == "claude-subscription-directsdk-experimental"

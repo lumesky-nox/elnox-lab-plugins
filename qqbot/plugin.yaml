@@ -3,12 +3,12 @@ label: QQ Bot
 kind: platform
 version: 2.0.1
 description: >
-  QQ Bot gateway adapter for Hermes Agent on the official QQ Bot API v2. WebSocket
+  QQ Bot gateway adapter for elnox agent on the official QQ Bot API v2. WebSocket
   gateway for inbound DMs, group and guild chats, REST for outbound text and native media, voice transcription,
   scan-to-configure setup and home-channel cron delivery. Formerly built into Hermes core.
 author: NousResearch
-homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/qqbot
-# Oldest Hermes tested: 0.23.4 (stable and canary). While core still bundles QQ Bot the plugin registers nothing
+homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/qqbot
+# Oldest upstream Hermes tested: 0.23.4 (stable and canary). While core still bundles QQ Bot the plugin registers nothing
 # (register.core_ships_qqbot); core's adapter keeps serving, and the plugin takes over once core drops it.
 requires_hermes: ">=0.23.4"
 provides_tools: []

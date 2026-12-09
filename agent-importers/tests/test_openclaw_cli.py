@@ -1,5 +1,5 @@
 """OpenClaw migration commands (``hermes import-agent openclaw`` / ``hermes claw``), ported from core's
-``tests/hermes_cli/test_claw.py``."""
+``tests/elnox_cli/test_claw.py``."""
 
 import subprocess
 import sys
@@ -118,7 +118,7 @@ class TestArchiveDirectory:
 
 
 def _fake_migration_module():
-    fake_mod = ModuleType("openclaw_to_hermes")
+    fake_mod = ModuleType("openclaw_to_elnox")
     fake_mod.resolve_selected_options = MagicMock(return_value=set())
     fake_migrator = MagicMock()
     fake_migrator.migrate.return_value = {

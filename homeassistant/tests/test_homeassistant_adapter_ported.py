@@ -306,7 +306,7 @@ class TestSendViaRestApi:
         # Verify the REST API was called with correct payload
         call_args = mock_session.post.call_args
         assert "/api/services/persistent_notification/create" in call_args[0][0]
-        assert call_args[1]["json"]["title"] == "Hermes Agent"
+        assert call_args[1]["json"]["title"] == "elnox agent"
         assert call_args[1]["json"]["message"] == "Test notification"
         assert "Bearer tok" in call_args[1]["headers"]["Authorization"]
 
@@ -874,7 +874,7 @@ class TestDeliverRouting:
         with patch("gateway.config.load_gateway_config", return_value=profile_cfg), patch(
             "gateway.run._profile_runtime_scope"
         ) as mock_scope, patch(
-            "hermes_cli.profiles.get_profile_dir", return_value="/tmp/profile_1"
+            "elnox_cli.profiles.get_profile_dir", return_value="/tmp/profile_1"
         ):
             home = adapter._target_home_channel(Platform.TELEGRAM, "profile_1")
 

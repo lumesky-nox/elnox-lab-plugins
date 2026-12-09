@@ -15,7 +15,7 @@ def main():
         elif method == 'tools/list':
             result = {'tools': manifest}
         elif method == 'tools/call':
-            result = {'isError': True, 'content': [{'type': 'text', 'text': 'Denied: native tools are inert; only Hermes executes tools.'}]}
+            result = {'isError': True, 'content': [{'type': 'text', 'text': 'Denied: native tools are inert; only elnox executes tools.'}]}
         if 'id' in row:
             print(json.dumps({'jsonrpc': '2.0', 'id': row['id'], 'result': result}), flush=True)
 

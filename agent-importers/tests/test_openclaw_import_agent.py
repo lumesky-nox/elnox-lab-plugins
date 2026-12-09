@@ -1,4 +1,4 @@
-"""``hermes import-agent openclaw`` end to end through the plugin's own parser and handler, against a
+"""``elnox import-agent openclaw`` end to end through the plugin's own parser and handler, against a
 real fixture OpenClaw home and the real bundled migration script (no mocks)."""
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def test_dry_run_previews_and_writes_nothing(tmp_path, capsys):
     assert "OpenClaw Migration" in out
     assert "Migration Preview" in out and "Dry Run Results" in out
     assert "soul" in out and "skill" in out
-    assert "hermes import-agent openclaw --preset full" in out
+    assert "elnox import-agent openclaw --preset full" in out
     assert _snapshot(hermes_home) == before
 
 
@@ -64,9 +64,9 @@ def test_openclaw_only_flags_with_another_agent_import_nothing(tmp_path, capsys)
 
 
 def test_fresh_home_takes_the_openclaw_persona_but_a_written_soul_is_kept(tmp_path, capsys):
-    """Hermes seeds a default SOUL.md into every new home; replacing it is no conflict. A SOUL.md the
+    """elnox seeds a default SOUL.md into every new home; replacing it is no conflict. A SOUL.md the
     user wrote still is one, and the apply is refused."""
-    from hermes_cli.default_soul import DEFAULT_SOUL_MD
+    from elnox_cli.default_soul import DEFAULT_SOUL_MD
 
     hermes_home = tmp_path / ".hermes"
     (hermes_home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")  # what a new home holds
@@ -85,7 +85,7 @@ def test_fresh_home_takes_the_openclaw_persona_but_a_written_soul_is_kept(tmp_pa
 
 
 def test_run_from_setup_speaks_to_setup(tmp_path, capsys):
-    """Inside `hermes setup` (which passes --from-setup) the preview leads straight into the question:
+    """Inside `elnox setup` (which passes --from-setup) the preview leads straight into the question:
     no "run without --dry-run" line, and the many skipped items collapse into one line (the report
     file keeps the detail)."""
     _fixture_openclaw(tmp_path)

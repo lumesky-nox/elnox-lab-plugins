@@ -1,8 +1,8 @@
 // The in-chat music card. Desktop draws it for a MEDIA: line that one of this plugin's tools produced (the
 // tool-media renderer seam): songs, stems and video scores alike.
 
-import type { PluginContext, ToolMediaRendererProps } from '@hermes/plugin-sdk'
-import { Button, Codicon } from '@hermes/plugin-sdk'
+import type { PluginContext, ToolMediaRendererProps } from '@elnox/plugin-sdk'
+import { Button, Codicon } from '@elnox/plugin-sdk'
 import { type ReactNode, useEffect, useState } from 'react'
 
 import { backendIsRemote, errorText, onScopeChange, statusOf } from './audio.ts'
@@ -194,7 +194,7 @@ function ReadyCard({
           ) : rec.exists ? (
             sound.loaded.state === 'loading' ? 'Loading audio…' : 'Press Play to load the audio'
           ) : (
-            'The track file is no longer on the Hermes host.'
+            'The track file is no longer on the elnox host.'
           )}
         </div>
       )}

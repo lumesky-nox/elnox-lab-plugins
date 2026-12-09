@@ -2,8 +2,8 @@
 // tool-media renderer seam); `::elevenlabs-sfx{id="<sound_id>"}` lines in chats from earlier versions
 // render it too.
 
-import type { PluginContext, ToolMediaRendererProps } from '@hermes/plugin-sdk'
-import { Button, Codicon } from '@hermes/plugin-sdk'
+import type { PluginContext, ToolMediaRendererProps } from '@elnox/plugin-sdk'
+import { Button, Codicon } from '@elnox/plugin-sdk'
 import { type ReactNode, useEffect, useState } from 'react'
 
 import { backendIsRemote, errorText, onScopeChange, statusOf } from './audio.ts'
@@ -192,7 +192,7 @@ function ReadyCard({
           ) : rec.exists ? (
             sound.loaded.state === 'loading' ? 'Loading audio…' : 'Press Play to load the audio'
           ) : (
-            'The sound file is no longer on the Hermes host.'
+            'The sound file is no longer on the elnox host.'
           )}
         </div>
       )}

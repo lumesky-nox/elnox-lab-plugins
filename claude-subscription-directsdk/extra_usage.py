@@ -45,7 +45,7 @@ class ClaudeExtraUsageBlocked(RuntimeError):
     def __init__(self, message, resets_at=None, window=None):
         super().__init__(message)
         self.resets_at = resets_at
-        # Where Hermes reads a limit's reset (body) and its scope (the rejected window's headers, as the relay's own
+        # Where elnox reads a limit's reset (body) and its scope (the rejected window's headers, as the relay's own
         # 429 carries them): a pooled login is then benched as a whole until the reset, not cooled for one model.
         self.body = {"resets_at": resets_at} if resets_at else None
         if window:
@@ -199,7 +199,7 @@ def admit(key, setting, probe):
             raise ClaudeExtraUsageBlocked(
                 f"Could not check whether this Claude account is drawing paid extra usage ({reason}), and the "
                 f"extra_usage setting is '{current}', so the request was not sent. Fix the cause and send the message "
-                f"again, or run `hermes config set plugins.entries.{PLUGIN_ID}.settings.{MODE_SETTING} notify` to "
+                f"again, or run `elnox config set plugins.entries.{PLUGIN_ID}.settings.{MODE_SETTING} notify` to "
                 f"send without this check.")
         observe_usage(key, limits, threshold=reserve_percent(setting))
         with _lock:
@@ -211,10 +211,10 @@ def admit(key, setting, probe):
     base = f"plugins.entries.{PLUGIN_ID}.settings"
     if current == "ask":
         until = _iso(resets_at) if resets_at else _iso(now + 3600)
-        how = (f" To allow extra usage until then, run `hermes config set {base}.{ALLOW_SETTING} {until}`"
+        how = (f" To allow extra usage until then, run `elnox config set {base}.{ALLOW_SETTING} {until}`"
                f" and send the message again.")
     else:
-        how = (f" To continue on extra usage, run `hermes config set {base}.{MODE_SETTING} ask` (asks once per "
+        how = (f" To continue on extra usage, run `elnox config set {base}.{MODE_SETTING} ask` (asks once per "
                f"limit window) or `... {MODE_SETTING} allow`.")
     reserve = reserve_percent(setting)
     what = (f"a plan window has reached the {reserve:g}% extra_usage_reserve_percent, so the next request may be "

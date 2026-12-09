@@ -74,7 +74,7 @@ def _die(message: str, code: int = 2) -> None:
 # --- locations --------------------------------------------------------------------------------
 
 def default_hermes_home(platform: str, environ: Mapping[str, str], user_home) -> Path:
-    """Hermes's platform default home (mirrors hermes_constants without importing it): Windows
+    """Legacy Hermes default home used by the standalone routing ledger: Windows
     ``%LOCALAPPDATA%\\hermes``, elsewhere ``~/.hermes``, plus HERMES_DATA_DIR_SUFFIX. Pure: the caller
     passes the platform, environment and a ``user_home()`` callable."""
     suffix = environ.get("HERMES_DATA_DIR_SUFFIX", "")
@@ -144,7 +144,7 @@ def _malformed(position: int, name: str, why: str) -> str:
 
 
 def parse_options_json(data: Any, warnings: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-    """Routes from ``hermes config get delegation.backends.model_map.options --json`` (a list of dicts).
+    """Routes from ``elnox config get delegation.backends.model_map.options --json`` (a list of dicts).
     Malformed routes are skipped (core skips them too) and reported in *warnings*."""
     if not isinstance(data, list):
         raise ValueError("expected a JSON list of model_map routes")
@@ -172,7 +172,7 @@ _SEP = re.compile(r"\s+[\u00b7\ufffd?]\s+")  # " · " (or its mangled forms on a
 
 
 def parse_show(text: str, warnings: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-    """Routes from ``hermes delegation config --show`` (only lists them in Model routes mode).
+    """Routes from ``elnox delegation config --show`` (only lists them in Model routes mode).
 
     Layout (advanced-delegation ``store.describe``): a ``  Model routes (N)...:`` header, then per route
     a 4-space-indented ``name  description`` line and a deeper-indented
@@ -241,7 +241,7 @@ def _run(cmd: List[str], timeout: float = SYNC_BUDGET) -> subprocess.CompletedPr
         _die(f"`{' '.join(cmd[1:])}` did not finish within {SYNC_BUDGET}s in total; "
              "save its output and pass --from FILE")
     except OSError as exc:  # FileNotFoundError, PermissionError: a bad --hermes path
-        _die(f"could not run {cmd[0]!r}: {exc.strerror or exc}; pass --hermes <path to the hermes executable>")
+        _die(f"could not run {cmd[0]!r}: {exc.strerror or exc}; pass --hermes <path to the elnox executable>")
 
 
 def read_from_hermes(hermes: str) -> tuple:
@@ -255,25 +255,25 @@ def read_from_hermes(hermes: str) -> tuple:
 
     got = run("config", "get", "delegation.backends.model_map.options", "--json")
     if got.returncode != 0 and "not set" in (got.stdout + got.stderr):
-        return [], "hermes config get delegation.backends.model_map.options --json", warnings
+        return [], "elnox config get delegation.backends.model_map.options --json", warnings
     if got.returncode == 0:
         try:
             found = parse_options_json(json.loads(got.stdout.strip() or "null"), warnings)
             mode = run("config", "get", "delegation.backend").stdout.strip()
             if mode and mode != "model_map":
                 warnings.append(f"delegation mode is {mode!r}, so delegate_task offers no routes yet; switch with "
-                                "`hermes config set delegation.backend model_map` (or /delegation model_map)")
-            return found, "hermes config get delegation.backends.model_map.options --json", warnings
+                                "`elnox config set delegation.backend model_map` (or /delegation model_map)")
+            return found, "elnox config get delegation.backends.model_map.options --json", warnings
         except ValueError:
             warnings.clear()
     shown = run("delegation", "config", "--show")
     if shown.returncode != 0:
-        raise LadderError("could not read routes: `hermes delegation config --show` failed: "
+        raise LadderError("could not read routes: `elnox delegation config --show` failed: "
                           + (shown.stderr.strip() or f"exit {shown.returncode}"))
     try:
-        return parse_show(shown.stdout, warnings), "hermes delegation config --show", warnings
+        return parse_show(shown.stdout, warnings), "elnox delegation config --show", warnings
     except ValueError as exc:
-        raise LadderError(f"{exc}. Switch to Model routes (`hermes config set delegation.backend model_map`) "
+        raise LadderError(f"{exc}. Switch to Model routes (`elnox config set delegation.backend model_map`) "
                           "or pass --from FILE")
 
 
@@ -291,7 +291,7 @@ def load_ladder(required: bool = True) -> List[Dict[str, str]]:
         raise LadderError(f"{path} is not a valid route ladder; run `route_ledger.py sync-routes` to rebuild it")
     if not routes and required:
         raise LadderError(f"no route ladder at {path}. Define model_map routes (cheapest first) with "
-                          "`hermes delegation config`, then run `route_ledger.py sync-routes`")
+                          "`elnox delegation config`, then run `route_ledger.py sync-routes`")
     return routes
 
 
@@ -314,13 +314,13 @@ def cmd_sync_routes(a) -> None:
             raise LadderError(str(exc))
         source = f"--from {a.source}"
     else:
-        hermes = a.hermes or shutil.which("hermes")
+        hermes = a.hermes or shutil.which("elnox")
         if not hermes:
-            raise LadderError("`hermes` is not on PATH; pass --hermes <path to the hermes executable> or --from FILE")
+            raise LadderError("`hermes` is not on PATH; pass --hermes <path to the elnox executable> or --from FILE")
         routes, source, warnings = read_from_hermes(hermes)
     if not routes:
         raise LadderError("no model_map routes are configured; add them (cheapest first) with "
-                          "`hermes delegation config`, then sync again")
+                          "`elnox delegation config`, then sync again")
     path = routes_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"synced_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -520,7 +520,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     sub.add_parser("ladder", help="print the synced routes and the difficulty mapping")
     sy = sub.add_parser("sync-routes", help="store your model_map routes (config order) as the ladder")
     sy.add_argument("--from", dest="source", help="read saved `config get --json` or `--show` output (- = stdin); UTF-8, or UTF-16 with a BOM")
-    sy.add_argument("--hermes", help="path to the hermes executable (default: from PATH)")
+    sy.add_argument("--hermes", help="path to the elnox executable (default: from PATH)")
 
     a = p.parse_args(argv)
     if a.cmd == "suggest":

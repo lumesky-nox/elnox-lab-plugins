@@ -189,7 +189,7 @@ def job_view(record: dict[str, Any] | None, chat_app: bool, rearm: bool = True) 
     if status == "failed":
         return tool_error(f"Music job {record['id']} ({record.get('label')}) failed: {record.get('error')}")
     if _jobs.is_lost(record):
-        return tool_error(f"Music job {record['id']} ({record.get('label')}) was interrupted (Hermes restarted while "
+        return tool_error(f"Music job {record['id']} ({record.get('label')}) was interrupted (elnox restarted while "
                           f"it ran) and left no result. ElevenLabs may still have billed it; tell the user before "
                           f"trying again.")
     return tool_result(_pending(record, chat_app, rearm))

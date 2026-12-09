@@ -201,9 +201,9 @@ class Contract(unittest.TestCase):
             client.close()
 
     def test_tool_outside_the_inventory_reaches_the_host(self):
-        """Hermes Tool Search defers MCP tools behind tool_search/tool_describe/tool_call, so they
+        """elnox Tool Search defers MCP tools behind tool_search/tool_describe/tool_call, so they
         are not in this request's inventory. Claude sometimes calls one directly by the name it read
-        in tool_describe output (#39). Hermes owns tool validation: its unknown-tool path answers
+        in tool_describe output (#39). elnox owns tool validation: its unknown-tool path answers
         with a recoverable error listing the callable tools, as it does for every other provider.
         Failing the whole request here left the model no way to correct itself."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -400,7 +400,7 @@ class Contract(unittest.TestCase):
 
             asyncio.run(run())
 
-            # A *sync* caller that happens to run on an event-loop thread (Hermes' NeMo Relay
+            # A *sync* caller that happens to run on an event-loop thread (elnox' NeMo Relay
             # managed execution drives the agent's sync provider callback inside asyncio.run)
             # must get a completed response, not an un-awaited coroutine.
             async def sync_caller_in_loop():
@@ -444,7 +444,7 @@ class Contract(unittest.TestCase):
     def test_tool_schemas_are_normalized_for_the_native_validator(self):
         """Anthropic hard-400s on top-level oneOf/allOf/anyOf and on the null branch of nullable
         unions. The host normalizes both, but only on the api_mode='messages' path, so a single
-        Hermes tool carrying a conditional-required hint would fail every request on this
+        elnox tool carrying a conditional-required hint would fail every request on this
         transport. Nested unions that are not nullable stay as the tool declared them."""
         import directsdk
 

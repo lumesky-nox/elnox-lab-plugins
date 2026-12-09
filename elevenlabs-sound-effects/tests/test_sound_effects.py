@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-import hermes_yaml as yaml
+import elnox_yaml as yaml
 import pytest
 
 PLUGIN = "elevenlabs-sound-effects"
@@ -92,8 +92,8 @@ def _write_settings(home: Path, **settings) -> None:
 @pytest.fixture
 def loaded(_hermes_home, plugin_root, stand_ins, monkeypatch):
     """Install + enable the plugin with user settings, load it through core, yield a dispatcher."""
-    from hermes_cli import plugins as plugins_mod
-    from hermes_cli.plugins import PluginManager
+    from elnox_cli import plugins as plugins_mod
+    from elnox_cli.plugins import PluginManager
     from tools.registry import registry
 
     shutil.copytree(plugin_root, _hermes_home / "plugins" / PLUGIN,
@@ -193,7 +193,7 @@ def test_each_profile_gets_its_own_key_settings_and_output_dir(loaded, stand_ins
         set_multiplex_context,
         set_secret_scope,
     )
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     _, call = loaded
     other = _hermes_home / "profiles" / "b"
@@ -201,13 +201,13 @@ def test_each_profile_gets_its_own_key_settings_and_output_dir(loaded, stand_ins
     stand_ins[1].reply = (200, {"Content-Type": "audio/ogg"}, audio.opus(960))
     results = []
     for home, key in ((_hermes_home, "key-a"), (other, "key-b"), (_hermes_home, "key-a")):
-        tokens = (set_multiplex_context(True), set_hermes_home_override(home),
+        tokens = (set_multiplex_context(True), set_elnox_home_override(home),
                   set_secret_scope({"ELEVENLABS_API_KEY": key}, profile_home=str(home)))
         try:
             results.append((home, call({"prompt": "door creak"})))
         finally:
             reset_secret_scope(tokens[2])
-            reset_hermes_home_override(tokens[1])
+            reset_elnox_home_override(tokens[1])
             reset_multiplex_context(tokens[0])
 
     assert [r["key"] for r in stand_ins[0].requests] == ["key-a", "key-a"]
@@ -316,7 +316,7 @@ def test_unanswered_calls_say_dont_retry_and_missing_keys_name_the_profile(loade
     """Live, a model retried an unanswered call 3-4 times (7-9 minutes) when the error only said
     "Could not reach ElevenLabs", which is also wrong for a server that answered and then stalled.
     A missing key names the calling profile's .env, not the default profile's."""
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+    from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     entry, call = loaded
     plugin = entry.handler.__globals__["_sfx"]
@@ -337,17 +337,17 @@ def test_unanswered_calls_say_dont_retry_and_missing_keys_name_the_profile(loade
     monkeypatch.setattr(plugin, "_DEADLINE_SECONDS", 0.2)
     assert "Retrying right away will not help" in call({"prompt": "thunder"})["error"]
 
-    from hermes_constants import display_hermes_home
+    from elnox_constants import display_elnox_home
 
     monkeypatch.delenv("ELEVENLABS_API_KEY")
-    default_env = f"{display_hermes_home()}/.env"  # host-specific form (Windows shows the temp-dir path)
+    default_env = f"{display_elnox_home()}/.env"  # host-specific form (Windows shows the temp-dir path)
     assert default_env in call({"prompt": "thunder"})["error"]
-    token = set_hermes_home_override(_hermes_home / "profiles" / "b")
+    token = set_elnox_home_override(_hermes_home / "profiles" / "b")
     try:
         error = call({"prompt": "thunder"})["error"]
         assert "profiles/b/.env" in error.replace("\\", "/") and default_env not in error, error
     finally:
-        reset_hermes_home_override(token)
+        reset_elnox_home_override(token)
 
 
 def test_a_length_written_into_the_prompt_must_be_passed_as_duration(loaded, stand_ins, monkeypatch):

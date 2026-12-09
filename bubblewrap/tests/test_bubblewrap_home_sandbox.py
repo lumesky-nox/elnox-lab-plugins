@@ -158,7 +158,7 @@ def test_home_allow_shows_an_extra_dot_entry_but_never_a_credential_store(home):
 
 
 def test_cached_data_under_the_hermes_home_is_not_visible(home):
-    """Documents, media and tool results Hermes caches under HERMES_HOME stay hidden; only the chat
+    """Documents, media and tool results elnox caches under HERMES_HOME stay hidden; only the chat
     input staging dirs (STAGED_INPUT_DIRS, read-only) are bound back."""
     from tools import credential_files
     from bubblewrap_plugin.sandbox import STAGED_INPUT_DIRS

@@ -159,15 +159,15 @@ class TestRulesFollowActiveProfile(unittest.TestCase):
     their mtime caches must follow the context-local HERMES_HOME override, one slot per profile."""
 
     def test_rules_and_pairing_follow_home_override(self):
-        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+        from elnox_constants import reset_elnox_home_override, set_elnox_home_override
         from feishu_plugin import feishu_comment_rules as fcr
 
         def under(home, fn):
-            token = set_hermes_home_override(str(home))
+            token = set_elnox_home_override(str(home))
             try:
                 return fn()
             finally:
-                reset_hermes_home_override(token)
+                reset_elnox_home_override(token)
 
         with tempfile.TemporaryDirectory() as tmp:
             prof_a, prof_b = Path(tmp) / "A", Path(tmp) / "B"
@@ -193,13 +193,13 @@ import pytest
 @pytest.mark.parametrize("move", ("delete", "rename"))
 def test_pairing_add_refuses_a_deleted_or_renamed_profile_home(tmp_path, monkeypatch, move):
     """An approval on a dead profile is refused, not reported saved, and the home stays gone (#155595 U3)."""
-    import hermes_constants
+    import elnox_constants
     from feishu_plugin import feishu_comment_rules as rules
     from dead_profile_home import dead_named_home
 
     home = dead_named_home(tmp_path, move)
-    monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
-    monkeypatch.setattr(rules, "get_hermes_home", lambda: home)
+    monkeypatch.setattr(elnox_constants, "get_elnox_home", lambda: home)
+    monkeypatch.setattr(rules, "get_elnox_home", lambda: home)
     rules._pairing_cache.invalidate()
     with pytest.raises(FileNotFoundError, match="Named profile home does not exist"):
         rules.pairing_add("ou_dead")

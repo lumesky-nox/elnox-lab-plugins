@@ -1,8 +1,8 @@
-"""Push platform adapter for the Hermes Agent mobile apps.
+"""Push platform adapter for the elnox agent mobile apps.
 
 Send-only: forwards messages to a self-hosted push relay, which fans them out to
 every device paired with this install, through APNs to iOS and FCM to Android.
-There is no inbound side — the mobile app talks to Hermes over its own WebSocket.
+There is no inbound side — the mobile app talks to elnox over its own WebSocket.
 The adapter lets cron jobs and webhook routes use `deliver: push`; the hooks below
 notify when a turn finishes or the agent waits on the user (an approval, question,
 password, secret or other input).
@@ -39,7 +39,7 @@ _missing_seams_logged = set()
 def _log_missing_seam_once(name, detail):
     if name not in _missing_seams_logged:
         _missing_seams_logged.add(name)
-        logger.debug("Hermes does not expose %s; %s", name, detail)
+        logger.debug("elnox does not expose %s; %s", name, detail)
 
 REQUEST_TIMEOUT_SECONDS = 15
 # Cloudflare bans bare Python-urllib signatures (error 1010); identify honestly.
@@ -133,7 +133,7 @@ def _private_payload(payload, install_key):
     try:
         return privacy.protect(payload, install_key)
     except Exception:
-        return {"title": "Hermes Agent", "body": "New activity. Open Hermes Agent to view.",
+        return {"title": "elnox agent", "body": "New activity. Open elnox agent to view.",
                 "kind": "delivery", "hermes": {"private_preview_unavailable": True}}
 
 
@@ -181,7 +181,7 @@ NATIVELY_NOTIFYING = {
 }
 
 # Kanban workers have their own delivery path: before the unified runtime their
-# sessions are kanban_…; on it a worker runs in its own process, which Hermes
+# sessions are kanban_…; on it a worker runs in its own process, which elnox
 # gives HERMES_KANBAN_TASK. (A cron run notifies its output as a delivery
 # wherever else the job delivers it, unless cron delivers it to push itself.)
 _UNATTENDED_SESSION_PREFIXES = ("kanban_",)
@@ -189,7 +189,7 @@ _UNATTENDED_SESSION_PREFIXES = ("kanban_",)
 def _cron_run(session_id):
     """The cron job this turn runs for, as ``(job id, job name, from_execution)``.
 
-    ``ctx.current_cron_execution()`` names it on Hermes 0.21.6+. Before, Hermes
+    ``ctx.current_cron_execution()`` names it on elnox 0.21.6+. Before, elnox
     names a cron run's session cron_<job id>_<YYYYMMDD>_<HHMMSS>, optionally
     followed by a compression suffix.
     """
@@ -275,7 +275,7 @@ def _session_surface():
 def _creation_source(platform):
     """The label the session of the turn running here was created with, else *platform*.
 
-    The unified runtime (Hermes 0.22.1+) runs app and Desktop sessions through
+    The unified runtime (elnox 0.22.1+) runs app and Desktop sessions through
     the gateway, which calls them "local"; their agents run as "desktop", and
     ``ctx.session_source()`` keeps the label they were created with, "gui". That
     label is what the relay sees: its Desktop filter matches "desktop", which
@@ -289,21 +289,21 @@ def _creation_source(platform):
     return platform
 
 
-# What a Hermes with the plugin session accessors says about the running turn:
+# What an elnox with the plugin session accessors says about the running turn:
 # ``ctx.turn_client()`` names the client that submitted it, ``ctx.active_clients()``
 # the clients live across the gateway (falling back to ``ctx.session_viewers()``, the
-# clients attached to its session), ``ctx.turn_origin()`` the Hermes producer that
-# started it, where Hermes knows one. A Hermes without them, or an accessor that fails,
+# clients attached to its session), ``ctx.turn_origin()`` the elnox producer that
+# started it, where elnox knows one. A elnox without them, or an accessor that fails,
 # leaves the fact unknown.
 _UNKNOWN = object()
 
-# The ``turn_origin()`` answers whose reply may read as a Desktop reply: turns only Hermes
-# starts. Any other answer, including a value a newer Hermes adds, keeps today's push.
+# The ``turn_origin()`` answers whose reply may read as a Desktop reply: turns only elnox
+# starts. Any other answer, including a value a newer elnox adds, keeps today's push.
 _RELABELLED_TURN_ORIGINS = frozenset({"delegation_result", "process_notification"})
 
 
 def _plugin_session_fact(name):
-    """``ctx.<name>()`` for the running turn, or ``_UNKNOWN`` when this Hermes has no such
+    """``ctx.<name>()`` for the running turn, or ``_UNKNOWN`` when this elnox has no such
     accessor (found by attribute, never by version) or it raised."""
     accessor = getattr(_ctx, name, None)
     if not callable(accessor):
@@ -323,7 +323,7 @@ _MOBILE_CLIENT_SOURCES = {"hermes-mobile-ios": "ios", "hermes-mobile-android": "
 
 def _well_formed_client(client):
     """Whether *client* is an answer ``turn_client()`` gives: ``None``, or a dict whose ``kind`` and
-    ``name`` are each a string or ``None``. Anything else means Hermes cannot say."""
+    ``name`` are each a string or ``None``. Anything else means elnox cannot say."""
     if client is None:
         return True
     return (isinstance(client, dict) and isinstance(client.get("kind"), (str, type(None)))
@@ -348,7 +348,7 @@ _COMPUTER_CLIENT_KINDS = frozenset({"desktop", "webapp"})
 # platform's ``active_seconds`` says otherwise.
 DEFAULT_ACTIVE_SECONDS = 300
 # The push platform's own settings the hooks read (``platforms.push`` in config.yaml, its
-# ``extra``), by the Hermes home whose adapter was configured with them: the hooks run without it.
+# ``extra``), by the elnox home whose adapter was configured with them: the hooks run without it.
 _PRESENCE_SETTINGS = ("active_seconds", "quiet_while_active")
 _platform_settings = {}
 # Homes already logged as using the defaults while another home has settings.
@@ -358,10 +358,10 @@ _unusable_active_seconds_warned = set()
 
 
 def _settings_home():
-    """The running Hermes home the settings are kept by, or ``None`` when Hermes cannot name it."""
+    """The running elnox home the settings are kept by, or ``None`` when elnox cannot name it."""
     try:
-        from hermes_constants import get_hermes_home
-        return str(get_hermes_home())
+        from elnox_constants import get_elnox_home
+        return str(get_elnox_home())
     except Exception:
         return None
 
@@ -373,14 +373,14 @@ def _remember_platform_settings(extra):
 
 
 def _platform_setting(name):
-    """The push platform's setting *name* for this turn's Hermes home; ``None`` when that home set
-    none, or Hermes cannot name it. One home's settings never apply to another."""
+    """The push platform's setting *name* for this turn's elnox home; ``None`` when that home set
+    none, or elnox cannot name it. One home's settings never apply to another."""
     home = _settings_home()
     settings = _platform_settings.get(home) if home is not None else None
     if settings is None and home is not None and _platform_settings and home not in _unconfigured_homes_logged:
         # A gateway that builds a profile's adapter under another home lands here; say so once.
         _unconfigured_homes_logged.add(home)
-        logger.debug("No push platform settings for Hermes home %s while %d other home(s) have some; "
+        logger.debug("No push platform settings for elnox home %s while %d other home(s) have some; "
                      "using the defaults", home, len(_platform_settings))
     return (settings or {}).get(name)
 
@@ -402,7 +402,7 @@ def _active_seconds():
     if home not in _unusable_active_seconds_warned:
         # Once per home, and never the value: whatever was typed there could be anything.
         _unusable_active_seconds_warned.add(home)
-        logger.warning("The push platform's active_seconds for Hermes home %s is not a positive number "
+        logger.warning("The push platform's active_seconds for elnox home %s is not a positive number "
                        "of seconds; using %d", home, DEFAULT_ACTIVE_SECONDS)
     return DEFAULT_ACTIVE_SECONDS
 
@@ -419,7 +419,7 @@ def _quiet_while_active():
 def _active_at_computer(viewer, active_seconds):
     """Whether *viewer* (one of ``active_clients()`` or ``session_viewers()``) is a computer
     whose user gave input less than *active_seconds* ago and that can get the user's attention
-    itself. A client of a shape Hermes does not report (a kind that is not a string, an idle time
+    itself. A client of a shape elnox does not report (a kind that is not a string, an idle time
     that is not a number of seconds from 0 up, a ``can_alert`` that is neither a boolean nor
     ``None``) does not count."""
     if not isinstance(viewer, dict) or not isinstance(viewer.get("kind"), str):
@@ -445,11 +445,11 @@ def _desktop_active(facts, active_seconds):
 
 
 def _present_for_unattributed_turn(platform, facts):
-    """Whether the reply to a turn Hermes started itself (an async delegation's result, a background
-    process's notice) is one the user is at a computer to see: Hermes names the turn's producer as
-    one of ``_RELABELLED_TURN_ORIGINS`` (``turn_origin()``; a Hermes without the accessor, or one
+    """Whether the reply to a turn elnox started itself (an async delegation's result, a background
+    process's notice) is one the user is at a computer to see: elnox names the turn's producer as
+    one of ``_RELABELLED_TURN_ORIGINS`` (``turn_origin()``; an elnox without the accessor, or one
     that fails or answers anything else, says no) and, by known *facts* (``_turn_facts``), names no
-    client for it (``turn_client()`` is ``None``), the turn runs on one of Hermes' own surfaces
+    client for it (``turn_client()`` is ``None``), the turn runs on one of elnox's own surfaces
     (``_OWN_SURFACES``: an app, Desktop, TUI or CLI session; never a messaging platform, the API
     server or the curator, and cron and Kanban runs are decided before) under a platform the hook
     named, and a Desktop or Webapp reported as present (via ``active_clients()``, else
@@ -465,7 +465,7 @@ def _present_for_unattributed_turn(platform, facts):
 
 def _turn_presence():
     """The computers present for the running turn: ``ctx.active_clients()`` (gateway-wide across
-    live connections) when this Hermes exposes it and answers with a list or tuple, else
+    live connections) when this elnox exposes it and answers with a list or tuple, else
     ``ctx.session_viewers()`` (attached to this session), else ``_UNKNOWN``."""
     clients = _plugin_session_fact("active_clients")
     if isinstance(clients, (list, tuple)):
@@ -477,7 +477,7 @@ def _turn_presence():
 
 
 def _turn_facts(fields, platform):
-    """What Hermes says about a finished turn whose reply is its own: ``(client, present)``, from
+    """What elnox says about a finished turn whose reply is its own: ``(client, present)``, from
     ``turn_client()`` and ``active_clients()`` (falling back to ``session_viewers()``). Both or
     neither: ``_UNKNOWN`` when ``turn_client()`` is missing, raises or answers in a shape it does
     not give (``_well_formed_client``), or when neither presence accessor answers with a list or
@@ -496,7 +496,7 @@ def _turn_facts(fields, platform):
 
 def _turn_source(fields, platform, facts):
     """The source a finished turn's reply push carries: the client that submitted the turn
-    when Hermes names one (*facts*, ``_turn_facts``), else the session's creation label
+    when elnox names one (*facts*, ``_turn_facts``), else the session's creation label
     (``_creation_source``). A delegated child and a webhook run keep their own label."""
     if facts is not _UNKNOWN:
         source = _client_source(facts[0])
@@ -518,7 +518,7 @@ def _origin_metadata(fields, *, use_context=False):
         source = _session_env("HERMES_SESSION_PLATFORM").strip().lower()
         session_id = _session_env("HERMES_SESSION_ID")
         # A child can inherit the parent's messaging platform in its tool
-        # context. Hermes' task-local/subprocess marker identifies the actual
+        # context. elnox' task-local/subprocess marker identifies the actual
         # caller without mutating the parent's environment.
         if _in_delegated_child(include_subprocesses=True):
             source = "subagent"
@@ -543,8 +543,8 @@ def _origin_metadata(fields, *, use_context=False):
         # Capture the task-local owner before handing the payload to the
         # shared delivery worker. That thread has no caller profile context.
         try:
-            from hermes_constants import get_hermes_home
-            home = Path(get_hermes_home())
+            from elnox_constants import get_elnox_home
+            home = Path(get_elnox_home())
             origin["profile"] = home.name if home.parent.name == "profiles" else "default"
         except (ImportError, AttributeError):
             pass
@@ -586,7 +586,7 @@ def _store_delivery(content, metadata):
 
 def _build_payload(content, chat_id=None, thread_id=None, metadata=None):
     meta = metadata or {}
-    # Hermes wraps cron output for general messaging platforms: a header naming
+    # elnox wraps cron output for general messaging platforms: a header naming
     # the job and its id, and a footer on how to stop it. On a lock screen that
     # is noise; the job's name goes on the second line instead. Device bridge
     # continuations are internal one-shot jobs, shown as a device update.
@@ -602,7 +602,7 @@ def _build_payload(content, chat_id=None, thread_id=None, metadata=None):
     if cron_result:
         content = cron_result["body"]
     payload = {
-        "title": str(meta.get("title") or "Hermes"),
+        "title": str(meta.get("title") or "elnox"),
         "body": str(content)[:MAX_MESSAGE_LENGTH],
         # Addressed deliveries (cron reports, webhook routes) are things the
         # user asked to be told about, filed under the device's deliveries
@@ -666,7 +666,7 @@ class PushAdapter(BasePlatformAdapter):
 
     def __init__(self, config: PlatformConfig):
         super().__init__(config=config, platform=Platform("push"))
-        # The operator's platforms.push values (and the environment's, which Hermes seeds into
+        # The operator's platforms.push values (and the environment's, which elnox seeds into
         # them); never the plugin's own pairing, which _env_enablement leaves out so a re-pair
         # or unpair reaches this adapter while it runs.
         self._relay_extra = config.extra or {}
@@ -765,7 +765,7 @@ def _env_enablement():
     core hook; any value works, send() fans out to all paired devices.
 
     Only environment / secret values are seeded. A value from the plugin's own
-    pairing is left out: Hermes would commit it into the platform config, where it
+    pairing is left out: elnox would commit it into the platform config, where it
     would outrank (and so freeze) a later re-pair or unpair in a running gateway.
     """
     resolved = _resolve_relay()
@@ -847,8 +847,8 @@ def _activity_profile():
     if profile:
         return profile
     try:
-        from hermes_constants import get_hermes_home
-        home = Path(get_hermes_home())
+        from elnox_constants import get_elnox_home
+        home = Path(get_elnox_home())
         return home.name if home.parent.name == "profiles" else "default"
     except Exception:
         return "default"
@@ -886,7 +886,7 @@ def _activity_turn(args, kwargs):
 
 
 def _on_tool_start(*args, **kwargs):
-    """``on_tool_start`` (or ``pre_tool_call`` on older Hermes): the turn uses a tool. Observes only; returns nothing."""
+    """``on_tool_start`` (or ``pre_tool_call`` on older elnox): the turn uses a tool. Observes only; returns nothing."""
     _report_activity("tool_started", *_activity_turn(args, kwargs))
 
 
@@ -936,7 +936,7 @@ def _on_turn_reply(*args, **kwargs):
 
 
 def _on_session_end(*args, **kwargs):
-    """Notify at Hermes' explicit per-turn boundary.
+    """Notify at elnox' explicit per-turn boundary.
 
     ``on_session_end`` is slightly misnamed in the plugin API: turn_finalizer
     fires it after every run_conversation call, right after ``post_llm_call``,
@@ -980,7 +980,7 @@ def _on_session_end(*args, **kwargs):
             body = "[REDACTED - redaction failed]"
             subtitle = "Scheduled task"
         _deliver_in_background({
-            "title": "Hermes",
+            "title": "elnox",
             "subtitle": subtitle,
             "body": body[:MAX_MESSAGE_LENGTH],
             "kind": "delivery",
@@ -997,7 +997,7 @@ def _on_session_end(*args, **kwargs):
     if not _gateway_platform_notifies(platform):
         return
     if platform in _WEBHOOK_SURFACES and _autonomous_silence(body):
-        # A webhook run, like cron, may end silently on purpose; Hermes still ends its turn.
+        # A webhook run, like cron, may end silently on purpose; elnox still ends its turn.
         return
     if platform == "webhook" and _webhook_route_delivers_to_push():
         return  # The route's delivery emits this run's notification.
@@ -1012,7 +1012,7 @@ def _on_session_end(*args, **kwargs):
     # session, and only for a turn that notifies; the stream hooks run off the turn's thread.
     # ``facts``: the turn's client and its session's viewers, or unknown (``_turn_facts``).
     facts = _turn_facts(fields, platform)
-    # A turn Hermes started itself reads as a Desktop reply while the user is active at a computer
+    # A turn elnox started itself reads as a Desktop reply while the user is active at a computer
     # attached to its session, so each device's choice for Desktop replies applies to it too.
     present = _present_for_unattributed_turn(platform, facts)
     source = "desktop" if present else _turn_source(fields, platform, facts)
@@ -1035,7 +1035,7 @@ def _on_session_end(*args, **kwargs):
         # and its reply taken, as for a reply that says nothing.
         return
     _deliver_in_background({
-        "title": "Hermes",
+        "title": "elnox",
         **({"subtitle": surface} if surface else {}),
         "body": body[:MAX_MESSAGE_LENGTH],
         "kind": "reply",
@@ -1047,10 +1047,10 @@ def _on_session_end(*args, **kwargs):
 def _webhook_route_delivers_to_push():
     """Whether the webhook route this turn runs for already delivers its reply through push.
 
-    Asks Hermes' ``webhook_delivery_platforms`` seam (``ctx`` first, then
-    ``hermes_cli.plugin_session``), found by attribute. Only a route whose targets
+    Asks elnox' ``webhook_delivery_platforms`` seam (``ctx`` first, then
+    ``elnox_cli.plugin_session``), found by attribute. Only a route whose targets
     include ``push`` skips this reply's push. ``None``, ``()`` (a log-only route),
-    other targets, an error or a Hermes without the seam all notify: a duplicate
+    other targets, an error or an elnox without the seam all notify: a duplicate
     beats a missed notification. The route's own files are never read.
     """
     targets = _webhook_delivery_platforms()
@@ -1060,11 +1060,11 @@ def _webhook_route_delivers_to_push():
 
 
 def _webhook_delivery_platforms():
-    """The running webhook turn's delivery targets from Hermes, or ``None`` when it cannot say."""
+    """The running webhook turn's delivery targets from elnox, or ``None`` when it cannot say."""
     accessor = getattr(_ctx, "webhook_delivery_platforms", None)
     if not callable(accessor):
         try:
-            from hermes_cli.plugin_session import webhook_delivery_platforms as accessor
+            from elnox_cli.plugin_session import webhook_delivery_platforms as accessor
         except Exception:
             return None
     try:
@@ -1118,25 +1118,25 @@ def _autonomous_silence(body):
     try:
         from gateway.response_filters import is_autonomous_silence_response
     except ImportError:
-        # Older Hermes releases only recognize the original sentinel.
+        # Older elnox releases only recognize the original sentinel.
         return body.upper().startswith("[SILENT]")
     return is_autonomous_silence_response(body)
 
 
-# Hermes' interactive silence markers, for a release without ``gateway.response_filters``'
+# elnox' interactive silence markers, for a release without ``gateway.response_filters``'
 # ``is_intentional_silence_response``.
 _SILENCE_MARKERS = frozenset({"[SILENT]", "SILENT", "NO_REPLY", "NO REPLY"})
 
 
 def _deliverable_reply(body):
-    """*body* as Hermes delivers a chat reply: ``""`` when it is only a silence marker, and
+    """*body* as elnox delivers a chat reply: ``""`` when it is only a silence marker, and
     without a marker that closes a real reply on its own line (``"Done.\n\nNO_REPLY"``)."""
     try:
         from gateway.response_filters import (
             is_intentional_silence_response,
             strip_trailing_silence_marker,
         )
-    except ImportError:  # Older Hermes delivers a closing marker as written; so does its notification.
+    except ImportError:  # Older elnox delivers a closing marker as written; so does its notification.
         return "" if " ".join(body.strip().upper().split()) in _SILENCE_MARKERS else body
     return "" if is_intentional_silence_response(body) else strip_trailing_silence_marker(body).strip()
 
@@ -1152,7 +1152,7 @@ def _redacted(text):
     try:
         from agent.redact import redact_sensitive_text
     except ImportError:
-        return text  # Only outside Hermes: every supported release has the redactor.
+        return text  # Only outside elnox: every supported release has the redactor.
     try:
         return redact_sensitive_text(text, force=True)
     except Exception:
@@ -1178,16 +1178,16 @@ def _question_preview(payload):
     questions = payload.get("questions")
     if questions:
         if not isinstance(questions, list):
-            return "Open Hermes Agent to review these questions.", metadata
+            return "Open elnox agent to review these questions.", metadata
         answers = payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
         remaining = [q for q in questions if isinstance(q, dict) and q.get("qid") not in answers]
         if not remaining or not isinstance(remaining[0].get("qid"), str) or not remaining[0]["qid"].strip():
-            return "Open Hermes Agent to review these questions.", metadata
+            return "Open elnox agent to review these questions.", metadata
         question = remaining[0]
         metadata["question_id"] = question["qid"]
     text = str(question.get("question") or "").strip()
     if not text:
-        return "Open Hermes Agent to review the question.", {}
+        return "Open elnox agent to review the question.", {}
     body = _preview_excerpt(text, 400)
     choices = question.get("choices")
     if isinstance(choices, list) and choices:
@@ -1200,8 +1200,8 @@ def _question_preview(payload):
 
 
 def _on_approval_request(*args, **kwargs):
-    """Observer for `pre_approval_request`, on Hermes before 0.21.6 only: the
-    agent has stopped and is waiting for a human. Newer Hermes reports the
+    """Observer for `pre_approval_request`, on elnox before 0.21.6 only: the
+    agent has stopped and is waiting for a human. Newer elnox reports the
     approvals a person is actually asked through ``on_human_input_request``.
 
     Covers the surfaces that do not ask through a server→client request (a
@@ -1214,7 +1214,7 @@ def _on_approval_request(*args, **kwargs):
     fields = _hook_fields(args, kwargs)
     surface = str(fields.get("surface") or "").strip()
     # Smart mode fires this observer before its auxiliary LLM decides. An
-    # approval here may never reach a human; if Smart denies, Hermes emits a
+    # approval here may never reach a human; if Smart denies, elnox emits a
     # second request on the real gateway/CLI surface and we notify from that.
     if surface.lower() == "smart":
         return
@@ -1269,18 +1269,18 @@ def _server_request_payload(method, request_id, params, origin):
     elif method == "clarify":
         body, answer_metadata = _question_preview({**params, "request_id": request_id})
     elif method == "sudo":
-        body = "Hermes needs your administrator password to continue."
+        body = "elnox needs your administrator password to continue."
         command = str(params.get("command") or "").strip()
         if command:
             body += "\nCommand: " + _preview_excerpt(_redacted(command), 400)
     elif method == "secret":
-        body = str(params.get("prompt") or params.get("env_var") or "").strip() or "Hermes needs a secret to continue."
+        body = str(params.get("prompt") or params.get("env_var") or "").strip() or "elnox needs a secret to continue."
     elif method == "vault.unlock_prompt":
         name = str(params.get("display_name") or params.get("backend") or "").strip() or "your password manager"
         body = f"Unlock {name} to continue."
     elif method == "vault.code":
         site = str(params.get("site") or "").strip()
-        body = f"Hermes needs a one-time code for {site}." if site else "Hermes needs a one-time code."
+        body = f"elnox needs a one-time code for {site}." if site else "elnox needs a one-time code."
         hint = str(params.get("hint") or "").strip()
         if hint:
             body += "\n" + _preview_excerpt(hint, 200)
@@ -1319,7 +1319,7 @@ def _session_env(name):
         return ""
 
 
-# Whether this Hermes reports every wait on a person through
+# Whether this elnox reports every wait on a person through
 # ``on_human_input_request`` (0.21.6+): only once a person is asked, never for a
 # Smart-mode decision or an approval that joins one already asked, with the
 # session it waits in and a force-redacted prompt.
@@ -1329,7 +1329,7 @@ except (ImportError, ValueError):
     _HUMAN_INPUT_HOOKS = False
 
 
-# Whether this Hermes reports the prompts its gateway opens for a person
+# Whether this elnox reports the prompts its gateway opens for a person
 # (``on_session_prompt`` / ``on_session_prompt_settled``): each approval and
 # question it publishes to a session's viewers and each password, secret and
 # password manager request, once registered where its id answers it.
@@ -1351,10 +1351,10 @@ _open_prompts = {}  # prompt id -> (the hook's session id, the Live Activity's),
 def _gateway_reports_prompts():
     """Whether the current turn's session is one whose waits the plugin announces from ``on_session_prompt``.
 
-    That is a gateway app session (session platform ``local``) on a Hermes with the session prompt
+    That is a gateway app session (session platform ``local``) on an elnox with the session prompt
     hooks. ``_watch_prompts`` and ``_human_input`` both run in the turn's own context and ask this
     one question, so exactly one of them announces each wait. The session's platform decides, not
-    ``HERMES_PLATFORM``, which Hermes puts first in ``on_human_input_request``'s ``platform`` and
+    ``HERMES_PLATFORM``, which elnox puts first in ``on_human_input_request``'s ``platform`` and
     which may name another surface of the same process.
     """
     return (_SESSION_PROMPT_HOOKS
@@ -1511,7 +1511,7 @@ def _human_input(fields):
     """The wait on a person *fields* describe, as ``(kind, session id)``, or
     ``None`` when this hook does not notify it.
 
-    A gateway app session on a Hermes with the session prompt hooks notifies from
+    A gateway app session on an elnox with the session prompt hooks notifies from
     the prompt the gateway opens for it (``_on_session_prompt``), which carries
     the id that answers it. Questions and password prompts notify only in app
     sessions (platform "local"); elsewhere they are asked where the person already is.
@@ -1528,23 +1528,23 @@ def _human_input(fields):
 
 
 def _on_human_input_request(*args, **kwargs):
-    """``on_human_input_request``: the agent waits on a person (Hermes 0.21.6+)."""
+    """``on_human_input_request``: the agent waits on a person (elnox 0.21.6+)."""
     fields = _hook_fields(args, kwargs)
     request = _human_input(fields)
     if request is None:
         return
     kind, session_id = request
     _report_activity("attention", session_id, True)
-    # Hermes force-redacts the prompt: the command, or the question's text. The
+    # elnox force-redacts the prompt: the command, or the question's text. The
     # notification opens the chat; the request id here answers nothing the app can.
     prompt = str(fields.get("prompt") or "").strip()
     platform = str(fields.get("platform") or "").strip().lower()
     if kind == "approval":
         body = _preview_excerpt(prompt, 580) or "The agent is waiting for approval."
     elif kind == "clarify":
-        body = _preview_excerpt(prompt, 400) or "Open Hermes Agent to review the question."
+        body = _preview_excerpt(prompt, 400) or "Open elnox agent to review the question."
     else:
-        body = "Hermes needs your administrator password to continue."
+        body = "elnox needs your administrator password to continue."
         if prompt:
             body += "\nCommand: " + _preview_excerpt(prompt, 400)
     surface = _surface_label(platform)
@@ -1578,14 +1578,14 @@ def _first_string(mapping, keys):
     return ""
 
 
-# Where a person talks to the agent through Hermes Agent or Hermes itself. A reply
+# Where a person talks to the agent through elnox agent or elnox itself. A reply
 # there needs no label for where it ran: the line it took ("Ios") stood out
 # above the reply it belonged to.
-# "gui" is the unified runtime's (Hermes 0.22.1+) creation label for Hermes Agent's and the
+# "gui" is the unified runtime's (elnox 0.22.1+) creation label for elnox agent's and the
 # Desktop's sessions; their agents run as "desktop" ("gui" in a managed worker), and
 # the gateway itself calls them "local".
 _OWN_SURFACES = frozenset({"", "ios", "android", "gui", "web", "desktop", "cli", "tui", "local"})
-# Turns no person waits on: Kanban workers and oneshot runs (hermes chat -q / -z).
+# Turns no person waits on: Kanban workers and oneshot runs (elnox chat -q / -z).
 _UNATTENDED_SOURCES = frozenset({"kanban", "oneshot"})
 # Turns an incoming webhook started: no person asked, and a silent run says nothing.
 _WEBHOOK_SURFACES = frozenset({"webhook", "msgraph_webhook"})
@@ -1594,7 +1594,7 @@ _SURFACE_NAMES = {"whatsapp": "WhatsApp", "imessage": "iMessage", "bluebubbles":
 
 
 def _surface_label(platform):
-    """Where a turn ran, on the notification's second line; empty for Hermes Agent's own surfaces."""
+    """Where a turn ran, on the notification's second line; empty for elnox agent's own surfaces."""
     key = str(platform or "").strip().lower()
     if key in _OWN_SURFACES:
         return ""
@@ -1669,14 +1669,14 @@ def _deliver_in_background(payload, relay=None):
 
 
 def _host_supports_hook(hook_name):
-    """Whether the host Hermes core advertises *hook_name* in its hook registry.
+    """Whether the host elnox core advertises *hook_name* in its hook registry.
 
-    Checks ``VALID_HOOKS`` (the live set in ``hermes_cli.plugins``) and
+    Checks ``VALID_HOOKS`` (the live set in ``elnox_cli.plugins``) and
     ``AVAILABLE_HOOKS`` (alias/forward-compat). Returns ``False`` when
-    ``hermes_cli.plugins`` is unavailable or does not list *hook_name*.
+    ``elnox_cli.plugins`` is unavailable or does not list *hook_name*.
     """
     try:
-        from hermes_cli import plugins
+        from elnox_cli import plugins
     except Exception:
         return False
     for attr in ("VALID_HOOKS", "AVAILABLE_HOOKS"):
@@ -1692,13 +1692,13 @@ def _host_supports_hook(hook_name):
 
 def _tool_start_hook():
     """Observer hook for tool starts: prefer fail-open ``on_tool_start`` when
-    Hermes core exposes it, falling back to ``pre_tool_call`` only on older
+    elnox core exposes it, falling back to ``pre_tool_call`` only on older
     cores so Live Activity never sits on the fail-closed policy gate."""
     return "on_tool_start" if _host_supports_hook("on_tool_start") else "pre_tool_call"
 
 
 def _registration_extras():
-    """Registry fields only newer Hermes knows: an unknown keyword would refuse the platform."""
+    """Registry fields only newer elnox knows: an unknown keyword would refuse the platform."""
     try:
         from dataclasses import fields
 
@@ -1714,7 +1714,7 @@ def _registration_extras():
 
 
 def register(ctx):
-    """Plugin entry point — called by the Hermes plugin system."""
+    """Plugin entry point — called by the elnox plugin system."""
     global _ctx
     _ctx = ctx
     try:
@@ -1723,7 +1723,7 @@ def register(ctx):
         logger.warning("Private previews unavailable; check cryptography and the preview key file")
     ctx.register_platform(
         name="push",
-        label="Push (Hermes Agent)",
+        label="Push (elnox agent)",
         adapter_factory=lambda cfg: PushAdapter(cfg),
         check_fn=check_requirements,
         validate_config=validate_config,
@@ -1756,7 +1756,7 @@ def register(ctx):
     # approval ping must not take the whole platform down with it.
     if hasattr(ctx, "register_hook"):
         # Keep registrations identical to the manifest on every supported runtime.
-        # Approvals before Hermes 0.21.6, on surfaces that do not ask by
+        # Approvals before elnox 0.21.6, on surfaces that do not ask by
         # server→client request (messaging platforms, the CLI).
         ctx.register_hook("pre_approval_request", _on_approval_request)
         # Turn completion, wherever the agent runs: post_llm_call carries the
@@ -1767,19 +1767,19 @@ def register(ctx):
         ctx.register_hook("on_session_end", _on_session_end)
         # What the Live Activity shows of a running turn (activity.py): a
         # tool in use, a reply streaming, an approval answered.
-        # Prefer fail-open ``on_tool_start`` whenever Hermes core exposes it so
+        # Prefer fail-open ``on_tool_start`` whenever elnox core exposes it so
         # Live Activity never rides on the fail-closed ``pre_tool_call`` gate.
         ctx.register_hook(_tool_start_hook(), _on_tool_start)
         ctx.register_hook("post_tool_call", _on_tool_end)
         ctx.register_hook("on_stream_start", _on_stream_start)
         ctx.register_hook("post_approval_response", _on_approval_response)
-        # Approvals, questions and password prompts a person is asked (Hermes
+        # Approvals, questions and password prompts a person is asked (elnox
         # 0.21.6+), except in app and desktop sessions a request watch sees.
         ctx.register_hook("on_human_input_request", _on_human_input_request)
         ctx.register_hook("on_human_input_resolved", _on_human_input_resolved)
         # The prompts a gateway opens for a person, with the id that answers each
-        # (Hermes with gateway.session_prompt_hooks): a gateway app session's waits.
-        # Registered only where Hermes fires them: an older Hermes warns about an
+        # (elnox with gateway.session_prompt_hooks): a gateway app session's waits.
+        # Registered only where elnox fires them: an older elnox warns about an
         # unknown hook at every start, on every home this plugin is installed on.
         if _SESSION_PROMPT_HOOKS:
             ctx.register_hook("on_session_prompt", _on_session_prompt)

@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="Hermes core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
 
-import hermes_yaml as yaml  # noqa: E402
+import elnox_yaml as yaml  # noqa: E402
 
 from advanced_delegation_plugin import slash  # noqa: E402
 
@@ -84,7 +84,7 @@ class Ctx:
 
 
 def _run(args="", ctx=None, **context):
-    from hermes_cli.plugin_command_dispatch import invoke_plugin_command
+    from elnox_cli.plugin_command_dispatch import invoke_plugin_command
     context = {"source": None, "session_id": "s1", "session_key": "key-1", "platform": "cli", **context}
     return invoke_plugin_command(slash.make_handler(ctx or Ctx(ask=False)), args, **context)
 
@@ -129,7 +129,7 @@ def test_now_on_a_core_without_apply_now_saves_and_says_it_needs_a_newer_hermes(
     reply = str(_run("model_map --now", Ctx(ask=False, api=api), session_key="chat-7"))
     assert api.calls == [("model_map", "chat-7", False)]
     assert _saved(home)["backend"] == "model_map"
-    assert "newer Hermes" in reply and "next session" in reply
+    assert "newer elnox" in reply and "next session" in reply
 
 
 def test_without_core_api_a_switch_writes_the_mode_itself_for_the_next_session(home):
@@ -143,7 +143,7 @@ def test_without_core_api_now_saves_and_says_it_needs_a_newer_hermes(home):
     _write(home, {"backends": {"model_map": {"options": ROUTES}}})
     reply = str(_run("model_map --now"))
     assert _saved(home)["backend"] == "model_map"
-    assert "newer Hermes" in reply and "next session" in reply
+    assert "newer elnox" in reply and "next session" in reply
 
 
 @pytest.mark.parametrize("word", ["2", "model_map", "models", "Model routes", "model-routes"])
@@ -211,7 +211,7 @@ def test_a_picker_that_returns_none_falls_back_to_the_text_listing(home, api):
 def test_switching_to_a_mode_with_nothing_configured_says_how_to_set_it_up(home, api, word, mode_name):
     _write(home, {"backend": "default"})
     reply = str(_run(word, Ctx(ask=False, api=api)))
-    assert mode_name in reply and "hermes delegation config" in reply
+    assert mode_name in reply and "elnox delegation config" in reply
     assert _saved(home)["backend"] == "default" and api.calls == []
 
 
@@ -261,16 +261,16 @@ def test_core_refusing_the_switch_is_reported_with_its_reason(home, api, args):
 
 def test_core_refusing_a_managed_install_is_reported_not_raised(home, api):
     _write(home, {"backend": "default", "backends": {"model_map": {"options": ROUTES}}})
-    api.refuse = PermissionError("This Hermes install is managed by nix; set delegation.backend there.")
+    api.refuse = PermissionError("This elnox install is managed by nix; set delegation.backend there.")
     reply = str(_run("model_map", Ctx(ask=False, api=api)))
-    assert reply == "Not switched: This Hermes install is managed by nix; set delegation.backend there."
+    assert reply == "Not switched: This elnox install is managed by nix; set delegation.backend there."
     assert _saved(home)["backend"] == "default"
 
 
 def test_without_core_api_a_refused_write_is_reported_not_raised(home, monkeypatch):
     _write(home, {"backends": {"model_map": {"options": ROUTES}}})
     slash.store.delegation_section()  # create the home layout first: a managed install never creates it
-    monkeypatch.setattr("hermes_cli.config.is_managed", lambda: True)
-    monkeypatch.setattr("hermes_cli.config.get_managed_system", lambda: "nix")
+    monkeypatch.setattr("elnox_cli.config.is_managed", lambda: True)
+    monkeypatch.setattr("elnox_cli.config.get_managed_system", lambda: "nix")
     reply = str(_run("model_map"))
     assert "not switched" in reply.lower() and "nix" in reply.lower() and "backend" not in _saved(home)

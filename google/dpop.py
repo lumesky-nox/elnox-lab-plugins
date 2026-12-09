@@ -1,6 +1,6 @@
 """RFC 9449 ES256 DPoP proof generation, verification, clock-skew parsing, and Google OIDC checks.
 
-Pure helper module with zero private Hermes core imports and lazy ``cryptography`` imports so
+Pure helper module with zero private elnox core imports and lazy ``cryptography`` imports so
 provider discovery stays fast and works in minimal environments.
 """
 
@@ -16,7 +16,7 @@ from email.utils import parsedate_to_datetime
 from typing import Any, Mapping
 from urllib.parse import urlsplit
 
-from hermes_cli.auth_constants import AuthError
+from elnox_cli.auth_constants import AuthError
 
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_ID_TOKEN_ISSUERS = frozenset({"https://accounts.google.com", "accounts.google.com"})
@@ -271,7 +271,7 @@ def validate_granted_scopes(
     if required_scope not in granted:
         raise _google_err(
             "Google AI Ultra quota access was not granted during sign-in. "
-            "Sign in again and approve the requested permissions so Hermes can use your Google AI Ultra plan.",
+            "Sign in again and approve the requested permissions so elnox can use your Google AI Ultra plan.",
             "google_scope_not_granted",
             relogin=True,
         )

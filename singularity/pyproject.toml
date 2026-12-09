@@ -1,7 +1,7 @@
 [project]
 name = "hermes-singularity"
 version = "1.0.1"
-description = "Singularity/Apptainer terminal backend for Hermes Agent (official plugin)"
+description = "Singularity/Apptainer terminal backend for elnox agent"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -10,4 +10,4 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/singularity"
+Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/singularity"
