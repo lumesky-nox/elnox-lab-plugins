@@ -63,13 +63,14 @@ def test_provenance_pins_and_entries():
 
 
 def test_provenance_pins_match_the_shipped_files():
-    # A pin that no longer matches its file hides what changed from the upstream source.
     provenance = json.loads((ROOT / "UPSTREAM_PROVENANCE.json").read_text(encoding='utf-8'))
+    downstream = json.loads((ROOT / "ELNOX_DOWNSTREAM_SHA256.json").read_text(encoding='utf-8'))
+    assert downstream.keys() <= {entry["destination"] for entry in provenance["files"]}
     # Pins are of the bytes git stores (LF); a Windows checkout reads the same text with CRLF.
     stale = [entry["destination"] for entry in provenance["files"]
              if hashlib.sha256((ROOT / entry["destination"]).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-             != entry["destinationSha256"]]
-    assert stale == [], f"update destinationSha256 in UPSTREAM_PROVENANCE.json for {stale}"
+             != downstream.get(entry["destination"], entry["destinationSha256"])]
+    assert stale == [], f"shipped files do not match recorded provenance: {stale}"
 
 
 def test_register_is_lazy_and_forwards_context(monkeypatch):

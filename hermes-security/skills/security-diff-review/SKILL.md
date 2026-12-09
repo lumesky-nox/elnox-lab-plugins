@@ -13,7 +13,7 @@ metadata:
 
 ## When to Use
 
-Review a supplied commit, branch, pull-request range, or local patch. This is change-scoped analysis, not a broad repository scan. Resolve shared references from `${HERMES_SKILL_DIR}/../../`; read `references/worker-packet.md`, `references/core-scan.md`, and `references/artifact-contract.md`.
+Review a supplied commit, branch, pull-request range, or local patch. This is change-scoped analysis, not a broad repository scan. Resolve shared references from `${ELNOX_SKILL_DIR}/../../`; read `references/worker-packet.md`, `references/core-scan.md`, and `references/artifact-contract.md`.
 
 ## Procedure
 

@@ -13,7 +13,7 @@ metadata:
 
 ## When to Use
 
-Only an explicit user request to fix a selected security finding authorizes this workflow. An audit, a suggested fix, or an imported ticket is not permission to edit. Read `${HERMES_SKILL_DIR}/../../references/finding-details.md` and `references/artifact-contract.md` before using scan evidence.
+Only an explicit user request to fix a selected security finding authorizes this workflow. An audit, a suggested fix, or an imported ticket is not permission to edit. Read `${ELNOX_SKILL_DIR}/../../references/finding-details.md` and `references/artifact-contract.md` before using scan evidence.
 
 ## Procedure
 

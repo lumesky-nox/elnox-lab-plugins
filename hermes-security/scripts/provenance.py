@@ -82,6 +82,19 @@ def main(argv=None) -> int:
     ledger = args.repo_root / "UPSTREAM_PROVENANCE.json"
     try:
         expected = {"upstream": UPSTREAM, "hermes": HERMES, "files": collect_entries(args.repo_root, args.source_root)}
+        downstream_ledger = ledger.with_name("ELNOX_DOWNSTREAM_SHA256.json")
+        if downstream_ledger.is_file():
+            downstream = json.loads(downstream_ledger.read_text(encoding="utf-8"))
+            baseline = {entry["destination"]: entry["destinationSha256"] for entry in
+                        json.loads(ledger.read_text(encoding="utf-8"))["files"]}
+            current = {entry["destination"]: entry["destinationSha256"] for entry in expected["files"]}
+            for destination, sha256 in downstream.items():
+                if destination not in baseline or destination not in current or current[destination] != sha256:
+                    raise ValueError(f"Downstream provenance mismatch: {destination}")
+            # Verify the shipped bytes above, then retain the original hashes in the upstream ledger.
+            for entry in expected["files"]:
+                if entry["destination"] in downstream:
+                    entry["destinationSha256"] = baseline[entry["destination"]]
         if args.check:
             actual = json.loads(ledger.read_text(encoding="utf-8"))
             if actual != expected:

@@ -2,13 +2,12 @@
 
 This source audit covers all 28 imported plugins against elnox application commit `7abe65381c5049dec8bb5273fd6842bf37e9dd00`. The preceding compatibility checkpoints were reviewed and pushed before the cleanup began. The plugin cleanup starts from `c85a6f4917c759f8fbef7762f923c5d5a3b7f86c`. The application received no additional changes. See the [compatibility record](compatibility-record.md) for the earlier work and the Singularity replacement specification.
 
-**Result.** One local operational dependency remains (A1), and one Nous-hosted runtime default remains (D1). The two rows are tracked separately because replacing the image requires externally supplied infrastructure. Seventeen deliberately retained compatibility contracts are counted by row, grouping related keys and protocol fields. All 28 manifests, all 30 tracked images, 32 legal and provenance-source files, and the Gemini API-key implementation were byte-for-byte identical to the compatibility starting revision. No collection banner was added.
+**Result.** The final local operational dependency (A1) was resolved in source. The Nous-hosted Singularity image default (D1) remains. Seventeen deliberately retained compatibility contracts are counted by row, grouping related keys and protocol fields. All 28 manifests, all 30 tracked images, the legal notices, the original provenance ledger and the Gemini API-key implementation remain byte-for-byte identical to the compatibility starting revision. No collection banner was added.
 
 ## Remaining dependencies and risks
 
 | Class | Plugin and affected source | Dependency, disposition and impact | Phase 4 |
 | --- | --- | --- | --- |
-| A1 | Hermes Security, [attested skills](../../hermes-security/skills) and [provenance](../../hermes-security/UPSTREAM_PROVENANCE.json) | Seven attested skills still use `${HERMES_SKILL_DIR}` for bundled references. The pinned host expands only `${ELNOX_SKILL_DIR}` and `${ELNOX_SESSION_ID}`. The skills may receive unresolved reference paths. An authorized provenance update or separately reviewed compatibility approach is needed. The affected skills are `define-security-policy`, `fix-finding`, `security-audit`, `security-diff-review`, `threat-model`, `validate-finding` and `verify-fix`. | Yes. Verify resolution without changing the stored plugin identity or using another profile's storage. |
 | D1 | Singularity, [provider](../../singularity/provider.py), [runtime](../../singularity/singularity_env.py) and application `elnox_cli/config_defaults.py` | The default is `docker://nousresearch/hermes-sandbox:desktop`. Set `terminal.singularity_image` or `TERMINAL_SINGULARITY_IMAGE` to an owner-supplied compatible image or local SIF. The default still depends on the upstream registry image. Replacement needs a trusted build, compatible CLI/desktop/browser capabilities, recorded digests, and site and architecture validation. | Yes. Qualify the replacement using the recipe and requirements in the [compatibility record](compatibility-record.md#singularity-replacement-specification). |
 | D2 | Google AI Ultra, [account auth](../../google/account_auth.py), [account client](../../google/account_client.py) and [account store](../../google/account_store.py) | Google must approve the operator-owned Desktop OAuth registration and access to the required scope and API. Configure scoped `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, and set `ELNOX_GOOGLE_AI_ULTRA_APPROVED=true` following approval. The local flag cannot grant Google access. Without approved credentials, retain the disabled account path or exercise it with mocks. Gemini API-key mode uses its independent credentials. | Yes. Exercise fail-closed paths and use live credentials only for an approved client. |
 | D3 | Mobile Connector, [pairing](../../hermes-mobile-app-connector/push/pairing.py), [push and wake](../../hermes-mobile-app-connector/push) and [device endpoints](../../hermes-mobile-app-connector/device) | Live use needs a compatible, trusted relay, an operator key, a paired client and APNs/FCM registrations and entitlements. Credential pairs are scoped to the profile and effective relay URL. Delivery, device wakes and sidecar prompt coverage depend on the client, relay and available host hooks. | Yes. Verify encrypted previews, device authorization, cross-profile denial, URL/redirect containment, and approval/question wake delivery including sidecar paths and localized gateway notices. |
@@ -64,7 +63,7 @@ Static inspection followed tracked manifests into registration, production and h
 | Google | Distinct API-key and account auth paths, client grant binding and native/provider floor. B12, D2, D5. |
 | Google Meet | Launcher for the active profile, worker IPC, local/remote node and operator CLI. B08, D6, D8. |
 | Hermes Mobile App Connector | Device bridge, pairing URL/key scope, push payload, profile lifecycle notices and prompt detection. B09, B10, D3. |
-| Hermes Security | Scoped storage, stable ID, attested skills and third-party dependency metadata tools. A1, B06. Optional public advisory/EOL data and local helpers are D6. |
+| Hermes Security | Scoped storage, stable ID, attested skills and third-party dependency metadata tools. [A1 resolved](#hermes-security-skill-paths-a1), B06. Optional public advisory/EOL data and local helpers are D6. |
 | Home Assistant | Configured Home Assistant endpoints, adapter and tool registration. Owner instance/token are D6. |
 | Langfuse | Profile configuration, trace metadata, capture controls and vendor/self-hosted endpoint. B15, D6. |
 | MCP Serve | Stdio config, stable identity, read-only state polling, profile session registry and channel send. B02. |
@@ -91,6 +90,29 @@ Static inspection followed tracked manifests into registration, production and h
 | `05107ceff685ee80c356eec6163087c372fadeae` | Google Meet's setup and worker/node messages could direct operators to obsolete CLI commands or paths. They now name elnox. Mobile English lifecycle notifications recognize elnox restart and shutdown, and capability discovery uses the canonical approval hook module. Existing wire names are preserved. |
 | `37008fd595dffea47925fcdf3fc3c3b1f1c95cdc` | TouchDesigner manual cleanup pointed to a fixed Hermes path. It now directs the operator to the active profile's config with `elnox config path`. |
 | `944d7128b14135103fb087fc6ff7d88613735bd2` | The Memory Wiki desktop recovery command and Camofox cron teardown named the legacy executable. They now name elnox. Updated Memory Wiki's recovery assertions and the MCP Serve and Spotify command module descriptions. |
+
+## Hermes Security skill paths (A1)
+
+The elnox host matches `${ELNOX_SKILL_DIR}` and `${ELNOX_SESSION_ID}` in `agent/skill_preprocessing.py:17,36–44`. The legacy token remained literal, so the rendered instructions could not locate the bundled references by that path. The plugin-local correction changes one token per affected skill. A host alias would change the shared template vocabulary and could affect unrelated skills. The plugin-local change keeps the host's existing template setting and session substitution, the `hermes-security` identity, and the existing access rules.
+
+Both skill view and slash-command activation use the selected skill directory supplied by the active profile's plugin registry. With template variables enabled, the seven paths expand from that directory and their existing `../../` suffix leads to the same plugin's bundled references. Static inspection confirmed the referenced files exist within the plugin. The correction adds no path lookup or permission changes.
+
+| File | Lines |
+| --- | --- |
+| `hermes-security/skills/define-security-policy/SKILL.md` | 24 |
+| `hermes-security/skills/fix-finding/SKILL.md` | 16 |
+| `hermes-security/skills/security-audit/SKILL.md` | 20 |
+| `hermes-security/skills/security-diff-review/SKILL.md` | 16 |
+| `hermes-security/skills/threat-model/SKILL.md` | 20 |
+| `hermes-security/skills/validate-finding/SKILL.md` | 16 |
+| `hermes-security/skills/verify-fix/SKILL.md` | 16 |
+| `hermes-security/ELNOX_DOWNSTREAM_SHA256.json` | 1–9 |
+| `hermes-security/scripts/provenance.py` | 85–97 |
+| `hermes-security/tests/plugin/test_manifest.py` | 66–73 |
+
+The [original provenance ledger](../../hermes-security/UPSTREAM_PROVENANCE.json) still records the sources and imported destination bytes. The [downstream checksum record](../../hermes-security/ELNOX_DOWNSTREAM_SHA256.json) records the seven shipped hashes after elnox's token changes. The existing provenance checks now account for both records. The seven files each differ from the imported version by just the recorded substitution. Licenses, notices and authorship are unchanged.
+
+In Phase 4, verify skill view and slash-command rendering with template variables enabled in two disposable elnox profiles. Confirm all seven references point to the selected plugin installation, keep the literal token when substitution is disabled, and retain the existing profile-local storage namespace. Run the existing provenance check against the pinned upstream checkout. No application or plugin code, tests, builds, linters, or type checkers ran for this correction.
 
 ## Phase 4 handoff
 

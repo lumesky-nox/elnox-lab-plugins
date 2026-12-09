@@ -13,7 +13,7 @@ metadata:
 
 ## When to Use
 
-Assess supplied candidates, not discover a whole repository. Standard and Deep audits perform their own parent validation; do not start a competing phase workflow. Read `references/finding-details.md`, `references/core-scan.md`, `references/worker-packet.md`, and `references/validation-policy.md` from `${HERMES_SKILL_DIR}/../../`.
+Assess supplied candidates, not discover a whole repository. Standard and Deep audits perform their own parent validation; do not start a competing phase workflow. Read `references/finding-details.md`, `references/core-scan.md`, `references/worker-packet.md`, and `references/validation-policy.md` from `${ELNOX_SKILL_DIR}/../../`.
 
 ## Static first
 

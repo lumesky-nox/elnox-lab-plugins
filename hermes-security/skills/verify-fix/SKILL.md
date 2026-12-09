@@ -13,7 +13,7 @@ metadata:
 
 ## When to Use
 
-Run only after an explicit user request to verify a selected security fix. This is read-only verification, not permission to edit, apply another patch, or start a repository audit. Read `${HERMES_SKILL_DIR}/../../references/finding-details.md` and `references/artifact-contract.md`.
+Run only after an explicit user request to verify a selected security fix. This is read-only verification, not permission to edit, apply another patch, or start a repository audit. Read `${ELNOX_SKILL_DIR}/../../references/finding-details.md` and `references/artifact-contract.md`.
 
 ## Procedure
 
