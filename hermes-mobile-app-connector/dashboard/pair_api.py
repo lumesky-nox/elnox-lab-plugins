@@ -4,8 +4,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import logging
-import os
-import re
 import sys
 import threading
 import time
@@ -34,7 +32,6 @@ def _load_push_module(suffix: str, filename: str):
 
 _pairing = _load_push_module("pairing", "pairing.py")
 _privacy = _load_push_module("privacy", "privacy.py")
-_PROFILE_ID_FALLBACK_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 # elnox's own reconcile-platforms callers wait this long (the gateway answers within 10 s, else
 # "pending" while a connect runs on). It is also the request's wall-clock deadline.
 _RECONCILE_TIMEOUT_SECS = 15.0
@@ -50,28 +47,14 @@ router = APIRouter()
 
 def home(requested=None):
     """The elnox home of the profile a request is for (same handling as device_api.py)."""
-    try:
-        from elnox_constants import (
-            PROFILE_ID_RE,
-            get_default_elnox_root,
-            get_elnox_home,
-            get_elnox_home_override,
-            named_profile_is_live,
-            profile_name_for_home,
-        )
-    except ImportError:
-        base = Path(os.getenv("HERMES_HOME", str(Path.home() / ".hermes")))
-        if requested is None:
-            return base
-        root = base.parent.parent if base.parent.name == "profiles" else base
-        if requested == "default":
-            return root
-        if not _PROFILE_ID_FALLBACK_RE.match(requested):
-            raise HTTPException(400, f"Invalid profile name '{requested}'.")
-        target = root / "profiles" / requested
-        if not target.is_dir():
-            raise HTTPException(404, f"Profile '{requested}' does not exist.")
-        return target
+    from elnox_constants import (
+        PROFILE_ID_RE,
+        get_default_elnox_root,
+        get_elnox_home,
+        get_elnox_home_override,
+        named_profile_is_live,
+        profile_name_for_home,
+    )
 
     bound = get_elnox_home_override()
     if bound and profile_name_for_home(bound):

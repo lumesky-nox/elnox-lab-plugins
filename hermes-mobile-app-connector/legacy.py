@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import functools
 import logging
-import os
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -37,11 +36,9 @@ LEGACY_PLUGINS = (LEGACY_PUSH, LEGACY_DEVICE)
 
 
 def _active_home() -> Path:
-    try:
-        from elnox_constants import get_elnox_home
-        return Path(get_elnox_home())
-    except ImportError:
-        return Path(os.getenv("HERMES_HOME", str(Path.home() / ".hermes")))
+    from elnox_constants import get_elnox_home
+
+    return Path(get_elnox_home())
 
 
 def installed_legacy_plugins(home=None) -> list[Path]:

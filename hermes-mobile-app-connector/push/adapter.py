@@ -182,7 +182,7 @@ NATIVELY_NOTIFYING = {
 
 # Kanban workers have their own delivery path: before the unified runtime their
 # sessions are kanban_…; on it a worker runs in its own process, which elnox
-# gives HERMES_KANBAN_TASK. (A cron run notifies its output as a delivery
+# gives ELNOX_KANBAN_TASK. (A cron run notifies its output as a delivery
 # wherever else the job delivers it, unless cron delivers it to push itself.)
 _UNATTENDED_SESSION_PREFIXES = ("kanban_",)
 
@@ -515,8 +515,8 @@ def _origin_metadata(fields, *, use_context=False):
     session_id = str(fields.get("session_id") or fields.get("session_key") or "")
     if use_context and not source and not session_id:
         # An addressed message (send(), no hook): the session that sent it.
-        source = _session_env("HERMES_SESSION_PLATFORM").strip().lower()
-        session_id = _session_env("HERMES_SESSION_ID")
+        source = _session_env("ELNOX_SESSION_PLATFORM").strip().lower()
+        session_id = _session_env("ELNOX_SESSION_ID")
         # A child can inherit the parent's messaging platform in its tool
         # context. elnox' task-local/subprocess marker identifies the actual
         # caller without mutating the parent's environment.
@@ -843,7 +843,7 @@ def _activity():
 
 def _activity_profile():
     """The profile this turn runs as: the session's, else this home's."""
-    profile = _session_env("HERMES_SESSION_PROFILE").strip()
+    profile = _session_env("ELNOX_SESSION_PROFILE").strip()
     if profile:
         return profile
     try:
@@ -861,7 +861,7 @@ def _activity_begin(fields):
     platform = str(fields.get("platform") or "").lower()  # "subagent" for a delegated child
     tracker = _activity()
     if not tracker.counts(session_id, platform, natively_notifying=NATIVELY_NOTIFYING,
-                          kanban_worker=bool(os.getenv("HERMES_KANBAN_TASK")), ctx=_ctx):
+                          kanban_worker=bool(os.getenv("ELNOX_KANBAN_TASK")), ctx=_ctx):
         return
     tracker.begin(session_id, profile=_activity_profile(), relay=_relay_settings(),
                   turn_id=str(fields.get("turn_id") or ""))
@@ -992,7 +992,7 @@ def _on_session_end(*args, **kwargs):
         })
         return
     if (session_id.startswith(_UNATTENDED_SESSION_PREFIXES) or platform in _UNATTENDED_SOURCES
-            or os.getenv("HERMES_KANBAN_TASK") or _session_source() in _UNATTENDED_SOURCES):
+            or os.getenv("ELNOX_KANBAN_TASK") or _session_source() in _UNATTENDED_SOURCES):
         return
     if not _gateway_platform_notifies(platform):
         return
@@ -1221,8 +1221,8 @@ def _on_approval_request(*args, **kwargs):
     _report_activity("attention", str(fields.get("session_id") or ""), True)
     session_key = str(fields.get("session_key") or "")
     description = _approval_preview(fields)
-    session_id = str(fields.get("session_id") or "") or _session_env("HERMES_SESSION_ID")
-    source = _session_env("HERMES_SESSION_PLATFORM").strip().lower()
+    session_id = str(fields.get("session_id") or "") or _session_env("ELNOX_SESSION_ID")
+    source = _session_env("ELNOX_SESSION_PLATFORM").strip().lower()
     origin = _origin_metadata({**fields, **({"session_id": session_id} if session_id else {}),
                                **({"source": source} if source else {})})
     payload = {
@@ -1354,11 +1354,11 @@ def _gateway_reports_prompts():
     That is a gateway app session (session platform ``local``) on an elnox with the session prompt
     hooks. ``_watch_prompts`` and ``_human_input`` both run in the turn's own context and ask this
     one question, so exactly one of them announces each wait. The session's platform decides, not
-    ``HERMES_PLATFORM``, which elnox puts first in ``on_human_input_request``'s ``platform`` and
+    ``ELNOX_PLATFORM``, which elnox puts first in ``on_human_input_request``'s ``platform`` and
     which may name another surface of the same process.
     """
     return (_SESSION_PROMPT_HOOKS
-            and _session_env("HERMES_SESSION_PLATFORM").strip().lower() == "local")
+            and _session_env("ELNOX_SESSION_PLATFORM").strip().lower() == "local")
 
 
 def _forget_prompt_watch(watch):
@@ -1393,10 +1393,10 @@ def _watch_prompts(fields):
     """
     if not _SESSION_PROMPT_HOOKS or _delegated_turn(fields):
         return
-    stored = str(fields.get("session_id") or "") or _session_env("HERMES_SESSION_ID")
-    live = _LOCAL_SESSION_KEY.match(_session_env("HERMES_SESSION_KEY"))
+    stored = str(fields.get("session_id") or "") or _session_env("ELNOX_SESSION_ID")
+    live = _LOCAL_SESSION_KEY.match(_session_env("ELNOX_SESSION_KEY"))
     keys = {key for key in (stored, live and live.group(1)) if key}
-    platform = _session_env("HERMES_SESSION_PLATFORM").strip().lower()
+    platform = _session_env("ELNOX_SESSION_PLATFORM").strip().lower()
     watch = {"keys": keys, "notifies": _gateway_reports_prompts(), "activity_id": stored, "touched": time.monotonic()}
     if not watch["notifies"] and stored and stored not in _prompt_watches:
         # A messaging session's prompts name the root of its compression lineage
@@ -1405,7 +1405,7 @@ def _watch_prompts(fields):
         if root:
             keys.add(root)
     if watch["notifies"]:
-        watch["origin"] = _origin_metadata({"session_id": stored, "profile": _session_env("HERMES_SESSION_PROFILE"),
+        watch["origin"] = _origin_metadata({"session_id": stored, "profile": _session_env("ELNOX_SESSION_PROFILE"),
                                             "source": _creation_source(platform)})
         watch["relay"] = _relay_settings()
     with _request_lock:
@@ -1433,7 +1433,7 @@ def _unwatch_prompts(session_id):
     """The turn ended: its gateway session's next prompt belongs to a later turn, and
     none of its prompts is still open (one whose settle never came would hold the next
     turn's Live Activity on "waiting")."""
-    live = _LOCAL_SESSION_KEY.match(_session_env("HERMES_SESSION_KEY"))
+    live = _LOCAL_SESSION_KEY.match(_session_env("ELNOX_SESSION_KEY"))
     with _request_lock:
         ended = {key for key in (session_id, live and live.group(1)) if key}
         for key in list(ended):

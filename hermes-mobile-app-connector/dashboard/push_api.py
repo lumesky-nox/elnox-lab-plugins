@@ -7,7 +7,6 @@ run's last message, with elnox's own matcher, so the list cannot disagree with w
 suppressed.
 """
 import logging
-import os
 import re
 from pathlib import Path
 
@@ -85,11 +84,9 @@ def profile_home(profile):
 def bound_home():
     """The elnox home this request runs in. elnox binds a dashboard request to the profile it
     selects, also in a secondary profile's plugin host, which never sees `?profile=`."""
-    try:
-        from elnox_constants import get_elnox_home
-        return Path(get_elnox_home())
-    except ImportError:
-        return Path(os.getenv("HERMES_HOME", str(Path.home() / ".hermes")))
+    from elnox_constants import get_elnox_home
+
+    return Path(get_elnox_home())
 
 
 def _bound_profile_name(home):

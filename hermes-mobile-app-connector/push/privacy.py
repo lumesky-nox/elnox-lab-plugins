@@ -45,11 +45,9 @@ def _exclusive_lock(path):
 
 
 def _home():
-    try:
-        from elnox_constants import get_elnox_home
-        return Path(get_elnox_home())
-    except ImportError:
-        return Path(os.getenv("HERMES_HOME", str(Path.home() / ".hermes")))
+    from elnox_constants import get_elnox_home
+
+    return Path(get_elnox_home())
 
 
 # Legacy data dir name kept so paired devices keep decrypting notification previews.
