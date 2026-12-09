@@ -286,10 +286,10 @@ def migrate_command(args):
             f"OpenClaw directory not found: {opts.source_dir}",
             "Make sure your OpenClaw installation is at the expected path.",
             "You can specify a custom path: elnox import-agent openclaw --source /path/to/.openclaw")
-    opts.hermes_home = get_elnox_home()
+    opts.elnox_home = get_elnox_home()
     print()
     print_header("Migration Settings")
-    _info(f"Source:      {opts.source_dir}", f"Target:      {opts.hermes_home}",
+    _info(f"Source:      {opts.source_dir}", f"Target:      {opts.elnox_home}",
           f"Preset:      {opts.preset}",
           f"Overwrite:   {'yes' if opts.overwrite else 'no (skip conflicts)'}",
           f"Secrets:     {'yes (allowlisted only)' if opts.migrate_secrets else 'no'}",
@@ -325,7 +325,7 @@ def _load_migrator(script_path: Path, opts: SimpleNamespace) -> Optional[Callabl
     selected = mod.resolve_selected_options(None, None, preset=opts.preset)
     ws_target = Path(opts.workspace_target).resolve() if opts.workspace_target else None
     return lambda execute: mod.Migrator(
-        source_root=opts.source_dir.resolve(), target_root=opts.hermes_home.resolve(),
+        source_root=opts.source_dir.resolve(), target_root=opts.elnox_home.resolve(),
         execute=execute, workspace_target=ws_target, overwrite=opts.overwrite,
         migrate_secrets=opts.migrate_secrets, output_dir=None, selected_options=selected,
         preset_name=opts.preset, skill_conflict_mode=opts.skill_conflict).migrate()
@@ -380,7 +380,7 @@ def _apply_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespace
         try:
             from elnox_cli.backup import create_pre_migration_backup
             from elnox_cli.sizefmt import format_bytes as _format_size
-            backup_archive = create_pre_migration_backup(hermes_home=opts.hermes_home)
+            backup_archive = create_pre_migration_backup(elnox_home=opts.elnox_home)
             if backup_archive:
                 print()
                 print_success(f"Pre-migration backup: {backup_archive} "

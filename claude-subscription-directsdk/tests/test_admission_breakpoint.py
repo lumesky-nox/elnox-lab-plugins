@@ -17,7 +17,7 @@ from admission import Admission, QueriedTurnMismatch, pin_message_breakpoint, re
 MARKER = {'type': 'ephemeral'}
 ASSISTANT = {'role': 'assistant', 'content': [
     {'type': 'thinking', 'thinking': 'signed', 'signature': 'sig'},
-    {'type': 'tool_use', 'id': 't1', 'name': 'mcp__hermes__probe', 'input': {}}]}
+    {'type': 'tool_use', 'id': 't1', 'name': 'mcp__elnox__probe', 'input': {}}]}
 RESULT = {'type': 'tool_result', 'tool_use_id': 't1', 'content': 'real output'}
 QUESTION = {'type': 'text', 'text': 'the real question'}
 

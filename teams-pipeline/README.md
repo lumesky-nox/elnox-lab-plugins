@@ -101,7 +101,7 @@ All tests run without network access, against stand-ins:
 
 ```bash
 cd teams-pipeline
-PYTHONPATH=/path/to/hermes-agent python -m pytest -q
+PYTHONPATH=/path/to/elnox python -m pytest -q
 ```
 
 ## License

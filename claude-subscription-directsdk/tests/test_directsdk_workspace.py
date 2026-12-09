@@ -56,7 +56,7 @@ def home_inside_a_repo(tmp_path, monkeypatch):
     """The tempdir fallbacks below run when the profile's home sits inside a git repo (a dotfiles home)."""
     home = git_repo(tmp_path / "dotfiles") / "hermes-home"
     home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     return home
 
 
@@ -70,7 +70,7 @@ def test_native_runs_in_the_profiles_own_folder_with_no_parent_repo(tmp_path, mo
     home.mkdir()
     if any(os.path.lexists(p / ".git") for p in (home, *home.parents)):
         pytest.skip("this host's temp root sits inside a git repo")
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     monkeypatch.setattr(native.tempfile, "tempdir", str(git_repo(tmp_path / "project")))
     assert set(run_clients(tmp_path, 2)) == {str(own_folder(home))}
     assert not any((p / ".git").exists() for p in own_folder(home).parents)

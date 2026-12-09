@@ -1,5 +1,5 @@
 [project]
-name = "hermes-weixin"
+name = "elnox-weixin"
 version = "2.0.2"
 description = "Weixin (personal WeChat) gateway platform for elnox agent"
 readme = "README.md"

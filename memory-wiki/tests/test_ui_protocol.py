@@ -33,7 +33,7 @@ def test_desktop_localizes_kinds_from_actual_backend_output(memory_wiki_core):
 
 
 def test_both_frontends_cover_host_platform_sources():
-    core = Path(os.environ["HERMES_AGENT_REPO"])
+    core = Path(os.environ["ELNOX_AGENT_REPO"])
     tree = ast.parse((core / "gateway/config.py").read_text(encoding="utf-8"))
     platform = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Platform")
     known = {node.value.value for node in platform.body

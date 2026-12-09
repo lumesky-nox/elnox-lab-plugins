@@ -1,5 +1,5 @@
 [project]
-name = "hermes-homeassistant"
+name = "elnox-homeassistant"
 version = "2.0.5"
 description = "Home Assistant gateway platform and smart-home tools for elnox agent"
 readme = "README.md"

@@ -35,7 +35,7 @@ def call2():
     return [
         {'role': 'user', 'content': [FRAME]},
         {'role': 'system', 'content': ENV},
-        {'role': 'assistant', 'content': [{'type': 'tool_use', 'id': 't1', 'name': 'mcp__hermes__terminal',
+        {'role': 'assistant', 'content': [{'type': 'tool_use', 'id': 't1', 'name': 'mcp__elnox__terminal',
                                            'input': {'command': 'echo alpha'}}]},
         {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': 't1',
                                       'content': 'alpha\n\n' + REMINDER['text']}]},

@@ -3,7 +3,7 @@
 ## Find ELNOX_HOME
 
 Run `elnox config path`. ELNOX_HOME is the folder holding the `config.yaml` it prints; the CLI
-already resolves the active profile, so never assume `~/.hermes`. Use that absolute path below
+already resolves the active profile, so never assume `~/.elnox`. Use that absolute path below
 (on Windows a `C:\...` path, which `MEDIA:` accepts).
 
 ## Send the thumbnail as a photo

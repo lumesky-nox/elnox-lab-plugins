@@ -46,8 +46,7 @@ npm install && npm start
 ```
 
 The first run downloads Camoufox (hundreds of MB). `GET http://localhost:9377/health` should report
-`ok: true`. Shorthand: `npx @askjo/camofox-browser`. To use Hermes-managed Node instead of a system
-install, put `~/.hermes/node` on `PATH` (Windows default profile: `%LOCALAPPDATA%\hermes\node`).
+`ok: true`. Shorthand: `npx @askjo/camofox-browser`. Use a Node.js executable on `PATH` from your system or the elnox managed tool store.
 
 **Headed vs headless (native installs).** The lever is `interactive.mode` in `camofox.config.json`
 (or the `CAMOFOX_INTERACTIVE` env var): `off` (default, headless), `desktop` (a visible Camoufox
@@ -65,7 +64,7 @@ larger Node heap are described in the [camofox-browser README](https://github.co
 Then point elnox at the server:
 
 ```bash
-# ~/.hermes/.env
+# ~/.elnox/.env
 CAMOFOX_URL=http://localhost:9377
 ```
 
@@ -75,7 +74,7 @@ CAMOFOX_URL=http://localhost:9377
 inside the container, where `127.0.0.1` is the container. Rewrite loopback page URLs to the host:
 
 ```yaml
-# ~/.hermes/config.yaml
+# ~/.elnox/config.yaml
 browser:
   camofox:
     rewrite_loopback_urls: true
@@ -201,7 +200,7 @@ without an interactive login. It is offered only when `CAMOFOX_API_KEY` is set, 
 server must run with the same key (`-e CAMOFOX_API_KEY=...`):
 
 ```bash
-openssl rand -hex 32          # put the value in ~/.hermes/.env as CAMOFOX_API_KEY and on the server
+openssl rand -hex 32          # put the value in ~/.elnox/.env as CAMOFOX_API_KEY and on the server
 mkdir -p ~/.camofox/cookies
 cp ~/Downloads/linkedin_cookies.txt ~/.camofox/cookies/linkedin.txt
 ```

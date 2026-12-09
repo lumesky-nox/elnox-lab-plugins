@@ -42,7 +42,7 @@ def test_host_history_edits_replay_canonical_visible_blocks():
 
 def test_edited_history_replays_a_call_outside_the_inventory_by_its_own_name():
     # elnox answered a directly-called deferred tool with its unknown-tool error (#39); after a
-    # host edit, rebuilt history must not rename it into the mcp__hermes__ namespace.
+    # host edit, rebuilt history must not rename it into the mcp__elnox__ namespace.
     calls = [{"id": "t1", "type": "function", "function": {"name": "mcp__fastmail__draft_email", "arguments": "{}"}},
              {"id": "t2", "type": "function", "function": {"name": "write_file", "arguments": "{}"}}]
     history = [{"role": "user", "content": "draft"}, {"role": "assistant", "content": "Drafting.", "tool_calls": calls},

@@ -1502,7 +1502,7 @@ async def test_handle_event_injects_the_event_not_a_reply(monkeypatch):
     injected = wa.handled[0]
     assert injected.internal is True
     assert injected.allow_gateway_control is False
-    assert injected.metadata["hermes_ha_entity_id"] == "sensor.s"
+    assert injected.metadata["elnox_ha_entity_id"] == "sensor.s"
     # The injected text is the EVENT description, not an agent reply.
     assert "sensor.s" in injected.text
     assert "NO_REPLY" in injected.text  # reply contract present

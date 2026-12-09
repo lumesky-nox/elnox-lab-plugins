@@ -11,7 +11,7 @@ description: >
   reasoning tokens), one observation per tool call and subagent. Content
   capture is sanitized by default (metadata and full are opt-in). Formerly
   built into Hermes core as observability/langfuse.
-requires_hermes: ">=0.21.7"
+requires_elnox: ">=0.21.7"
 provides_hooks:
   - pre_api_request
   - post_api_request
@@ -25,16 +25,16 @@ provides_hooks:
   - subagent_start
   - subagent_stop
 requires_env:
-  - name: HERMES_LANGFUSE_PUBLIC_KEY
+  - name: ELNOX_LANGFUSE_PUBLIC_KEY
     description: "Langfuse project public key (pk-lf-...)"
     url: https://cloud.langfuse.com
     secret: false
-  - name: HERMES_LANGFUSE_SECRET_KEY
+  - name: ELNOX_LANGFUSE_SECRET_KEY
     description: "Langfuse project secret key (sk-lf-...)"
     url: https://cloud.langfuse.com
     secret: true
 optional_env:
-  - name: HERMES_LANGFUSE_BASE_URL
+  - name: ELNOX_LANGFUSE_BASE_URL
     description: "Langfuse server URL for a self-hosted instance (default: https://cloud.langfuse.com)"
     prompt: "Langfuse server URL"
     password: false

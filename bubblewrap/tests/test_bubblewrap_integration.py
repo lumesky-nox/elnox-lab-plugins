@@ -51,10 +51,10 @@ def work_dir(tmp_path):
 @pytest.fixture
 def isolated_tool(tmp_path, work_dir, monkeypatch, bwrap_provider):
     """terminal_tool with backend=bubblewrap (the plugin's provider registered),
-    cwd=work_dir, an isolated HERMES_HOME and a clean environment cache."""
+    cwd=work_dir, an isolated ELNOX_HOME and a clean environment cache."""
     import tools.terminal_tool as tt
 
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / ".elnox"))
     monkeypatch.setenv("TERMINAL_SANDBOX_DIR", str(tmp_path / "sandboxes"))
     monkeypatch.setattr(tt, "_terminal_config_bridge_attempted", True)
     monkeypatch.setenv("TERMINAL_ENV", "bubblewrap")
@@ -95,7 +95,7 @@ class TestFactory:
             raise AssertionError("the bundled host ripgrep may be hidden inside bwrap")
 
         monkeypatch.setattr(file_operations_search, "_bundled_rg", host_ripgrep)
-        monkeypatch.delenv("HERMES_NATIVE_FILE_READ", raising=False)
+        monkeypatch.delenv("ELNOX_NATIVE_FILE_READ", raising=False)
         with _no_spawn(monkeypatch):
             env = BubblewrapEnvironment(cwd=str(work_dir), timeout=10)
         try:
@@ -150,9 +150,9 @@ class TestFactory:
     def test_started_under_a_hidden_path_commands_start_in_home(self, isolated_tool, tmp_path, monkeypatch):
         # A gateway started from its checkout under HOME/.hermes: no command could run there.
         home = tmp_path / "home"
-        checkout = home / ".hermes" / "hermes-agent"
+        checkout = home / "elnox"
         checkout.mkdir(parents=True)
-        monkeypatch.setenv("HERMES_REAL_HOME", str(home))
+        monkeypatch.setenv("ELNOX_REAL_HOME", str(home))
         monkeypatch.setenv("HOME", str(home))
         monkeypatch.delenv("TERMINAL_CWD", raising=False)
         monkeypatch.chdir(checkout)
@@ -198,10 +198,10 @@ class TestToolIntegration:
         assert "hello" in read_file_tool(str(host_file), task_id=task_id)
 
     def test_write_file_outside_the_writable_set_is_refused_by_default(self, isolated_tool, tmp_path, monkeypatch):
-        """No HERMES_NATIVE_FILE_READ set: write_file goes through the sandbox and gets its refusal."""
+        """No ELNOX_NATIVE_FILE_READ set: write_file goes through the sandbox and gets its refusal."""
         from tools.file_tools import write_file_tool
 
-        monkeypatch.delenv("HERMES_NATIVE_FILE_READ", raising=False)
+        monkeypatch.delenv("ELNOX_NATIVE_FILE_READ", raising=False)
         outside = tmp_path / "outside-default"
         outside.mkdir()
         target = outside / "f.txt"
@@ -217,7 +217,7 @@ class TestToolIntegration:
                                                                        monkeypatch, native):
         from tools.file_tools import patch_tool, read_file_tool, write_file_tool
 
-        monkeypatch.setenv("HERMES_NATIVE_FILE_READ", native)
+        monkeypatch.setenv("ELNOX_NATIVE_FILE_READ", native)
         outside = tmp_path / "outside"
         outside.mkdir()
         target = outside / "note.txt"
@@ -244,9 +244,9 @@ class TestToolIntegration:
         from tools import file_operations_search
         from tools.file_tools import search_tool
 
-        monkeypatch.setenv("HERMES_NATIVE_FILE_READ", native)
+        monkeypatch.setenv("ELNOX_NATIVE_FILE_READ", native)
         (work_dir / "match.txt").write_text("needle\n")
-        pinned = tmp_path / ".hermes" / "managed" / "rg"
+        pinned = tmp_path / ".elnox" / "managed" / "rg"
         pinned.parent.mkdir(parents=True)
         pinned.write_text("#!/bin/sh\necho wrong-host-ripgrep >&2\nexit 126\n")
         pinned.chmod(0o755)
@@ -275,17 +275,17 @@ class TestToolIntegration:
             assert found.get("files") == [str(work_dir / "match.txt")], found
 
     def test_ca_bundle_under_hermes_home_is_readable_inside_the_sandbox(self, isolated_tool, tmp_path, monkeypatch):
-        """SSL_CERT_FILE pointing into the hidden HERMES_HOME (where hermes puts certifi's bundle) must
-        still be readable, or every TLS client in the sandbox fails; the rest of HERMES_HOME stays hidden."""
-        hermes_home = tmp_path / ".hermes"
-        bundle = hermes_home / "venv" / "certifi" / "cacert.pem"
+        """SSL_CERT_FILE pointing into the hidden ELNOX_HOME (where hermes puts certifi's bundle) must
+        still be readable, or every TLS client in the sandbox fails; the rest of ELNOX_HOME stays hidden."""
+        elnox_home = tmp_path / ".elnox"
+        bundle = elnox_home / "venv" / "certifi" / "cacert.pem"
         bundle.parent.mkdir(parents=True)
         bundle.write_text("TRUST-ANCHORS\n")
-        (hermes_home / "config.yaml").write_text("secret: yes\n")
+        (elnox_home / "config.yaml").write_text("secret: yes\n")
         monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
         # The venv stands in for the Python environment elnox runs from, the one part of
         # an elnox home a trust anchor may be bound back from.
-        monkeypatch.setattr(bubblewrap, "python_env_roots", lambda: (str(hermes_home / "venv"),))
+        monkeypatch.setattr(bubblewrap, "python_env_roots", lambda: (str(elnox_home / "venv"),))
         r = json.loads(isolated_tool.terminal_tool(
             'cat "$SSL_CERT_FILE"; ls -A "$(dirname "$SSL_CERT_FILE")/../.."', task_id="ca-bundle",
         ))

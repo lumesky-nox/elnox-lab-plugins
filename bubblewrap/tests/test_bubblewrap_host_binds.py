@@ -52,7 +52,7 @@ def host_dir(tmp_path):
     if not str(tmp_path.resolve()).startswith("/tmp/"):
         yield tmp_path
         return
-    base = Path(tempfile.mkdtemp(prefix="hermes-bwrap-", dir="/var/tmp"))
+    base = Path(tempfile.mkdtemp(prefix="elnox-bwrap-", dir="/var/tmp"))
     try:
         yield base
     finally:
@@ -68,14 +68,14 @@ def home(host_dir, monkeypatch):
         path = home / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"{SECRET} {rel}\n")
-    pyenv = home / ".hermes" / "hermes-agent" / "venv"
+    pyenv = home / "elnox" / "venv"
     bundle = pyenv / "lib" / "certifi" / "cacert.pem"
     bundle.parent.mkdir(parents=True)
     bundle.write_text(f"{ANCHORS}\n")
     (home / "project").mkdir()
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("HERMES_REAL_HOME", raising=False)
-    monkeypatch.setenv("HERMES_HOME", str(home / ".hermes"))
+    monkeypatch.delenv("ELNOX_REAL_HOME", raising=False)
+    monkeypatch.setenv("ELNOX_HOME", str(home / ".elnox"))
     monkeypatch.delenv("TERMINAL_SANDBOX_DIR", raising=False)
     for name in CA_BUNDLE_VARS:
         monkeypatch.delenv(name, raising=False)
@@ -86,7 +86,7 @@ def home(host_dir, monkeypatch):
 
 
 def _bundle(home: Path) -> Path:
-    return home / ".hermes" / "hermes-agent" / "venv" / "lib" / "certifi" / "cacert.pem"
+    return home / "elnox" / "venv" / "lib" / "certifi" / "cacert.pem"
 
 
 def _env(home: Path, settings: dict | None = None) -> BubblewrapEnvironment:
@@ -103,7 +103,7 @@ def test_ca_bundle_in_the_hermes_python_env_is_bound_and_readable(home, monkeypa
     caplog.set_level(logging.WARNING)
     env = _env(home)
     try:
-        out = env.execute('cat "$SSL_CERT_FILE"; cat "$HERMES_HOME/.env" 2>&1')["output"]
+        out = env.execute('cat "$SSL_CERT_FILE"; cat "$ELNOX_HOME/.env" 2>&1')["output"]
         written = env.execute('echo x >> "$SSL_CERT_FILE"')["returncode"]
     finally:
         env.cleanup()
@@ -136,7 +136,7 @@ def test_ca_variable_resolving_into_a_hidden_path_is_skipped(home, monkeypatch, 
 
 
 def test_ca_directory_variable_naming_the_hermes_home_is_skipped(home, monkeypatch, caplog):
-    monkeypatch.setenv("SSL_CERT_DIR", str(home / ".hermes"))
+    monkeypatch.setenv("SSL_CERT_DIR", str(home / ".elnox"))
     caplog.set_level(logging.WARNING)
     env = _env(home)
     try:
@@ -151,7 +151,7 @@ def test_ca_file_in_a_directory_the_sandbox_writes_is_skipped(home, monkeypatch,
     """The bundle resolves into the writable working directory, where a command could swap it."""
     in_cwd = home / "project" / "ca.pem"
     in_cwd.write_text(f"{ANCHORS}\n")
-    link = home / ".hermes" / "certs" / "ca.pem"
+    link = home / ".elnox" / "certs" / "ca.pem"
     link.parent.mkdir(parents=True)
     link.symlink_to(in_cwd)
     monkeypatch.setenv("SSL_CERT_FILE", str(link))
@@ -184,7 +184,7 @@ def test_a_ca_link_the_sandbox_rewrites_cannot_steer_the_next_mount(home, monkey
 
 
 def test_unset_and_missing_ca_variables_bind_nothing_and_warn_nothing(home, monkeypatch, caplog):
-    monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(home / ".hermes" / "missing.pem"))
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(home / ".elnox" / "missing.pem"))
     caplog.set_level(logging.WARNING)
     env = _env(home)
     try:
@@ -329,7 +329,7 @@ def test_profile_home_linked_into_the_writable_directory_is_refused(home):
     """A command could rename the link target and plant a link to ~/.ssh for the next spawn's HOME bind."""
     target = home / "project" / "phome"
     target.mkdir()
-    (home / ".hermes" / "home").symlink_to(target)
+    (home / ".elnox" / "home").symlink_to(target)
     with pytest.raises(ValueError, match="terminal.home_mode=profile") as exc:
         env = BubblewrapEnvironment(cwd=str(home / "project"), timeout=30, config=load_bubblewrap_config({}, "profile"))
         try:
@@ -346,7 +346,7 @@ def test_profile_home_is_bound_from_the_directory_it_resolved_to(home, host_dir)
     first, second = host_dir / "phome", host_dir / "elsewhere"
     first.mkdir()
     second.mkdir()
-    link = home / ".hermes" / "home"
+    link = home / ".elnox" / "home"
     link.symlink_to(first)
     env = BubblewrapEnvironment(cwd=str(home / "project"), timeout=30, config=load_bubblewrap_config({}, "profile"))
     try:

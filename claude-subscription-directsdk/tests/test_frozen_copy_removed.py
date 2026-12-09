@@ -37,7 +37,7 @@ def test_requests_work_after_the_frozen_copy_is_deleted(profile, tmp_path, monke
         monkeypatch.delitem(sys.modules, name, raising=False)
     package = sys.modules[type(profile).__module__]
     copy = Path(package.__file__).resolve().parent
-    installed = Path(os.environ['HERMES_HOME']).resolve() / 'plugins'
+    installed = Path(os.environ['ELNOX_HOME']).resolve() / 'plugins'
     assert installed not in copy.parents, 'core no longer imports from a frozen copy; this test proves nothing'
     shutil.rmtree(copy)
 

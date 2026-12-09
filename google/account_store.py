@@ -26,7 +26,8 @@ from typing import Any, Iterator, Mapping, Optional, Protocol
 logger = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
-KEYCHAIN_SERVICE = "hermes-agent.google-ai-ultra"
+KEYCHAIN_SERVICE = "elnox.google-ai-ultra"
+_PRE_MIGRATION_KEYCHAIN_SERVICE = "hermes-agent.google-ai-ultra"
 KEYCHAIN_REF_PREFIX = "keychain:"
 _STORE_FILENAME = "google_accounts.json"
 _NOT_A_KEYCHAIN = ("keyring.backends.fail", "keyring.backends.null", "keyrings.alt")
@@ -130,7 +131,7 @@ def _is_inside_git_repo(path: Path) -> bool:
 
 def _is_inside_project_cwd(path: Path, *, allowed_roots: tuple[Path, ...] = ()) -> bool:
     """Return True if *path* sits inside a project working directory (ignoring ``$HOME``,
-    ``/``, ``~/.hermes``, and ``$ELNOX_HOME`` — systemd services run with ``cwd=$ELNOX_HOME``)."""
+    ``/``, ``~/.elnox``, and ``$ELNOX_HOME`` — systemd services run with ``cwd=$ELNOX_HOME``)."""
     try:
         cwd = Path.cwd().resolve(strict=False)
         home = Path.home().resolve(strict=False)
@@ -162,14 +163,14 @@ def assert_safe_credential_path(path: Path, *, allowed_roots: tuple[Path, ...] =
     return resolved
 
 
-def store_path_for_home(hermes_home: Path) -> Path:
-    """Credential store path for a specific *hermes_home*.
+def store_path_for_home(elnox_home: Path) -> Path:
+    """Credential store path for a specific *elnox_home*.
 
     Falls back to a profile-scoped path under
-    ``~/.config/elnox/credentials/<profile-hash>/google_accounts.json`` if *hermes_home*
+    ``~/.config/elnox/credentials/<profile-hash>/google_accounts.json`` if *elnox_home*
     points inside a git repository or workspace, keeping distinct profiles isolated.
     """
-    resolved_home = Path(hermes_home).expanduser().resolve(strict=False)
+    resolved_home = Path(elnox_home).expanduser().resolve(strict=False)
     candidate = resolved_home / "credentials" / _STORE_FILENAME
     try:
         return assert_safe_credential_path(candidate, allowed_roots=(resolved_home,))
@@ -186,17 +187,17 @@ def default_store_path() -> Path:
     return store_path_for_home(Path(get_elnox_home()))
 
 
-def inherited_root_home(hermes_home: Optional[Path] = None) -> Optional[Path]:
-    """Return ``<root>`` when *hermes_home* is a named profile ``<root>/profiles/<name>``.
+def inherited_root_home(elnox_home: Optional[Path] = None) -> Optional[Path]:
+    """Return ``<root>`` when *elnox_home* is a named profile ``<root>/profiles/<name>``.
 
     Unrelated or standalone profile roots (including separate directories inside a git
     repository) return ``None`` so they remain strictly isolated.
     """
-    if hermes_home is None:
+    if elnox_home is None:
         from elnox_constants import get_elnox_home
 
-        hermes_home = Path(get_elnox_home())
-    resolved = Path(hermes_home).expanduser().resolve(strict=False)
+        elnox_home = Path(get_elnox_home())
+    resolved = Path(elnox_home).expanduser().resolve(strict=False)
     if resolved.parent.name != "profiles" or not resolved.name or resolved.name.startswith("."):
         return None
     root = resolved.parent.parent
@@ -205,9 +206,9 @@ def inherited_root_home(hermes_home: Optional[Path] = None) -> Optional[Path]:
     return root
 
 
-def inherited_root_store_path(hermes_home: Optional[Path] = None) -> Optional[Path]:
+def inherited_root_store_path(elnox_home: Optional[Path] = None) -> Optional[Path]:
     """Credential store path of the default root profile when in a named profile, else ``None``."""
-    root = inherited_root_home(hermes_home)
+    root = inherited_root_home(elnox_home)
     if root is None:
         return None
     return store_path_for_home(root)
@@ -338,7 +339,8 @@ class GoogleAccountStore:
             return None
         rest = raw[len(KEYCHAIN_REF_PREFIX):]
         service, sep, account = rest.partition(":")
-        if not sep or not service or not account:
+        if (not sep or service not in (self.service_name, _PRE_MIGRATION_KEYCHAIN_SERVICE)
+                or not account.startswith(f"google-account:{self._profile_tag}:")):
             return None
         return service, account
 

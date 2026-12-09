@@ -14,6 +14,6 @@ description: >
   model. Bundles the model-routing skill (pick the cheapest route that
   passes, with a local outcome ledger). Needs an elnox core with pluggable
   delegation providers.
-requires_hermes: ">=0.22.5"
+requires_elnox: ">=0.22.5"
 provides_tools: []
 provides_hooks: []

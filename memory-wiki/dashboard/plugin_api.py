@@ -3,7 +3,7 @@
 Mounted by the elnox web server at ``/api/plugins/memory-wiki/`` once the plugin is in
 ``plugins.enabled``. Every route opens the profile's ``state.db`` READ-ONLY through the public
 ``elnox_state.SessionDB`` API, resolves the profile at call time (the host scopes
-``?profile=`` via ``HERMES_HOME``), and never writes memory files.
+``?profile=`` via ``ELNOX_HOME``), and never writes memory files.
 
 Routes:
     GET /overview                 subjects + daily logs + recent sessions + persistent-memory notes
@@ -26,8 +26,8 @@ from fastapi import APIRouter, HTTPException
 _log = logging.getLogger(__name__)
 router = APIRouter()
 
-_CORE_MODULE = "hermes_dashboard_plugin_memory_wiki_core"
-_CACHE_MODULE = "hermes_dashboard_plugin_memory_wiki_cache"  # same name memory_wiki_core loads it under
+_CORE_MODULE = "elnox_dashboard_plugin_memory_wiki_core"
+_CACHE_MODULE = "elnox_dashboard_plugin_memory_wiki_cache"  # same name memory_wiki_core loads it under
 _LOAD_LOCK = threading.Lock()
 
 
@@ -62,7 +62,7 @@ def _core():
 def _memory_cache():
     """Process-wide per-session aggregation cache (#49): memoizes each session's
     extraction under a cheap fingerprint so dashboard refreshes stop re-reading the
-    whole history. The sidecar lives under ``HERMES_HOME/cache/memory-wiki/``, resolved
+    whole history. The sidecar lives under ``ELNOX_HOME/cache/memory-wiki/``, resolved
     per call so each profile gets its own."""
     cache = _sibling(_CACHE_MODULE, "memory_wiki_cache.py")
     try:
@@ -70,7 +70,7 @@ def _memory_cache():
 
         cache_dir = Path(get_elnox_home()) / "cache" / cache.CACHE_DIRNAME
     except (ImportError, OSError, AttributeError):
-        _log.debug("memory-wiki cache: no HERMES_HOME, keeping the cache in-process")
+        _log.debug("memory-wiki cache: no ELNOX_HOME, keeping the cache in-process")
         cache_dir = None
     return cache.default_cache(cache_dir)
 

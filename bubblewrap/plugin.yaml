@@ -14,7 +14,7 @@ description: >
   a scratch directory per sandbox, private /tmp and /proc,
   agent and docker sockets masked, and memory, CPU and process limits.
   Select it with `elnox config set terminal.backend bubblewrap`.
-requires_hermes: ">=0.22.6"
+requires_elnox: ">=0.22.6"
 platforms: [linux]
 tags: [terminal, sandbox, bubblewrap, linux]
 provides_tools: []

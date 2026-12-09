@@ -50,7 +50,7 @@ def reply(fragments, stop, details=None):
             {'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}},
             {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': 'Reading.'}},
             {'type': 'content_block_stop', 'index': 0},
-            {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__hermes__read_file', 'input': {}}},
+            {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__elnox__read_file', 'input': {}}},
             *({'type': 'content_block_delta', 'index': 1, 'delta': {'type': 'input_json_delta', 'partial_json': f}} for f in fragments),
             {'type': 'content_block_stop', 'index': 1},
             {'type': 'message_delta', 'delta': delta, 'usage': USAGE},

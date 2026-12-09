@@ -36,7 +36,7 @@ def test_register_refuses_to_overwrite_orphan_blob(monkeypatch, tmp_path, capsys
     """A key blob with a missing/corrupt registration marker must NOT be
     silently regenerated over — no forward secrecy means that permanently
     kills every existing conversation."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     monkeypatch.setenv("XCHAT_ACCESS_TOKEN", "tok")
     monkeypatch.setenv("XCHAT_USER_ID", "999")
 
@@ -54,7 +54,7 @@ def test_register_refuses_to_overwrite_orphan_blob(monkeypatch, tmp_path, capsys
 
 def test_register_force_backs_up_existing_blob(monkeypatch, tmp_path, capsys):
     """--force mints a new identity but first backs the old blob up."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     monkeypatch.setenv("XCHAT_ACCESS_TOKEN", "tok")
     monkeypatch.setenv("XCHAT_USER_ID", "999")
 

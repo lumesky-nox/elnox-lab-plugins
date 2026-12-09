@@ -1,6 +1,6 @@
 """Test bootstrap: make the plugin directory importable as the package ``google_meet_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports resolve; tests use a stable alias instead (the directory name has a hyphen). The
 alias is served by a meta-path finder, so a test that drops it from ``sys.modules`` re-imports cleanly. elnox core (``agent``, ``gateway``, ``elnox_cli``) must be importable — run with a
 hermes-agent checkout on ``PYTHONPATH``.
@@ -43,10 +43,10 @@ if not any(isinstance(f, _PluginFinder) for f in sys.meta_path):
 
 
 @pytest.fixture(autouse=True)
-def _hermes_home(tmp_path, monkeypatch):
+def _elnox_home(tmp_path, monkeypatch):
     """Every test gets its own profile home, so nothing reads the developer's real config or .env."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
-    (tmp_path / "hermes").mkdir()
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "elnox"))
+    (tmp_path / "elnox").mkdir()
 
 
 class _RepoRootIsNotATestPackage:

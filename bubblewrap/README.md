@@ -142,26 +142,26 @@ on the host shows up in the next command.
 
 ### The elnox home
 
-The elnox home (`HERMES_HOME`, normally `.hermes` in your home directory) is hidden as well. A few
+The elnox home (`ELNOX_HOME`, normally `.elnox` in your home directory) is hidden as well. A few
 directories under it stay reachable: the directories where elnox stages what you hand the agent in a
-chat (`HERMES_HOME/attachments`, `HERMES_HOME/images`, `HERMES_HOME/composer-pastes`), read-only at
+chat (`ELNOX_HOME/attachments`, `ELNOX_HOME/images`, `ELNOX_HOME/composer-pastes`), read-only at
 their own paths so the agent can open the file its prompt names; the backend's own state directory
-(`HERMES_HOME/sandboxes/bwrap-*`) and the elnox scratch directory (`HERMES_HOME/cache/scratch`, the
+(`ELNOX_HOME/sandboxes/bwrap-*`) and the elnox scratch directory (`ELNOX_HOME/cache/scratch`, the
 path elnox names in its system prompt and points `TMPDIR`, `TMP` and `TEMP` at). On the host the
 scratch directory is shared by every elnox process and session, so the sandbox mounts its own
-directory there instead: `hermes-bwrap-session-<digest>` in the shared directory on the host, named
-after the terminal session and the elnox process (`hermes-bwrap-<id>` for an environment built
+directory there instead: `elnox-bwrap-session-<digest>` in the shared directory on the host, named
+after the terminal session and the elnox process (`elnox-bwrap-<id>` for an environment built
 without a session). Inside the sandbox the scratch path is writable whenever the working directory
 is, read-only under `restricted`, and keeps its files between commands, also when elnox makes the
 session's sandbox again after the idle timeout. Files other sessions and elnox processes keep in the
 shared directory are not visible. "Session" is the terminal session elnox keys environments by: the
 CLI, cron jobs and subagents share their parent's, so they share one scratch directory as they share
 one sandbox. Unused for a day, the directory is removed by elnox's scratch pruning. With
-`terminal.home_mode: profile`, `HERMES_HOME/home` is the subprocess `HOME` and stays readable and
-writable. The rest of `HERMES_HOME` stays hidden, the documents cached from messaging platforms
+`terminal.home_mode: profile`, `ELNOX_HOME/home` is the subprocess `HOME` and stays readable and
+writable. The rest of `ELNOX_HOME` stays hidden, the documents cached from messaging platforms
 included. A staging directory that is a symlink into the rest of the elnox home or into a directory a
-sandbox can write to is not bound (one warning in the log). When `HERMES_HOME` points elsewhere (a profile under
-`.hermes/profiles/<name>`), the default `.hermes` is hidden too, so a profile's sandbox cannot read the
+sandbox can write to is not bound (one warning in the log). When `ELNOX_HOME` points elsewhere (a profile under
+`.elnox/profiles/<name>`), the default elnox home and a stock `.hermes` directory are hidden too, so a profile's sandbox cannot read the
 default home's `.env` or `auth.json`.
 
 Each sandbox sees only its own state directory: when `terminal.sandbox_dir` lies outside the hidden
@@ -176,7 +176,7 @@ starts, and the parents of hidden paths inside a writable directory are pinned s
 rename them out from under the overlay. Writes into a hidden directory land in the sandbox's copy and
 never reach the host.
 
-One exception: a CA bundle named by `SSL_CERT_FILE`, `SSL_CERT_DIR`, `HERMES_CA_BUNDLE`,
+One exception: a CA bundle named by `SSL_CERT_FILE`, `SSL_CERT_DIR`, `ELNOX_CA_BUNDLE`,
 `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, `GIT_SSL_CAINFO` or `PIP_CERT` that sits
 inside a hidden path (for example `SSL_CERT_FILE` pointing at the certifi bundle in a venv under the
 elnox home) is bound back read-only, so TLS keeps working under the `network` profile.
@@ -200,7 +200,7 @@ mount uses the resolved path, so a symlink changed later cannot redirect it. A p
 
 A refused read-only `binds` entry or profile home stops the backend with an error naming it: skipping
 a read-only bind would leave the path as writable as the directory around it. The same check runs
-when the backend is set up: `elnox doctor` and `hermes status` show it on a `bubblewrap settings`
+when the backend is set up: `elnox doctor` and `elnox status` show it on a `bubblewrap settings`
 row, and the dashboard lists the backend as needing setup with that error, so a refused entry is
 fixed before a session, not found as every command's failure. Any other refused path is skipped with
 one warning in the log, and the sandbox runs without it.
@@ -329,7 +329,7 @@ resolves a bind source on the host for every command, so a source a command can 
 with a symlink would let it choose what the next command mounts (see
 [Paths named by settings and variables](#paths-named-by-settings-and-variables)). A missing source
 stops the backend too when the bind is read-only, and is skipped with a warning when it is read-write.
-Under `terminal.home_mode: profile`, `HERMES_HOME/home` must be a plain directory or a link to a
+Under `terminal.home_mode: profile`, `ELNOX_HOME/home` must be a plain directory or a link to a
 directory outside the hidden set and outside every directory a sandbox can write to, or the backend
 refuses to start.
 

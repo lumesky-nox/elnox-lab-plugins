@@ -1,10 +1,10 @@
 """Headless Google Meet bot — Playwright + live-caption scraping.
 
-Standalone subprocess spawned by ``process_manager.py``; configured via ``HERMES_MEET_*`` env,
-status + transcript written under ``$HERMES_MEET_OUT_DIR`` (filesystem is the only IPC).
+Standalone subprocess spawned by ``process_manager.py``; configured via ``ELNOX_MEET_*`` env,
+status + transcript written under ``$ELNOX_MEET_OUT_DIR`` (filesystem is the only IPC).
 No WebRTC audio parsing: Meet's live captions are watched via a MutationObserver — lossy and
 English-biased, but deterministic (no STT billing) and stable thanks to the ARIA role.
-Debug: ``HERMES_MEET_URL=... HERMES_MEET_OUT_DIR=./meet-out HERMES_MEET_HEADED=1 \\
+Debug: ``ELNOX_MEET_URL=... ELNOX_MEET_OUT_DIR=./meet-out ELNOX_MEET_HEADED=1 \\
     python -P -c "$(python -c 'from google_meet_plugin.process_manager import _BOT_BOOTSTRAP as b; print(b)')" <plugin dir>``
 """
 
@@ -272,7 +272,7 @@ def _start_pcm_pump(rt: dict, bridge_info: dict, pcm_path: Path, state: _BotStat
     target = bridge_info.get("write_target")
     if platform_tag == "linux":
         cmd = ["paplay", "--raw", "--rate=24000", "--format=s16le", "--channels=1",
-               f"--device={target or 'hermes_meet_sink'}", "-"]
+               f"--device={target or 'elnox_meet_sink'}", "-"]
         missing = "paplay not found — install pulseaudio-utils for realtime on Linux"
     elif platform_tag == "darwin":
         # User must have BlackHole as default input; ffmpeg targets it by audiotoolbox index.
@@ -349,7 +349,7 @@ def _mac_audio_device_index(device_name: str) -> str:
 def _setup_realtime(rt: dict, api_key: str, state: _BotState) -> None:
     """Provision the virtual audio bridge; on any failure fall back to transcribe mode."""
     if not api_key:
-        state.set(error="realtime mode requested but no API key in HERMES_MEET_REALTIME_KEY/OPENAI_API_KEY — falling back to transcribe")
+        state.set(error="realtime mode requested but no API key in ELNOX_MEET_REALTIME_KEY/OPENAI_API_KEY — falling back to transcribe")
         rt["enabled"] = False
         return
     try:
@@ -373,28 +373,28 @@ def _teardown_realtime(rt: dict) -> None:
             _quiet(getattr(rt[key], method), **kw)
 
 
-_BotConfig = SimpleNamespace  # everything the bot reads from ``HERMES_MEET_*`` env vars
+_BotConfig = SimpleNamespace  # everything the bot reads from ``ELNOX_MEET_*`` env vars
 
 
 def _config_from_env() -> _BotConfig:
     env = os.environ.get
-    out_raw = env("HERMES_MEET_OUT_DIR", "").strip()
+    out_raw = env("ELNOX_MEET_OUT_DIR", "").strip()
     return _BotConfig(
-        url=env("HERMES_MEET_URL", "").strip(),
+        url=env("ELNOX_MEET_URL", "").strip(),
         out_dir=Path(out_raw) if out_raw else None,
-        headed=env("HERMES_MEET_HEADED", "").lower() in {"1", "true", "yes"},
-        auth_state=env("HERMES_MEET_AUTH_STATE", "").strip(),
-        guest_name=env("HERMES_MEET_GUEST_NAME", "elnox agent"),
-        caption_language=env("_HERMES_MEET_CAPTION_LANGUAGE", ""),
-        duration_s=_parse_duration(env("HERMES_MEET_DURATION", "")),
-        realtime=env("HERMES_MEET_MODE", "transcribe").strip().lower() == "realtime",
-        # HERMES_MEET_REALTIME_KEY is resolved by process_manager.start() via the parent's
+        headed=env("ELNOX_MEET_HEADED", "").lower() in {"1", "true", "yes"},
+        auth_state=env("ELNOX_MEET_AUTH_STATE", "").strip(),
+        guest_name=env("ELNOX_MEET_GUEST_NAME", "elnox agent"),
+        caption_language=env("_ELNOX_MEET_CAPTION_LANGUAGE", ""),
+        duration_s=_parse_duration(env("ELNOX_MEET_DURATION", "")),
+        realtime=env("ELNOX_MEET_MODE", "transcribe").strip().lower() == "realtime",
+        # ELNOX_MEET_REALTIME_KEY is resolved by process_manager.start() via the parent's
         # profile secret scope; OPENAI_API_KEY only serves standalone `python -m` runs.
-        realtime_api_key=env("HERMES_MEET_REALTIME_KEY") or env("OPENAI_API_KEY", ""),
-        realtime_model=env("HERMES_MEET_REALTIME_MODEL", "gpt-realtime"),
-        realtime_voice=env("HERMES_MEET_REALTIME_VOICE", "alloy"),
-        realtime_instructions=env("HERMES_MEET_REALTIME_INSTRUCTIONS", ""),
-        lobby_timeout=float(env("HERMES_MEET_LOBBY_TIMEOUT", "300")))
+        realtime_api_key=env("ELNOX_MEET_REALTIME_KEY") or env("OPENAI_API_KEY", ""),
+        realtime_model=env("ELNOX_MEET_REALTIME_MODEL", "gpt-realtime"),
+        realtime_voice=env("ELNOX_MEET_REALTIME_VOICE", "alloy"),
+        realtime_instructions=env("ELNOX_MEET_REALTIME_INSTRUCTIONS", ""),
+        lobby_timeout=float(env("ELNOX_MEET_LOBBY_TIMEOUT", "300")))
 
 
 def _mute_local_av(page, *, keep_mic: bool) -> str:
@@ -613,11 +613,11 @@ def _install_caption_observer(page, state: _BotState) -> None:
 def run_bot() -> int:
     cfg = _config_from_env()
     if not _is_safe_meet_url(cfg.url):
-        sys.stderr.write("google_meet bot: refusing to launch — HERMES_MEET_URL must be a "
+        sys.stderr.write("google_meet bot: refusing to launch — ELNOX_MEET_URL must be a "
                          f"meet.google.com URL. got: {cfg.url!r}\n")
         return 2
     if cfg.out_dir is None:
-        sys.stderr.write("google_meet bot: HERMES_MEET_OUT_DIR is required\n")
+        sys.stderr.write("google_meet bot: ELNOX_MEET_OUT_DIR is required\n")
         return 2
     state = _BotState(out_dir=cfg.out_dir, meeting_id=_meeting_id_from_url(cfg.url), url=cfg.url)
     # SIGTERM sets a flag (not an exception) so the Playwright teardown below still runs

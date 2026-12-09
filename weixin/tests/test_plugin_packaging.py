@@ -99,7 +99,7 @@ def test_a_fresh_home_does_not_enable_weixin(_isolated_hermes_home):
     ("de", "[Sprachnachricht als Anhang]"), ("xx", "[voice message as attachment]"),
 ])
 def test_voice_attachment_string_follows_the_profile_language(monkeypatch, lang, text):
-    monkeypatch.setenv("HERMES_LANGUAGE", lang)
+    monkeypatch.setenv("ELNOX_LANGUAGE", lang)
     assert i18n.t("platform.weixin.voice_as_attachment") == text
 
 

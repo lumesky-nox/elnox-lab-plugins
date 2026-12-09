@@ -1,10 +1,10 @@
-"""What a command in a real bwrap sandbox can read under HOME and HERMES_HOME.
+"""What a command in a real bwrap sandbox can read under HOME and ELNOX_HOME.
 
 The model's sandbox note says the credential paths of the home directory are
 not readable. These tests run real commands against a fake HOME that holds
 dummy credential files and check exactly that, plus the two things the HOME
 rules must not break: the entries a command needs stay readable, and the
-files other sessions of the profile staged under HERMES_HOME stay out of
+files other sessions of the profile staged under ELNOX_HOME stay out of
 view. Skipped where bwrap cannot run.
 """
 
@@ -76,7 +76,7 @@ def host_dir(tmp_path):
     if not str(tmp_path.resolve()).startswith("/tmp/"):
         yield tmp_path
         return
-    base = Path(tempfile.mkdtemp(prefix="hermes-bwrap-", dir="/var/tmp"))
+    base = Path(tempfile.mkdtemp(prefix="elnox-bwrap-", dir="/var/tmp"))
     try:
         yield base
     finally:
@@ -96,8 +96,8 @@ def home(host_dir, monkeypatch):
         path.write_text(f"{VISIBLE} {rel}\n")
     (home / "project").mkdir()
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("HERMES_REAL_HOME", raising=False)
-    monkeypatch.setenv("HERMES_HOME", str(home / ".hermes"))
+    monkeypatch.delenv("ELNOX_REAL_HOME", raising=False)
+    monkeypatch.setenv("ELNOX_HOME", str(home / ".elnox"))
     monkeypatch.delenv("TERMINAL_SANDBOX_DIR", raising=False)
     return home
 
@@ -158,7 +158,7 @@ def test_home_allow_shows_an_extra_dot_entry_but_never_a_credential_store(home):
 
 
 def test_cached_data_under_the_hermes_home_is_not_visible(home):
-    """Documents, media and tool results elnox caches under HERMES_HOME stay hidden; only the chat
+    """Documents, media and tool results elnox caches under ELNOX_HOME stay hidden; only the chat
     input staging dirs (STAGED_INPUT_DIRS, read-only) are bound back."""
     from tools import credential_files
     from bubblewrap_plugin.sandbox import STAGED_INPUT_DIRS

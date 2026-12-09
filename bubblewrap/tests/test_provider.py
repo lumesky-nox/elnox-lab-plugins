@@ -19,10 +19,10 @@ LINUX = sys.platform.startswith("linux")
 
 
 @pytest.fixture
-def hermes_home(tmp_path, monkeypatch):
+def elnox_home(tmp_path, monkeypatch):
     home = tmp_path / "hermes"
     home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     return home
 
 
@@ -37,7 +37,7 @@ def _install(home: Path, settings: dict | None = None) -> None:
 
 
 @pytest.fixture
-def discovered(hermes_home):
+def discovered(elnox_home):
     """A fresh PluginManager that discovered the installed plugin; the registry is restored after."""
     import agent.terminal_env_registry as registry
     from elnox_cli.plugins import PluginManager
@@ -46,7 +46,7 @@ def discovered(hermes_home):
     manager = PluginManager()
 
     def load(settings=None):
-        _install(hermes_home, settings)
+        _install(elnox_home, settings)
         manager.discover_and_load(force=True)
         return manager, registry.get_provider("bubblewrap")
 
@@ -115,14 +115,14 @@ class TestDiscovery:
         manager, _provider = discovered({})
         monkeypatch.setenv("TERMINAL_ENV", "bubblewrap")
         if native is None:
-            monkeypatch.delenv("HERMES_NATIVE_FILE_READ", raising=False)
+            monkeypatch.delenv("ELNOX_NATIVE_FILE_READ", raising=False)
         else:
-            monkeypatch.setenv("HERMES_NATIVE_FILE_READ", native)
+            monkeypatch.setenv("ELNOX_NATIVE_FILE_READ", native)
         note = {s.id: s.content for s in manager.render_system_prompt_sections({})}["bubblewrap-sandbox"]
         assert "`search_files` run through this sandbox too" in note
         assert "they share the commands' scratch directory ($TMPDIR)" in note
         assert "do not run in this sandbox" not in note
-        assert "HERMES_NATIVE_FILE_READ" not in note
+        assert "ELNOX_NATIVE_FILE_READ" not in note
 
     def test_home_default_deny_reaches_the_config_and_the_prompt_note(self, discovered, monkeypatch):
         manager, provider = discovered({"home_default_deny": "all"})
@@ -150,7 +150,7 @@ class TestDiscovery:
         other.mkdir()
         (other / "config.yaml").write_text(json.dumps({"plugins": {"enabled": ["bubblewrap"], "entries": {
             "bubblewrap": {"settings": {"profile": "workspace", "memory_mb": 2048}}}}}))
-        monkeypatch.setenv("HERMES_HOME", str(other))
+        monkeypatch.setenv("ELNOX_HOME", str(other))
         assert (provider.load_config().profile, provider.load_config().memory_mb) == ("workspace", 2048)
 
     def test_prompt_note_names_extra_writable_paths(self, discovered, monkeypatch):

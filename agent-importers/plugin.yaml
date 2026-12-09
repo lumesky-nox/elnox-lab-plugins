@@ -16,6 +16,6 @@ description: >
   restore-point backup first; the old `elnox claw migrate` / `elnox claw cleanup` spelling
   keeps working, and the openclaw-migration skill ships along. `--sync` re-imports sources that
   changed. Formerly built into Hermes core.
-requires_hermes: ">=0.21.6"
+requires_elnox: ">=0.21.6"
 provides_tools: []
 provides_hooks: []

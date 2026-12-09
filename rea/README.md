@@ -53,7 +53,7 @@ Requirements:
   saved HAR captures.
 - For core dumps and offline ELF layout (`inspect_recorded_crash`,
   `inspect_binary_layout`): a Python with pwntools 4.15.0, pyelftools 0.33 and
-  Unicorn 2.1.2, named in `~/.hermes/.env` as
+  Unicorn 2.1.2, named in `~/.elnox/.env` as
   `REA_PWNTOOLS_PYTHON=/path/to/venv/bin/python`. elnox passes MCP servers only
   a small set of environment variables, so `mcp.json` forwards this one
   explicitly; a value exported only in your shell does not reach REA.
@@ -73,7 +73,7 @@ through an environment variable are forwarded for you: `mcp.json` passes
 `GHIDRA_INSTALL_DIR`, `JAVA_HOME`, `REA_ANALYSIS_PROVIDER`,
 `REA_KUNA_COMMAND`, `REA_TSHARK_COMMAND`, `REA_CAPINFOS_COMMAND`,
 `REA_SIGROK_COMMAND` and `REA_WABT_BIN_DIRECTORY` from elnox's own
-environment — set them in `~/.hermes/.env` (a value exported only in your
+environment — set them in `~/.elnox/.env` (a value exported only in your
 shell does not reach the gateway that spawns the server, so restart elnox
 after adding them). An unset variable is dropped, so an install that does not
 use the engine is unaffected; that drop needs elnox v0.22.3 or newer (older
@@ -90,7 +90,7 @@ server.
 ## Native analysis wait budget
 
 Every REA call runs under the 1000-second deadline this package declares for its
-own server (`extensions.com.nousresearch.elnox.servers.rea.timeout` in
+own server (`extensions.io.github.lumesky-nox.elnox.servers.rea.timeout` in
 `plugin.json`), so a large Ghidra import is not cut short while it analyzes. The
 plugin also sets Ghidra's internal startup deadline to 900 seconds. The
 declaration needs elnox v0.22.3 or newer: v0.22.0 and v0.22.2 refuse the

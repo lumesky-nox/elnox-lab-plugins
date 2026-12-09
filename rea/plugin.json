@@ -24,7 +24,7 @@
     "mcp"
   ],
   "extensions": {
-    "com.nousresearch.elnox": {
+    "io.github.lumesky-nox.elnox": {
       "servers": {
         "rea": {
           "timeout": 1000

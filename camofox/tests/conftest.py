@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``camofox_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``elnox_cli``, ``tools``, ``agent``) must be importable — run with a hermes-agent checkout on
+(``elnox_cli``, ``tools``, ``agent``) must be importable — run with an elnox checkout on
 ``PYTHONPATH``.
 
 ``FakeCamofox`` is a small HTTP server speaking the camofox-browser REST routes the plugin uses, so
@@ -49,9 +49,9 @@ _CAMOFOX_ENV = ("CAMOFOX_URL", "CAMOFOX_API_KEY", "CAMOFOX_USER_ID", "CAMOFOX_SE
 @pytest.fixture(autouse=True)
 def _isolated_home(tmp_path, monkeypatch):
     """Every test gets its own profile home and a clean Camofox environment and session map."""
-    home = tmp_path / "hermes"
+    home = tmp_path / "elnox"
     home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     for var in _CAMOFOX_ENV:
         monkeypatch.delenv(var, raising=False)
     from camofox_plugin import camofox_client as client

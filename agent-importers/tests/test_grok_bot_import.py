@@ -50,7 +50,7 @@ def test_pasted_export_becomes_paused_cron_jobs_skills_memories_and_soul(tmp_pat
     """The Bot's whole reply pasted into a file imports: a scheduled routine becomes a paused cron job
     with its skill attached, the event routine is kept as notes, and a re-run adds no duplicate."""
     from elnox_cli.default_soul import DEFAULT_SOUL_MD
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     reply = tmp_path / "reply.md"
     reply.write_text("Here is my export:\n\n```json\n" + json.dumps(EXPORT, indent=2) + "\n```\n", encoding="utf-8")
@@ -76,13 +76,13 @@ def test_pasted_export_becomes_paused_cron_jobs_skills_memories_and_soul(tmp_pat
 def test_the_resume_hint_is_pasteable_from_a_named_profile(tmp_path, monkeypatch, capsys):
     """Importing into a named profile prints `hermes cron resume` with that profile's `-p` selector,
     so the hint works when pasted anywhere (#265); the default profile keeps the bare form."""
-    home = tmp_path / ".hermes" / "profiles" / "scout"
+    home = tmp_path / ".elnox" / "profiles" / "scout"
     home.mkdir(parents=True)  # `elnox profile create scout` ran first, as the issue's repro does
 
     def profiled_home():
         return home
 
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     import elnox_constants
     monkeypatch.setattr(elnox_constants, "get_elnox_home", profiled_home)
     reply = tmp_path / "reply.json"
@@ -99,7 +99,7 @@ def test_without_an_export_it_prints_the_prompt_and_failures_exit_non_zero(tmp_p
     missing --source or a credential-carrying export fails the command (exit 1) and imports nothing;
     an export holding only event-triggered routines still saves their notes."""
     import pytest
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     _run(["grok-bot", "--dry-run"])
     out = capsys.readouterr().out
     assert '"format": "grok-bot-export"' in out and "elnox import-agent grok-bot --source" in out
@@ -134,7 +134,7 @@ def test_a_messy_split_reply_pasted_on_stdin_imports_each_thing_once(tmp_path, m
     zone. Piped on stdin, each routine and skill imports once, both skills stay loadable by their own
     names, the role still lands in SOUL.md, and the job says it runs in the profile's zone."""
     import io
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     bot = EXPORT["bots"][0]
     first = {"format": "grok-bot-export", "version": 1, "bots": [{
         "name": bot["name"], "instructions": bot["instructions"], "skills": bot["skills"],
@@ -173,7 +173,7 @@ def test_several_bots_are_offered_one_profile_each(tmp_path, monkeypatch, capsys
     import sys
 
     from elnox_cli.default_soul import DEFAULT_SOUL_MD
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     (home / ".env").write_text("OPENROUTER_API_KEY=sk-test\n", encoding="utf-8")
     export = {"format": "grok-bot-export", "version": 1, "bots": [
@@ -218,7 +218,7 @@ def test_bot_profiles_are_created_through_the_public_cli(tmp_path, monkeypatch):
 
     for name in ("create_profile", "profile_exists", "get_profile_dir", "validate_profile_name"):
         monkeypatch.setattr(profiles_mod, name, _private, raising=False)
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     (home / "SOUL.md").write_text("You are Hermes.\n", encoding="utf-8")
     export = {"format": "grok-bot-export", "version": 1, "bots": [
         {"name": "Ava", "instructions": "You are Ava."},
@@ -242,7 +242,7 @@ def test_a_bot_profile_gets_its_role_even_when_this_profile_has_its_own_soul(tmp
     the merge #265 is about — so the Bot's profile must not start from this profile's identity."""
     import sys
 
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     (home / "SOUL.md").write_text("# Mine\n\nBe terse with everyone.\n", encoding="utf-8")
     export = {"format": "grok-bot-export", "version": 1, "bots": [
         {"name": "Ava", "instructions": "You are Ava. Stay silent otherwise."},
@@ -271,7 +271,7 @@ def test_a_bot_profile_that_cannot_be_created_stops_the_import(tmp_path, monkeyp
 
     import pytest
 
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     export = {"format": "grok-bot-export", "version": 1, "bots": [
         {"name": "Ava", "instructions": "You are Ava.",
          "routines": [{"name": "Morning", "instruction": "Say hi.", "trigger": "schedule",
@@ -296,7 +296,7 @@ def test_a_bot_profile_that_cannot_be_created_stops_the_import(tmp_path, monkeyp
 def test_several_bots_without_a_prompt_are_imported_into_this_profile(tmp_path, capsys):
     """Nobody to answer (-y): no profile is created behind the user's back, and the import says what
     the Bots lose so the choice can be made deliberately."""
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     export = {"format": "grok-bot-export", "version": 1, "bots": [
         {"name": "Ava", "instructions": "You are Ava."},
         {"name": "Scout", "instructions": "You are Scout."}]}
@@ -324,7 +324,7 @@ def test_imported_routine_delivers_to_the_configured_home_channel(tmp_path, monk
     jobs only deliver through channels that profile itself configures."""
     from agent_importers_plugin.grok_bot import _delivery_target
     from elnox_cli.default_soul import DEFAULT_SOUL_MD
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     reply = tmp_path / "reply.md"
     reply.write_text("```json\n" + json.dumps(EXPORT, indent=2) + "\n```\n", encoding="utf-8")
@@ -381,7 +381,7 @@ def test_schedule_text_only_routine_needs_a_schedule_and_import_is_recorded(tmp_
     (not silently filed as an event routine), and the import leaves a memory record naming the
     paused jobs so the agent does not offer to recreate them."""
     from elnox_cli.default_soul import DEFAULT_SOUL_MD
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     export = {"format": "grok-bot-export", "version": 1, "bots": [{
         "name": "Account Health",

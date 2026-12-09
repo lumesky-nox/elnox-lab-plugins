@@ -68,7 +68,7 @@ MIGRATION_OPTION_METADATA: dict[str, dict[str, str]] = {
     },
     "secret-settings": {
         "label": "Allowlisted secrets",
-        "description": "Import the small allowlist of Hermes-compatible secrets when explicitly enabled.",
+        "description": "Import the small allowlist of elnox-compatible secrets when explicitly enabled.",
     },
     "command-allowlist": {
         "label": "Command allowlist",
@@ -1552,8 +1552,8 @@ class Migrator:
         if yaml is None:
             self.record("working-directory", source, destination, "error", "ruamel.yaml is not available")
             return
-        hermes_config = load_yaml_file(destination)
-        terminal_cfg = hermes_config.get("terminal")
+        elnox_config = load_yaml_file(destination)
+        terminal_cfg = elnox_config.get("terminal")
         terminal_cfg = terminal_cfg if isinstance(terminal_cfg, dict) else {}
         current = str(terminal_cfg.get("cwd") or "").strip()
         if current == ws_path:
@@ -1567,8 +1567,8 @@ class Migrator:
         if self.execute:
             backup_path = self.maybe_backup(destination)
             terminal_cfg["cwd"] = ws_path
-            hermes_config["terminal"] = terminal_cfg
-            dump_yaml_file(destination, hermes_config)
+            elnox_config["terminal"] = terminal_cfg
+            dump_yaml_file(destination, elnox_config)
             self.record("working-directory", source, destination, "migrated",
                         backup=str(backup_path) if backup_path else "", cwd=ws_path)
         else:
@@ -1616,7 +1616,7 @@ class Migrator:
                 self.source_root / "openclaw.json",
                 self.target_root / ".env",
                 "skipped",
-                "No allowlisted Hermes-compatible secrets found",
+                "No allowlisted elnox-compatible secrets found",
                 supported_targets=sorted(SUPPORTED_SECRET_TARGETS),
             )
 
@@ -1914,8 +1914,8 @@ class Migrator:
             self.record("model-config", source_path, destination, "error", "ruamel.yaml is not available")
             return
 
-        hermes_config = load_yaml_file(destination)
-        current_model = hermes_config.get("model")
+        elnox_config = load_yaml_file(destination)
+        current_model = elnox_config.get("model")
         if current_model == model_str:
             self.record("model-config", source_path, destination, "skipped", "Model already set to the same value")
             return
@@ -1925,12 +1925,12 @@ class Migrator:
 
         if self.execute:
             backup_path = self.maybe_backup(destination)
-            existing_model = hermes_config.get("model")
+            existing_model = elnox_config.get("model")
             if isinstance(existing_model, dict):
                 existing_model["default"] = model_str
             else:
-                hermes_config["model"] = {"default": model_str}
-            dump_yaml_file(destination, hermes_config)
+                elnox_config["model"] = {"default": model_str}
+            dump_yaml_file(destination, elnox_config)
             self.record("model-config", source_path, destination, "migrated", backup=str(backup_path) if backup_path else "", model=model_str)
         else:
             self.record("model-config", source_path, destination, "migrated", "Would set model", model=model_str)
@@ -2016,8 +2016,8 @@ class Migrator:
             self.record("tts-config", source_path, destination, "skipped", "No compatible TTS settings found")
             return
 
-        hermes_config = load_yaml_file(destination)
-        existing_tts = hermes_config.get("tts", {})
+        elnox_config = load_yaml_file(destination)
+        existing_tts = elnox_config.get("tts", {})
         if not isinstance(existing_tts, dict):
             existing_tts = {}
 
@@ -2029,8 +2029,8 @@ class Migrator:
                     merged_tts[key] = {**merged_tts[key], **value}
                 else:
                     merged_tts[key] = value
-            hermes_config["tts"] = merged_tts
-            dump_yaml_file(destination, hermes_config)
+            elnox_config["tts"] = merged_tts
+            dump_yaml_file(destination, elnox_config)
             self.record("tts-config", source_path, destination, "migrated", backup=str(backup_path) if backup_path else "", settings=list(tts_data.keys()))
         else:
             self.record("tts-config", source_path, destination, "migrated", "Would set TTS config", settings=list(tts_data.keys()))
@@ -2328,9 +2328,9 @@ class Migrator:
             self.record("mcp-servers", None, None, "skipped", "No MCP servers found in OpenClaw config")
             return
 
-        hermes_cfg_path = self.target_root / "config.yaml"
-        hermes_cfg = load_yaml_file(hermes_cfg_path)
-        existing_mcp = hermes_cfg.get("mcp_servers") or {}
+        elnox_cfg_path = self.target_root / "config.yaml"
+        elnox_cfg = load_yaml_file(elnox_cfg_path)
+        existing_mcp = elnox_cfg.get("mcp_servers") or {}
         added = 0
 
         for name, srv in mcp_raw.items():
@@ -2341,42 +2341,42 @@ class Migrator:
                             "MCP server already exists in elnox config")
                 continue
 
-            hermes_srv: dict[str, Any] = {}
+            elnox_srv: dict[str, Any] = {}
             # STDIO transport
             if srv.get("command"):
-                hermes_srv["command"] = srv["command"]
+                elnox_srv["command"] = srv["command"]
                 if srv.get("args"):
-                    hermes_srv["args"] = srv["args"]
+                    elnox_srv["args"] = srv["args"]
                 if srv.get("env"):
-                    hermes_srv["env"] = srv["env"]
+                    elnox_srv["env"] = srv["env"]
                 if srv.get("cwd"):
-                    hermes_srv["cwd"] = srv["cwd"]
+                    elnox_srv["cwd"] = srv["cwd"]
             # HTTP/SSE transport
             if srv.get("url"):
-                hermes_srv["url"] = srv["url"]
+                elnox_srv["url"] = srv["url"]
                 if srv.get("headers"):
-                    hermes_srv["headers"] = srv["headers"]
+                    elnox_srv["headers"] = srv["headers"]
                 if srv.get("auth"):
-                    hermes_srv["auth"] = srv["auth"]
+                    elnox_srv["auth"] = srv["auth"]
             # Common fields
             if srv.get("enabled") is False:
-                hermes_srv["enabled"] = False
+                elnox_srv["enabled"] = False
             if srv.get("timeout"):
-                hermes_srv["timeout"] = srv["timeout"]
+                elnox_srv["timeout"] = srv["timeout"]
             if srv.get("connectTimeout"):
-                hermes_srv["connect_timeout"] = srv["connectTimeout"]
+                elnox_srv["connect_timeout"] = srv["connectTimeout"]
             # Tool filtering
             tools_cfg = srv.get("tools") or {}
             if tools_cfg.get("include") or tools_cfg.get("exclude"):
-                hermes_srv["tools"] = {}
+                elnox_srv["tools"] = {}
                 if tools_cfg.get("include"):
-                    hermes_srv["tools"]["include"] = tools_cfg["include"]
+                    elnox_srv["tools"]["include"] = tools_cfg["include"]
                 if tools_cfg.get("exclude"):
-                    hermes_srv["tools"]["exclude"] = tools_cfg["exclude"]
+                    elnox_srv["tools"]["exclude"] = tools_cfg["exclude"]
             # Sampling
             sampling = srv.get("sampling")
             if sampling and isinstance(sampling, dict):
-                hermes_srv["sampling"] = {
+                elnox_srv["sampling"] = {
                     k: v for k, v in {
                         "enabled": sampling.get("enabled"),
                         "model": sampling.get("model"),
@@ -2386,15 +2386,15 @@ class Migrator:
                     }.items() if v is not None
                 }
 
-            existing_mcp[name] = hermes_srv
+            existing_mcp[name] = elnox_srv
             added += 1
             self.record("mcp-servers", f"mcp.servers.{name}", f"config.yaml mcp_servers.{name}",
                         "migrated", servers_added=added)
 
         if added > 0 and self.execute:
-            self.maybe_backup(hermes_cfg_path)
-            hermes_cfg["mcp_servers"] = existing_mcp
-            dump_yaml_file(hermes_cfg_path, hermes_cfg)
+            self.maybe_backup(elnox_cfg_path)
+            elnox_cfg["mcp_servers"] = existing_mcp
+            dump_yaml_file(elnox_cfg_path, elnox_cfg)
 
     # ── Plugins ───────────────────────────────────────────────
     def migrate_plugins_config(self, config: Optional[dict[str, Any]] = None) -> None:
@@ -2506,12 +2506,12 @@ class Migrator:
             self.record("agent-config", None, None, "skipped", "No agent configuration found")
             return
 
-        hermes_cfg_path = self.target_root / "config.yaml"
-        hermes_cfg = load_yaml_file(hermes_cfg_path)
+        elnox_cfg_path = self.target_root / "config.yaml"
+        elnox_cfg = load_yaml_file(elnox_cfg_path)
         changes = False
 
         # Map agent defaults
-        agent_cfg = hermes_cfg.get("agent") or {}
+        agent_cfg = elnox_cfg.get("agent") or {}
         if defaults.get("contextTokens"):
             # No direct mapping but useful context
             pass
@@ -2535,7 +2535,7 @@ class Migrator:
         # Map compaction -> compression
         compaction = defaults.get("compaction") or {}
         if compaction:
-            compression = hermes_cfg.get("compression") or {}
+            compression = elnox_cfg.get("compression") or {}
             if compaction.get("mode") == "off":
                 compression["enabled"] = False
             else:
@@ -2543,16 +2543,16 @@ class Migrator:
             if compaction.get("timeout"):
                 pass  # No direct mapping
             if compaction.get("model"):
-                aux = hermes_cfg.setdefault("auxiliary", {})
+                aux = elnox_cfg.setdefault("auxiliary", {})
                 aux_comp = aux.setdefault("compression", {})
                 aux_comp["model"] = compaction["model"]
-            hermes_cfg["compression"] = compression
+            elnox_cfg["compression"] = compression
             changes = True
 
         # Map humanDelay
         human_delay = defaults.get("humanDelay") or {}
         if human_delay:
-            hd = hermes_cfg.get("human_delay") or {}
+            hd = elnox_cfg.get("human_delay") or {}
             hd_mode = human_delay.get("mode") or ("natural" if human_delay.get("enabled") else None)
             if hd_mode and hd_mode != "off":
                 hd["mode"] = hd_mode
@@ -2560,38 +2560,38 @@ class Migrator:
                 hd["min_ms"] = human_delay["minMs"]
             if human_delay.get("maxMs"):
                 hd["max_ms"] = human_delay["maxMs"]
-            hermes_cfg["human_delay"] = hd
+            elnox_cfg["human_delay"] = hd
             changes = True
 
         # Map userTimezone
         if defaults.get("userTimezone"):
-            hermes_cfg["timezone"] = defaults["userTimezone"]
+            elnox_cfg["timezone"] = defaults["userTimezone"]
             changes = True
 
         # Map terminal/exec settings
         exec_cfg = (config.get("tools") or {}).get("exec") or {}
         if exec_cfg:
-            terminal_cfg = hermes_cfg.get("terminal") or {}
+            terminal_cfg = elnox_cfg.get("terminal") or {}
             if exec_cfg.get("timeoutSec") or exec_cfg.get("timeout"):
                 terminal_cfg["timeout"] = exec_cfg.get("timeoutSec") or exec_cfg.get("timeout")
                 changes = True
-            hermes_cfg["terminal"] = terminal_cfg
+            elnox_cfg["terminal"] = terminal_cfg
 
         # Map sandbox -> terminal docker settings
         sandbox = defaults.get("sandbox") or {}
         if sandbox and sandbox.get("backend") == "docker":
-            terminal_cfg = hermes_cfg.get("terminal") or {}
+            terminal_cfg = elnox_cfg.get("terminal") or {}
             terminal_cfg["backend"] = "docker"
             if sandbox.get("docker", {}).get("image"):
                 terminal_cfg["docker_image"] = sandbox["docker"]["image"]
-            hermes_cfg["terminal"] = terminal_cfg
+            elnox_cfg["terminal"] = terminal_cfg
             changes = True
 
         if changes:
-            hermes_cfg["agent"] = agent_cfg
+            elnox_cfg["agent"] = agent_cfg
             if self.execute:
-                self.maybe_backup(hermes_cfg_path)
-                dump_yaml_file(hermes_cfg_path, hermes_cfg)
+                self.maybe_backup(elnox_cfg_path)
+                dump_yaml_file(elnox_cfg_path, elnox_cfg)
             self.record("agent-config", "openclaw.json agents.defaults", "config.yaml agent/compression/terminal",
                         "migrated", "Agent defaults mapped to elnox config")
 
@@ -2664,9 +2664,9 @@ class Migrator:
             self.record("full-providers", None, None, "skipped", "No model providers found")
             return
 
-        hermes_cfg_path = self.target_root / "config.yaml"
-        hermes_cfg = load_yaml_file(hermes_cfg_path)
-        custom_providers = hermes_cfg.get("custom_providers") or []
+        elnox_cfg_path = self.target_root / "config.yaml"
+        elnox_cfg = load_yaml_file(elnox_cfg_path)
+        custom_providers = elnox_cfg.get("custom_providers") or []
         added = 0
 
         # Well-known providers: just extract API keys
@@ -2714,9 +2714,9 @@ class Migrator:
                             f"config.yaml custom_providers[{prov_name}]", "migrated")
 
         if added > 0 and self.execute:
-            self.maybe_backup(hermes_cfg_path)
-            hermes_cfg["custom_providers"] = custom_providers
-            dump_yaml_file(hermes_cfg_path, hermes_cfg)
+            self.maybe_backup(elnox_cfg_path)
+            elnox_cfg["custom_providers"] = custom_providers
+            dump_yaml_file(elnox_cfg_path, elnox_cfg)
 
         # Archive model aliases/catalog
         agent_defaults = (config.get("agents") or {}).get("defaults") or {}
@@ -2783,9 +2783,9 @@ class Migrator:
         # Map Discord-specific settings to elnox config
         discord_cfg = channels.get("discord") or {}
         if discord_cfg:
-            hermes_cfg_path = self.target_root / "config.yaml"
-            hermes_cfg = load_yaml_file(hermes_cfg_path)
-            discord_hermes = hermes_cfg.get("discord") or {}
+            elnox_cfg_path = self.target_root / "config.yaml"
+            elnox_cfg = load_yaml_file(elnox_cfg_path)
+            discord_hermes = elnox_cfg.get("discord") or {}
             changed = False
             if "requireMention" in discord_cfg:
                 discord_hermes["require_mention"] = discord_cfg["requireMention"]
@@ -2794,8 +2794,8 @@ class Migrator:
                 discord_hermes["auto_thread"] = discord_cfg["autoThread"]
                 changed = True
             if changed and self.execute:
-                hermes_cfg["discord"] = discord_hermes
-                dump_yaml_file(hermes_cfg_path, hermes_cfg)
+                elnox_cfg["discord"] = discord_hermes
+                dump_yaml_file(elnox_cfg_path, elnox_cfg)
 
         # Archive complex channel configs (group settings, thread bindings, etc.)
         complex_archive = {}
@@ -2825,9 +2825,9 @@ class Migrator:
             self.record("browser-config", None, None, "skipped", "No browser configuration found")
             return
 
-        hermes_cfg_path = self.target_root / "config.yaml"
-        hermes_cfg = load_yaml_file(hermes_cfg_path)
-        browser_hermes = hermes_cfg.get("browser") or {}
+        elnox_cfg_path = self.target_root / "config.yaml"
+        elnox_cfg = load_yaml_file(elnox_cfg_path)
+        browser_hermes = elnox_cfg.get("browser") or {}
         changed = False
 
         # Map fields that have elnox equivalents
@@ -2839,10 +2839,10 @@ class Migrator:
             changed = True
 
         if changed:
-            hermes_cfg["browser"] = browser_hermes
+            elnox_cfg["browser"] = browser_hermes
             if self.execute:
-                self.maybe_backup(hermes_cfg_path)
-                dump_yaml_file(hermes_cfg_path, hermes_cfg)
+                self.maybe_backup(elnox_cfg_path)
+                dump_yaml_file(elnox_cfg_path, elnox_cfg)
             self.record("browser-config", "openclaw.json browser.*", "config.yaml browser",
                         "migrated")
 
@@ -2865,17 +2865,17 @@ class Migrator:
             self.record("tools-config", None, None, "skipped", "No tools configuration found")
             return
 
-        hermes_cfg_path = self.target_root / "config.yaml"
-        hermes_cfg = load_yaml_file(hermes_cfg_path)
+        elnox_cfg_path = self.target_root / "config.yaml"
+        elnox_cfg = load_yaml_file(elnox_cfg_path)
         changed = False
 
         # Map exec timeout -> terminal timeout (field is timeoutSec in OpenClaw)
         exec_cfg = tools.get("exec") or {}
         timeout_val = exec_cfg.get("timeoutSec") or exec_cfg.get("timeout")
         if timeout_val:
-            terminal_cfg = hermes_cfg.get("terminal") or {}
+            terminal_cfg = elnox_cfg.get("terminal") or {}
             terminal_cfg["timeout"] = timeout_val
-            hermes_cfg["terminal"] = terminal_cfg
+            elnox_cfg["terminal"] = terminal_cfg
             changed = True
 
         # Map web search API key (path: tools.web.search.brave.apiKey in OpenClaw)
@@ -2887,8 +2887,8 @@ class Migrator:
             self._set_env_var("BRAVE_API_KEY", brave_key, "tools.web.search.brave.apiKey")
 
         if changed and self.execute:
-            self.maybe_backup(hermes_cfg_path)
-            dump_yaml_file(hermes_cfg_path, hermes_cfg)
+            self.maybe_backup(elnox_cfg_path)
+            dump_yaml_file(elnox_cfg_path, elnox_cfg)
             self.record("tools-config", "openclaw.json tools.*", "config.yaml terminal",
                         "migrated")
 
@@ -2909,8 +2909,8 @@ class Migrator:
             self.record("approvals-config", None, None, "skipped", "No approvals configuration found")
             return
 
-        hermes_cfg_path = self.target_root / "config.yaml"
-        hermes_cfg = load_yaml_file(hermes_cfg_path)
+        elnox_cfg_path = self.target_root / "config.yaml"
+        elnox_cfg = load_yaml_file(elnox_cfg_path)
 
         # Map approval mode (nested under approvals.exec.mode in OpenClaw)
         exec_approvals = approvals.get("exec") or {}
@@ -2918,10 +2918,10 @@ class Migrator:
         if mode:
             mode_map = {"auto": "off", "always": "manual", "smart": "smart", "manual": "manual"}
             hermes_mode = mode_map.get(mode, "manual")
-            hermes_cfg.setdefault("approvals", {})["mode"] = hermes_mode
+            elnox_cfg.setdefault("approvals", {})["mode"] = hermes_mode
             if self.execute:
-                self.maybe_backup(hermes_cfg_path)
-                dump_yaml_file(hermes_cfg_path, hermes_cfg)
+                self.maybe_backup(elnox_cfg_path)
+                dump_yaml_file(elnox_cfg_path, elnox_cfg)
             self.record("approvals-config", "openclaw.json approvals.mode",
                         "config.yaml approvals.mode", "migrated", f"Mapped '{mode}' -> '{hermes_mode}'")
 
@@ -3081,7 +3081,7 @@ class Migrator:
             "If you skip this step and notice the agent getting confused about workspaces",
             "or todo lists, run `elnox claw cleanup` to fix it.",
             "",
-            "## Hermes-Specific Setup",
+            "## elnox Setup",
             "",
             "After migration, you may want to:",
             "- Run `elnox claw cleanup` to archive the OpenClaw directory (prevents state confusion)",
@@ -3147,7 +3147,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--migrate-secrets",
         action="store_true",
-        help="Import a narrow allowlist of Hermes-compatible secrets into the target env file",
+        help="Import a narrow allowlist of elnox-compatible secrets into the target env file",
     )
     parser.add_argument(
         "--skill-conflict",

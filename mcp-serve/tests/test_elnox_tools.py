@@ -85,7 +85,7 @@ def _call(server, name, args):
 @pytest.mark.parametrize(("tool", "args"), [
     ("vision_analyze", {"query": "q", "image_url": "file:///home/me/notes.txt"}),
     ("vision_analyze", {"query": "q", "image_url": "javascript:alert(1)"}),
-    ("vision_analyze", {"query": "q", "image_url": "/home/me/.hermes/.env"}),
+    ("vision_analyze", {"query": "q", "image_url": "/home/me/.elnox/.env"}),
     ("vision_analyze", {"query": "q", "image_url": "~/secret.png"}),
     ("vision_analyze", {"query": "q", "image_url": "secret.png"}),
     ("vision_analyze", {"query": "q", "image_url": "screenshots/secret.png"}),
@@ -153,7 +153,7 @@ def test_tools_mode_offers_tool_search_deferred_tools(monkeypatch, require_mcp_2
 
 def test_tools_mode_follows_the_profiles_cli_toolsets(tmp_path, monkeypatch, require_mcp_2_sdk):
     """Real registry: a profile that enabled only the skills toolset for the CLI exposes no web tools."""
-    (tmp_path / "hermes" / "config.yaml").write_text("platform_toolsets:\n  cli: [skills]\n", encoding="utf-8")
+    (tmp_path / "elnox" / "config.yaml").write_text("platform_toolsets:\n  cli: [skills]\n", encoding="utf-8")
     names = set(elnox_tools.available_tool_specs())
     assert "skills_list" in names
     assert not names & {"web_search", "web_extract", "text_to_speech", "image_generate"}

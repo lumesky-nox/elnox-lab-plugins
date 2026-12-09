@@ -14,7 +14,7 @@ from teams_pipeline_plugin.store import TeamsPipelineStore
 
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
 
 
 def _make_args(**kwargs):

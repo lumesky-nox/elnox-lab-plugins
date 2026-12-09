@@ -13,7 +13,7 @@
 ### Changed
 
 - Each profile now traces into a Langfuse environment named after it, instead of every profile of
-  a multiplexed gateway landing in `default`. `HERMES_LANGFUSE_ENV`, `LANGFUSE_ENV` and
+  a multiplexed gateway landing in `default`. `ELNOX_LANGFUSE_ENV`, `LANGFUSE_ENV` and
   `LANGFUSE_TRACING_ENVIRONMENT` still win. Reworked from #261 (thanks @bgodlin).
 
 ### Fixed
@@ -21,7 +21,7 @@
 - Sanitized mode (the default) redacts a whole list or object under a secret-named key such as
   `token` or `credentials`; it used to mask only plain values there and export the rest (#449,
   thanks @fredheathcote007).
-- An invalid `HERMES_LANGFUSE_MAX_CHARS` (`12k`, `-5`) warns once and falls back to 12000, instead of
+- An invalid `ELNOX_LANGFUSE_MAX_CHARS` (`12k`, `-5`) warns once and falls back to 12000, instead of
   failing every captured payload or truncating nonsensically (#450, thanks @fredheathcote007).
 - End-user attribution is kept per profile, so under a multiplexed gateway one profile's sender can
   no longer end up as another profile's `userId` (#448, thanks @fredheathcote007).

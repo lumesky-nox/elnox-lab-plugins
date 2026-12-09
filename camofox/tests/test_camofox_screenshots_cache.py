@@ -7,7 +7,7 @@ from camofox_plugin import camofox_tools
 
 
 def test_save_screenshot_uses_cache_screenshots_and_prunes_old_files(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     camofox_tools._last_screenshot_prune_at.clear()
 
     cache_dir = tmp_path / "cache" / "screenshots"

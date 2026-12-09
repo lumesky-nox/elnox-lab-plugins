@@ -127,7 +127,7 @@ class BubblewrapProvider(TerminalEnvironmentProvider):
         if not bwrap:
             return [(False, "bwrap", "(not found: install the bubblewrap package, apt/dnf/pacman: bubblewrap)"),
                     (True, "hidden from commands",
-                     "(credential stores, agent sockets and HERMES_HOME are hidden; not an exhaustive list)")]
+                     "(credential stores, agent sockets and ELNOX_HOME are hidden; not an exhaustive list)")]
         try:
             ver = subprocess.run([bwrap, "--version"], capture_output=True, text=True, encoding="utf-8",
                                  errors="replace", timeout=5)
@@ -145,7 +145,7 @@ class BubblewrapProvider(TerminalEnvironmentProvider):
             refusal = self.config_refusal()
             rows.append((refusal is None, "bubblewrap settings", "(ok)" if refusal is None else f"({refusal})"))
         rows.append((True, "hidden from commands",
-                     "(credential stores, agent sockets and HERMES_HOME are hidden; not an exhaustive list)"))
+                     "(credential stores, agent sockets and ELNOX_HOME are hidden; not an exhaustive list)"))
         return rows
 
     def setup_instructions(self) -> List[str]:

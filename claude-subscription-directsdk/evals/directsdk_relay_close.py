@@ -62,7 +62,7 @@ class Upstream(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         n = sum(m['role'] == 'assistant' for m in body['messages'])
-        block = {'type': 'tool_use', 'id': f'toolu_{n:04d}', 'name': 'mcp__hermes__read_file', 'input': {'path': f'f{n}'}}
+        block = {'type': 'tool_use', 'id': f'toolu_{n:04d}', 'name': 'mcp__elnox__read_file', 'input': {'path': f'f{n}'}}
         events = [{'type': 'message_start', 'message': {'id': f'msg_{n}', 'type': 'message', 'role': 'assistant',
                                                        'model': MODEL, 'content': [], 'usage': USAGE}},
                   {'type': 'content_block_start', 'index': 0, 'content_block': {**block, 'input': {}}},

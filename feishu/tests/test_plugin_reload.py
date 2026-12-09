@@ -1,6 +1,6 @@
 """A Feishu plugin load must run the card helpers from the plugin directory it loads.
 
-The directory loader imports a plugin as ``hermes_plugins.<slug>`` and evicts that namespace on
+The directory loader imports a plugin as ``elnox_plugins.<slug>`` and evicts that namespace on
 reload; a module imported by absolute path lands under another package name instead, so
 neither a reload nor a plugin copy elsewhere ever reaches its code. Every lane that calls the
 ``cards`` helpers (the adapter itself, clarify/choice cards, synthetic events) is checked.
@@ -45,7 +45,7 @@ def validate_card_action(adapter, *, event, state, label, ident):
 def plugin_copy(tmp_path):
     plugin_dir = tmp_path / "feishu"
     shutil.copytree(_FEISHU_DIR, plugin_dir, ignore=shutil.ignore_patterns("__pycache__", "tests", ".pytest_cache"))
-    manager = PluginManager(scope_key=str(tmp_path / "hermes"))
+    manager = PluginManager(scope_key=str(tmp_path / "elnox"))
     manifest = PluginManifest(name="feishu", key="feishu", kind="platform",
                               source="bundled", path=str(plugin_dir))
     loaded: set[str] = set()

@@ -243,28 +243,28 @@ def sanitize_mcp_env(env: Any) -> tuple[dict[str, str], list[str]]:
 
 def _translate_mcp_server(name: str, srv: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """Map one Claude/Codex MCP server entry to elnox shape; returns (server, stripped secret paths)."""
-    hermes_srv: dict[str, Any] = {}
+    elnox_srv: dict[str, Any] = {}
     stripped: list[str] = []
     if srv.get("command"):
-        hermes_srv["command"] = srv["command"]
+        elnox_srv["command"] = srv["command"]
         if srv.get("args"):
-            hermes_srv["args"] = srv["args"]
+            elnox_srv["args"] = srv["args"]
         env_kept, env_stripped = sanitize_mcp_env(srv.get("env"))
         if env_kept:
-            hermes_srv["env"] = env_kept
+            elnox_srv["env"] = env_kept
         stripped.extend(f"mcp_servers.{name}.env.{k}" for k in env_stripped)
         if srv.get("cwd"):
-            hermes_srv["cwd"] = srv["cwd"]
+            elnox_srv["cwd"] = srv["cwd"]
     if srv.get("url"):
-        hermes_srv["url"] = srv["url"]
+        elnox_srv["url"] = srv["url"]
         headers = srv.get("headers")
         if isinstance(headers, dict):
             kept_headers = {k: v for k, v in headers.items()
                             if not is_secret_key(str(k)) and "authorization" not in str(k).lower()}
             if kept_headers:
-                hermes_srv["headers"] = kept_headers
+                elnox_srv["headers"] = kept_headers
             stripped.extend(f"mcp_servers.{name}.headers.{k}" for k in headers if k not in kept_headers)
-    return hermes_srv, stripped
+    return elnox_srv, stripped
 
 
 def cursor_rule_files(rules_dir: Path) -> list[Path]:
@@ -563,12 +563,12 @@ class AgentImporter:
                 self.record(kind, name, f"mcp_servers.{name}", "conflict",
                             "MCP server already exists in elnox config")
                 continue
-            hermes_srv, stripped = _translate_mcp_server(name, srv)
+            elnox_srv, stripped = _translate_mcp_server(name, srv)
             self.stripped_secrets.extend(stripped)
-            if not hermes_srv:
+            if not elnox_srv:
                 self.record(kind, name, None, "skipped", "Server has neither a command nor a url")
                 continue
-            existing[name] = hermes_srv
+            existing[name] = elnox_srv
             added += 1
             self.record(kind, name, f"config.yaml mcp_servers.{name}", "imported")
         if added > 0 and self.execute:
@@ -576,7 +576,7 @@ class AgentImporter:
             write_config_file(destination, config)
 
     def import_skills(self, source_root: Path, recursive: bool = False) -> None:
-        """skills/<name>/SKILL.md dirs → HERMES_HOME/skills/<category>/<name>.
+        """skills/<name>/SKILL.md dirs → ELNOX_HOME/skills/<category>/<name>.
 
         ``recursive`` (Cursor) also finds skills in category folders (``skills/shipping/land-it``):
         a skill is the folder holding ``SKILL.md``, so it imports flat as ``<category>/land-it``

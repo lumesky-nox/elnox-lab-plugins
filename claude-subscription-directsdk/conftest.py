@@ -1,7 +1,7 @@
 """Test bootstrap and shared fixture.
 
 The standalone plugin imports elnox core (`providers`, `agent`) from a checkout: set
-``HERMES_AGENT_REPO`` to your hermes-agent clone (default ``~/.hermes/hermes-agent``).
+``ELNOX_AGENT_REPO`` to your hermes-agent clone (default ``~/elnox``).
 
 ``profile`` loads this repo exactly as `elnox plugins install` leaves it —
 ``$ELNOX_HOME/plugins/<name>/`` with ``kind: model-provider`` — through core's provider discovery.
@@ -14,10 +14,10 @@ from types import SimpleNamespace
 
 import pytest
 
-HERMES_AGENT_REPO = Path(os.environ.get("HERMES_AGENT_REPO") or Path.home() / ".elnox" / "elnox-agent").expanduser()
+ELNOX_AGENT_REPO = Path(os.environ.get("ELNOX_AGENT_REPO") or Path.home() / ".elnox" / "elnox-agent").expanduser()
 REPO_ROOT = Path(__file__).resolve().parent
 PLUGIN_NAME = "claude-subscription-directsdk-experimental"
-for path in (str(HERMES_AGENT_REPO), str(REPO_ROOT)):
+for path in (str(ELNOX_AGENT_REPO), str(REPO_ROOT)):
     if path not in sys.path:
         sys.path.insert(0, path)
 

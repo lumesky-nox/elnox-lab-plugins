@@ -14,7 +14,7 @@ import types
 
 logger = logging.getLogger(__name__)
 
-# elnox imports this plugin once per profile home (one module per HERMES_HOME), so plain module globals would give
+# elnox imports this plugin once per profile home (one module per ELNOX_HOME), so plain module globals would give
 # each profile of a multiplexed gateway its own pool. Every copy finds the one pool under this name.
 _KEY = '_claude_subscription_directsdk_slots_v1'
 _pool = types.ModuleType(_KEY)

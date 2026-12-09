@@ -28,10 +28,10 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate_home(tmp_path, monkeypatch):
-    hermes_home = tmp_path / ".hermes"
-    hermes_home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
-    yield hermes_home
+    elnox_home = tmp_path / ".elnox"
+    elnox_home.mkdir()
+    monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
+    yield elnox_home
 
 
 # ---------------------------------------------------------------------------
@@ -93,8 +93,8 @@ def test_bot_opens_meet_in_english(tmp_path, monkeypatch):
     sync_api.sync_playwright = _PW
     monkeypatch.setitem(sys.modules, "playwright.sync_api", sync_api)
     monkeypatch.setattr(meet_bot, "chromium_executable", lambda: "/usr/bin/chromium")
-    monkeypatch.setenv("HERMES_MEET_URL", "https://meet.google.com/abc-defg-hij")
-    monkeypatch.setenv("HERMES_MEET_OUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setenv("ELNOX_MEET_URL", "https://meet.google.com/abc-defg-hij")
+    monkeypatch.setenv("ELNOX_MEET_OUT_DIR", str(tmp_path / "out"))
     assert meet_bot.run_bot() == 4  # navigate failed: exits before joining
     assert visited == ["https://meet.google.com/abc-defg-hij?hl=en"]
     status = json.loads((tmp_path / "out" / "status.json").read_text(encoding="utf-8"))
@@ -172,7 +172,7 @@ def test_status_reports_no_active_meeting():
 def test_transcript_reads_last_n_lines(tmp_path):
     from google_meet_plugin import process_manager as pm
 
-    meeting_dir = Path(os.environ["HERMES_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
+    meeting_dir = Path(os.environ["ELNOX_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
     meeting_dir.mkdir(parents=True)
     (meeting_dir / "transcript.txt").write_text(
         "[10:00:00] Alice: one\n"
@@ -357,7 +357,7 @@ def test_bot_follows_its_conversation_across_compression():
     from persistence.conversation.sessions import NewSession
     from persistence_assembly import open_persistence, profile_scope
 
-    store = open_persistence(profile_scope())  # the per-test HERMES_HOME's store
+    store = open_persistence(profile_scope())  # the per-test ELNOX_HOME's store
     try:
         store.sessions.create(NewSession(session_id="root", source="cli"))
         store.sessions.end("root", "compression")
@@ -389,7 +389,7 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
     from google_meet_plugin import process_manager as pm
     from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
-    launch = tmp_path / ".hermes"
+    launch = tmp_path / ".elnox"
     served = launch / "profiles" / "b"
     served.mkdir(parents=True)
     (launch / ".env").write_text("OPENAI_API_KEY=sk-launch-profile\n", encoding="utf-8")
@@ -398,9 +398,9 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
             f"plugins:\n  entries:\n    google-meet:\n      settings:\n        caption_language: {language}\n",
             encoding="utf-8",
         )
-    monkeypatch.setenv("HERMES_HOME", str(launch))
+    monkeypatch.setenv("ELNOX_HOME", str(launch))
     monkeypatch.setenv("OPENAI_API_KEY", "sk-launch-profile")  # launch .env loaded at boot
-    monkeypatch.setenv("PYTHONPATH", "/opt/hermes-agent")  # launcher-composed import path
+    monkeypatch.setenv("PYTHONPATH", "/opt/elnox")  # launcher-composed import path
     captured = {}
 
     class _FakeProc:
@@ -419,10 +419,10 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
         set_multiplex_active(False)
 
     assert "OPENAI_API_KEY" not in captured
-    assert "HERMES_MEET_REALTIME_KEY" not in captured
-    assert captured["HERMES_HOME"] == str(served)
-    assert "/opt/hermes-agent" in captured["PYTHONPATH"].split(os.pathsep)
-    assert captured["_HERMES_MEET_CAPTION_LANGUAGE"] == "French"
+    assert "ELNOX_MEET_REALTIME_KEY" not in captured
+    assert captured["ELNOX_HOME"] == str(served)
+    assert "/opt/elnox" in captured["PYTHONPATH"].split(os.pathsep)
+    assert captured["_ELNOX_MEET_CAPTION_LANGUAGE"] == "French"
 
 
 # ---------------------------------------------------------------------------

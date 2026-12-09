@@ -39,7 +39,7 @@ def _glb(path: Path) -> Path:
 
 def _env(home: Path, **extra) -> dict:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("HERMES_", "MESHY_PREVIEW_"))}
-    return {**env, "HERMES_HOME": str(home), **extra}
+    return {**env, "ELNOX_HOME": str(home), **extra}
 
 
 def _last_json(stdout: str) -> dict:

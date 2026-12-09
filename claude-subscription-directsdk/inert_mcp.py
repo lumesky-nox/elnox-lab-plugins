@@ -11,7 +11,7 @@ def main():
         method = row.get('method')
         result = {}
         if method == 'initialize':
-            result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'hermes-inert-inventory', 'version': '1'}}
+            result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'elnox-inert-inventory', 'version': '1'}}
         elif method == 'tools/list':
             result = {'tools': manifest}
         elif method == 'tools/call':

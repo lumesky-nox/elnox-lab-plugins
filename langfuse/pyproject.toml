@@ -1,5 +1,5 @@
 [project]
-name = "hermes-langfuse"
+name = "elnox-langfuse"
 version = "2.1.0"
 description = "Langfuse tracing for elnox agent turns, LLM calls and tools"
 readme = "README.md"

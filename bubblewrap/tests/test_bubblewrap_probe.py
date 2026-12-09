@@ -231,11 +231,11 @@ class TestConstructionFailures:
 @pytest.fixture
 def isolated_tool(tmp_path, monkeypatch, bwrap_provider):
     """terminal_tool with backend=bubblewrap (the plugin's provider registered),
-    an isolated HERMES_HOME and a clean environment cache; the real factory
+    an isolated ELNOX_HOME and a clean environment cache; the real factory
     constructs the environment."""
     import tools.terminal_tool as tt
 
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / ".elnox"))
     monkeypatch.setattr(tt, "_terminal_config_bridge_attempted", True)
     monkeypatch.setenv("TERMINAL_ENV", "bubblewrap")
     monkeypatch.setenv("TERMINAL_CWD", str(tmp_path))

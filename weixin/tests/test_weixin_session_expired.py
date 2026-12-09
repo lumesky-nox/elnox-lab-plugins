@@ -10,7 +10,7 @@ from weixin_plugin.adapter import SESSION_EXPIRED_ERRCODE, WeixinAdapter
 
 @pytest.mark.asyncio
 async def test_poll_loop_marks_fatal_on_session_expired(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     monkeypatch.setattr(
         wx_adapter,
         "_get_updates",

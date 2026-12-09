@@ -11,7 +11,7 @@
 | Setup | How you talk to elnox | Who else can reach it |
 |---|---|---|
 | **Your own account** | Open your chat with yourself on X ("message yourself") and type there. elnox answers in the same chat. | Anyone who DMs you and is on `XCHAT_ALLOWED_USERS` (or approved by pairing) gets answers from elnox, sent as you. |
-| **A separate account for the agent** (e.g. `@yourname_hermes`) | DM that account from your personal account, like any other chat. | Whoever you allow. Your personal DMs are never touched. |
+| **A separate account for the agent** (e.g. `@yourname_elnox`) | DM that account from your personal account, like any other chat. | Whoever you allow. Your personal DMs are never touched. |
 
 The self-chat works out of the box: `elnox xchat setup` adds the connected account to `XCHAT_ALLOWED_USERS`, and elnox never answers its own replies. Turn it off with `XCHAT_ALLOW_SELF_CHAT=false`. Messages you send from your own account in your *other* conversations are never treated as prompts.
 
@@ -65,7 +65,7 @@ elnox xchat status
 | `XCHAT_CLIENT_SECRET` | Optional | Only for confidential clients |
 | `XCHAT_USER_ID` | Auto | Numeric id of the account elnox runs as (derived by setup) |
 | `XCHAT_SIGNING_KEY_VERSION` | Auto | Registered public-key version (written by setup) |
-| `XCHAT_PRIVATE_KEYS_B64` | Optional | Key blob override — takes precedence over the blob file. ⚠️ **This is the account's entire E2EE identity for elnox**: there is no forward secrecy in this protocol, so anyone holding the blob can decrypt all past *and* future messages. Keep it in `~/.hermes/.env` (never commit it, never pass it on a command line) |
+| `XCHAT_PRIVATE_KEYS_B64` | Optional | Key blob override — takes precedence over the blob file. ⚠️ **This is the account's entire E2EE identity for elnox**: there is no forward secrecy in this protocol, so anyone holding the blob can decrypt all past *and* future messages. Keep it in `~/.elnox/.env` (never commit it, never pass it on a command line) |
 | `XCHAT_ALLOW_SELF_CHAT` | Optional | `false` stops elnox answering your self-chat (default `true`) |
 | `XCHAT_ALLOWED_USERS` | Recommended | Comma-separated numeric X user ids allowed to talk to elnox; setup adds the connected account itself |
 | `XCHAT_ALLOW_ALL_USERS` | Optional | `true` allows every sender (dev only) |
@@ -93,7 +93,7 @@ elnox xchat status
 By default only the connected account itself (its self-chat) is allowed; every other sender is denied. To let others in, either:
 
 1. Add their numeric X user ids to `XCHAT_ALLOWED_USERS` (comma-separated), or
-2. Use **DM pairing** — an unknown sender gets a pairing code; approve with `hermes pairing approve xchat <CODE>`.
+2. Use **DM pairing** — an unknown sender gets a pairing code; approve with `elnox pairing approve xchat <CODE>`.
 
 An unknown sender gets a pairing code by default. On your personal account that code is sent from you, so to ignore strangers silently instead, set it in `config.yaml`:
 
@@ -111,7 +111,7 @@ Group chats (`g…` conversation ids) work out of the box. To keep the bot quiet
 XCHAT_REQUIRE_MENTION=true
 ```
 
-The default wake words are `elnox` and `elnox agent`, with `hermes` and `hermes agent` retained as aliases. Override them with `XCHAT_MENTION_PATTERNS`. DMs are never gated.
+The default wake words are `elnox` and `elnox agent`. Override them with `XCHAT_MENTION_PATTERNS`. DMs are never gated.
 
 ## Using X Chat with cron jobs
 

@@ -15,7 +15,7 @@ elnox plugins install lumesky-nox/elnox-lab-plugins#mcp-serve
 ```json
 {
   "mcpServers": {
-    "hermes": {
+    "elnox": {
       "command": "elnox",
       "args": ["mcp-serve"]
     }
@@ -85,7 +85,7 @@ Adds these elnox tools next to the bridge, using this profile's configured provi
 - **No local files.** `web_extract` takes only web URLs (no `file:`), `vision_analyze` only `http(s):` or `data:` images (no local paths, including bare names such as `shot.png`), and `text_to_speech` writes only into elnox's own cache (its `output_path` is not offered). Web URLs include local-network addresses such as `localhost:3000`, as they do for the elnox model.
 - **Your profile's choices apply.** Only toolsets enabled for the CLI in `elnox tools` are offered, and a tool whose backend is not configured (no web provider, no image key) is left out, the same availability rules the elnox model sees.
 - **Your hooks still apply.** Shell hooks and plugin `pre_tool_call` hooks run around every call; `--accept-hooks` skips the first-use consent check for shell hooks, as it does for the gateway.
-- Tool output is secret-redacted (`HERMES_REDACT_SECRETS`), and calls cost whatever the configured provider charges.
+- Tool output is secret-redacted (`ELNOX_REDACT_SECRETS`), and calls cost whatever the configured provider charges.
 
 ## `--tools-only`: the safe face without the bridge
 
@@ -109,8 +109,8 @@ The server is stdio only. Logs go to stderr; stdout is the MCP wire.
 ## Development
 
 ```bash
-cd hermes-official-plugins/mcp-serve
-HERMES_AGENT_REPO=$HOME/src/hermes-agent PYTHONPATH=$HOME/src/hermes-agent python -m pytest -q
+cd mcp-serve
+ELNOX_AGENT_REPO=$HOME/src/elnox PYTHONPATH=$HOME/src/elnox python -m pytest -q
 ```
 
 MIT licensed. Built by [Nous Research](https://nousresearch.com).

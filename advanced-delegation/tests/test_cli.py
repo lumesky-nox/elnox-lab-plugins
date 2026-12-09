@@ -63,7 +63,7 @@ class Screen:
 
 @pytest.fixture
 def home(tmp_path):
-    return tmp_path / "os-home" / ".hermes"
+    return tmp_path / "os-home" / ".elnox"
 
 
 @pytest.fixture

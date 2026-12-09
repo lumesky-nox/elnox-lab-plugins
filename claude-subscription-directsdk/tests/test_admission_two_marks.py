@@ -25,7 +25,7 @@ def tools_as_native(body):
 # Native's own system/tools marks: with two message marks the request is at Anthropic's limit of four.
 SYSTEM = [{'type': 'text', 'text': 'x-anthropic-billing-header: cc'},
           {'type': 'text', 'text': 'You are Claude Code. elnox system prompt.', 'cache_control': MARKER}]
-TOOLS = [{'name': 'mcp__hermes__terminal', 'description': 'run', 'input_schema': {'type': 'object'},
+TOOLS = [{'name': 'mcp__elnox__terminal', 'description': 'run', 'input_schema': {'type': 'object'},
           'cache_control': MARKER}]
 REMINDER = '\n<system-reminder>userEmail: user@example.com</system-reminder>'
 
@@ -37,7 +37,7 @@ def results(n):
 def assistant(n):
     return {'role': 'assistant', 'content': [
         {'type': 'thinking', 'thinking': f'plan {n}', 'signature': f'sig{n}'},
-        *({'type': 'tool_use', 'id': f'r{n}c{k}', 'name': 'mcp__hermes__terminal', 'input': {'command': f'echo {n}.{k}'}}
+        *({'type': 'tool_use', 'id': f'r{n}c{k}', 'name': 'mcp__elnox__terminal', 'input': {'command': f'echo {n}.{k}'}}
           for k in range(4))]}
 
 

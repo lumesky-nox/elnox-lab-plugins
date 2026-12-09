@@ -1,5 +1,5 @@
 [project]
-name = "hermes-mcp-serve"
+name = "elnox-mcp-serve"
 version = "1.0.3"
 description = "Run elnox agent as an MCP server: messaging bridge plus optional elnox tools"
 readme = "README.md"

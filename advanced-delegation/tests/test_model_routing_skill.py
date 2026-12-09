@@ -44,7 +44,7 @@ def rl():
 
 @pytest.fixture
 def ledger(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "home"))
     return tmp_path / "home" / "plugin-data" / "advanced-delegation" / "routing-ledger.jsonl"
 
 
@@ -117,13 +117,13 @@ def test_every_referenced_file_ships():
 
 
 def test_script_calls_use_the_quoted_skill_dir_token():
-    """Core substitutes ${HERMES_SKILL_DIR} in plugin SKILL.md too; quoting keeps paths with spaces whole."""
+    """Core substitutes ${ELNOX_SKILL_DIR} in plugin SKILL.md too; quoting keeps paths with spaces whole."""
     from agent.skill_preprocessing import substitute_template_vars
     content = _text(SKILL_MD)
     calls = re.findall(r"python (\S+route_ledger\.py\S*)", content)
-    assert calls and all(c == '"${HERMES_SKILL_DIR}/scripts/route_ledger.py"' for c in calls), calls
+    assert calls and all(c == '"${ELNOX_SKILL_DIR}/scripts/route_ledger.py"' for c in calls), calls
     rendered = substitute_template_vars(content, SKILL_DIR, None)
-    assert f'"{SKILL_DIR}/scripts/route_ledger.py"' in rendered and "${HERMES_SKILL_DIR}" not in rendered
+    assert f'"{SKILL_DIR}/scripts/route_ledger.py"' in rendered and "${ELNOX_SKILL_DIR}" not in rendered
 
 
 _SHIPPED = [SKILL_MD, SCRIPT, SKILL_DIR / "references" / "workflow.md", _ROOT / "README.md",
@@ -160,7 +160,7 @@ def test_script_is_portable_stdlib():
 # --- locations ----------------------------------------------------------------------------------
 
 def test_ledger_lives_in_the_plugin_data_folder(rl, tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profile"))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "profile"))
     data = tmp_path / "profile" / "plugin-data" / "advanced-delegation"
     assert rl.ledger_path() == data / "routing-ledger.jsonl"
     assert rl.routes_path() == data / "routes.json"
@@ -169,17 +169,17 @@ def test_ledger_lives_in_the_plugin_data_folder(rl, tmp_path, monkeypatch):
 def test_default_home_mirrors_hermes(rl, tmp_path):
     """Pure: platform, environment and home are arguments, so nothing process-wide is patched."""
     home = lambda: tmp_path  # noqa: E731
-    assert rl.default_hermes_home("linux", {}, home) == tmp_path / ".hermes"
-    assert rl.default_hermes_home("darwin", {"HERMES_DATA_DIR_SUFFIX": "-dev"}, home) == tmp_path / ".hermes-dev"
-    assert rl.default_hermes_home("win32", {"LOCALAPPDATA": str(tmp_path / "Local")}, home) == \
-        tmp_path / "Local" / "hermes"
-    assert rl.default_hermes_home("win32", {}, home) == tmp_path / "AppData" / "Local" / "hermes"
+    assert rl.default_elnox_home("linux", {}, home) == tmp_path / ".elnox"
+    assert rl.default_elnox_home("darwin", {"ELNOX_DATA_DIR_SUFFIX": "-dev"}, home) == tmp_path / ".elnox-dev"
+    assert rl.default_elnox_home("win32", {"LOCALAPPDATA": str(tmp_path / "Local")}, home) == \
+        tmp_path / "Local" / "elnox"
+    assert rl.default_elnox_home("win32", {}, home) == tmp_path / "AppData" / "Local" / "elnox"
     try:
         from elnox_constants import _platform_default_elnox_home
     except ImportError:
         return
-    for env in ({}, {"LOCALAPPDATA": str(tmp_path / "L")}, {"HERMES_DATA_DIR_SUFFIX": "-x"}):
-        assert rl.default_hermes_home(sys.platform, env, home) == _platform_default_elnox_home(env, home)
+    for env in ({}, {"LOCALAPPDATA": str(tmp_path / "L")}, {"ELNOX_DATA_DIR_SUFFIX": "-x"}):
+        assert rl.default_elnox_home(sys.platform, env, home) == _platform_default_elnox_home(env, home)
 
 
 # --- difficulty mapping -------------------------------------------------------------------------
@@ -401,20 +401,20 @@ def test_sync_with_no_routes_configured_says_so(rl, ledger, monkeypatch):
 def test_hermes_that_is_missing_or_hangs_exits_2_cleanly(rl, ledger, monkeypatch, capsys):
     with pytest.raises(SystemExit) as missing:
         rl._run([str(ledger.parent / "no-such-hermes.exe"), "config", "get", "x"], timeout=5)
-    assert missing.value.code == 2 and "--hermes" in capsys.readouterr().err
+    assert missing.value.code == 2 and "--elnox" in capsys.readouterr().err
 
     def hang(*a, **k):
         raise subprocess.TimeoutExpired(a[0], k.get("timeout"))
 
     monkeypatch.setattr(rl.subprocess, "run", hang)
     with pytest.raises(SystemExit) as hung:
-        rl.read_from_hermes("hermes")
+        rl.read_from_elnox("hermes")
     err = capsys.readouterr().err
     assert hung.value.code == 2 and err.startswith("error: ") and "--from FILE" in err and "Traceback" not in err
 
 
 def test_cli_reports_a_bad_hermes_path_without_a_traceback(tmp_path, ledger):
-    done = _cli("sync-routes", "--hermes", str(tmp_path / "missing" / "hermes"))
+    done = _cli("sync-routes", "--elnox", str(tmp_path / "missing" / "elnox"))
     assert done.returncode == 2 and done.stderr.startswith("error: could not run") and "Traceback" not in done.stderr
 
 
@@ -523,7 +523,7 @@ def test_skill_loads_through_the_real_plugin_manager(tmp_path, plugin_root):
     import elnox_yaml as yaml
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".hermes"
+    home = tmp_path / "os-home" / ".elnox"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({"plugins": {"enabled": ["advanced-delegation"]}}),

@@ -11,7 +11,7 @@ description: >
   developer app) and a `/spotify play|pause|skip|np|queue` slash command.
   Playback control needs Spotify Premium and an active
   Spotify Connect device. Formerly built into Hermes core.
-requires_hermes: ">=0.21.6"
+requires_elnox: ">=0.21.6"
 provides_tools:
   - spotify_playback
   - spotify_devices
@@ -22,11 +22,11 @@ provides_tools:
   - spotify_library
 provides_hooks: []
 optional_env:
-  - name: HERMES_SPOTIFY_CLIENT_ID
+  - name: ELNOX_SPOTIFY_CLIENT_ID
     description: "Client ID of your Spotify developer app (`elnox spotify login` asks for it and saves it)"
     prompt: "Spotify Client ID"
     password: false
-  - name: HERMES_SPOTIFY_REDIRECT_URI
+  - name: ELNOX_SPOTIFY_REDIRECT_URI
     description: "Redirect URI allow-listed in your Spotify app (default: http://127.0.0.1:43827/spotify/callback; set an https:// URI if your dashboard refuses the http form)"
     prompt: "Spotify redirect URI"
     password: false

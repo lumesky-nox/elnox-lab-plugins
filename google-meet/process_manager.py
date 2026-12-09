@@ -137,28 +137,28 @@ def start(url: str, *, out_dir: Optional[Path] = None, headed: bool = False,
     # inherited provider credentials (only the key resolved below). It runs this same interpreter,
     # so it keeps the launcher-composed PYTHONPATH (elnox tree + deps) the sanitizer strips.
     from terminal_backends.local import served_profile_child_env
-    env = {**served_profile_child_env(), "HERMES_MEET_URL": url, "HERMES_MEET_OUT_DIR": str(out),
-           "HERMES_MEET_GUEST_NAME": guest_name}
-    env["_HERMES_MEET_CAPTION_LANGUAGE"] = _caption_language()
+    env = {**served_profile_child_env(), "ELNOX_MEET_URL": url, "ELNOX_MEET_OUT_DIR": str(out),
+           "ELNOX_MEET_GUEST_NAME": guest_name}
+    env["_ELNOX_MEET_CAPTION_LANGUAGE"] = _caption_language()
     if os.environ.get("PYTHONPATH"):
         env["PYTHONPATH"] = os.environ["PYTHONPATH"]
     for value, var in (
-        (headed and "1", "HERMES_MEET_HEADED"),
-        (auth_state, "HERMES_MEET_AUTH_STATE"),
-        (duration, "HERMES_MEET_DURATION"),
-        (mode, "HERMES_MEET_MODE"),  # bot defaults to transcribe when unset (v1 behavior)
-        (realtime_model, "HERMES_MEET_REALTIME_MODEL"),
-        (realtime_voice, "HERMES_MEET_REALTIME_VOICE"),
-        (realtime_instructions, "HERMES_MEET_REALTIME_INSTRUCTIONS")):
+        (headed and "1", "ELNOX_MEET_HEADED"),
+        (auth_state, "ELNOX_MEET_AUTH_STATE"),
+        (duration, "ELNOX_MEET_DURATION"),
+        (mode, "ELNOX_MEET_MODE"),  # bot defaults to transcribe when unset (v1 behavior)
+        (realtime_model, "ELNOX_MEET_REALTIME_MODEL"),
+        (realtime_voice, "ELNOX_MEET_REALTIME_VOICE"),
+        (realtime_instructions, "ELNOX_MEET_REALTIME_INSTRUCTIONS")):
         if value:
             env[var] = value
     # Resolve the realtime key at SPAWN time in the parent, where the profile secret scope
     # (a contextvar) is installed; the detached child inherits env, not scope.
     if not realtime_api_key:
         from agent.secret_scope import get_secret
-        realtime_api_key = get_secret("HERMES_MEET_REALTIME_KEY") or get_secret("OPENAI_API_KEY")
+        realtime_api_key = get_secret("ELNOX_MEET_REALTIME_KEY") or get_secret("OPENAI_API_KEY")
     if realtime_api_key:
-        env["HERMES_MEET_REALTIME_KEY"] = realtime_api_key
+        env["ELNOX_MEET_REALTIME_KEY"] = realtime_api_key
     log_path = out / "bot.log"
     # Detach: stdout/stderr → log file, new session so parent signals don't propagate.
     with open(log_path, "ab", buffering=0) as log_fh:

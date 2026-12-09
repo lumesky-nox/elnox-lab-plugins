@@ -78,24 +78,24 @@ def _setting(
 
 
 def _client_id(explicit: Optional[str] = None, state: Optional[dict[str, Any]] = None) -> str:
-    client_id = _setting(state, "client_id", ("HERMES_SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_ID"), "", explicit=explicit)
+    client_id = _setting(state, "client_id", ("ELNOX_SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_ID"), "", explicit=explicit)
     if client_id:
         return client_id
-    raise _err("Spotify client_id is required. Set HERMES_SPOTIFY_CLIENT_ID or pass --client-id.",
+    raise _err("Spotify client_id is required. Set ELNOX_SPOTIFY_CLIENT_ID or pass --client-id.",
                "spotify_client_id_missing")
 
 
 def _redirect_uri(explicit: Optional[str] = None, state: Optional[dict[str, Any]] = None) -> str:
-    return _setting(state, "redirect_uri", ("HERMES_SPOTIFY_REDIRECT_URI", "SPOTIFY_REDIRECT_URI"),
+    return _setting(state, "redirect_uri", ("ELNOX_SPOTIFY_REDIRECT_URI", "SPOTIFY_REDIRECT_URI"),
                     DEFAULT_REDIRECT_URI, explicit=explicit)
 
 
 def _api_base_url(state: Optional[dict[str, Any]] = None) -> str:
-    return _setting(state, "api_base_url", ("HERMES_SPOTIFY_API_BASE_URL",), DEFAULT_API_BASE_URL, strip_slash=True)
+    return _setting(state, "api_base_url", ("ELNOX_SPOTIFY_API_BASE_URL",), DEFAULT_API_BASE_URL, strip_slash=True)
 
 
 def _accounts_base_url(state: Optional[dict[str, Any]] = None) -> str:
-    return _setting(state, "accounts_base_url", ("HERMES_SPOTIFY_ACCOUNTS_BASE_URL",), DEFAULT_ACCOUNTS_BASE_URL,
+    return _setting(state, "accounts_base_url", ("ELNOX_SPOTIFY_ACCOUNTS_BASE_URL",), DEFAULT_ACCOUNTS_BASE_URL,
                     strip_slash=True)
 
 
@@ -222,7 +222,7 @@ def _loopback_tls_context() -> ssl.SSLContext:
     Used when the configured redirect URI is https (the default stays http, which Spotify permits
     on a loopback IP literal). The loopback flow still requires an IP literal, so the CLI
     terminates TLS itself. The certificate is generated once and cached
-    under ``$HERMES_HOME/cache/spotify-loopback/`` (key mode 0600); it carries
+    under ``$ELNOX_HOME/cache/spotify-loopback/`` (key mode 0600); it carries
     ``SAN IP:127.0.0.1, DNS:localhost`` so the browser offers the usual "proceed" warning
     instead of refusing outright. A cached pair that no longer loads is regenerated once, so a
     truncated or swapped pair cannot wedge login until someone deletes the cache by hand.
@@ -422,7 +422,7 @@ def _interactive_setup(redirect_uri_hint: str) -> str:
         "Steps:\n"
         f"  1. Opening {DASHBOARD_URL} in your browser...\n"
         "  2. Click 'Create app' and fill in:\n"
-        "       App name:     anything (e.g. hermes-agent)\n"
+        "       App name:     anything (e.g. elnox-agent)\n"
         "       Description:  anything\n"
         f"       Redirect URI: {redirect_uri_hint}\n"
         "       API/SDK:      Web API\n"
@@ -445,10 +445,10 @@ def _interactive_setup(redirect_uri_hint: str) -> str:
         raise SystemExit("Spotify setup cancelled: empty Client ID.")
 
     # Persist so later runs skip the wizard; only pin a NON-default redirect URI.
-    save_env_value("HERMES_SPOTIFY_CLIENT_ID", raw)
+    save_env_value("ELNOX_SPOTIFY_CLIENT_ID", raw)
     if redirect_uri_hint and redirect_uri_hint != DEFAULT_REDIRECT_URI:
-        save_env_value("HERMES_SPOTIFY_REDIRECT_URI", redirect_uri_hint)
-    print("\nSaved HERMES_SPOTIFY_CLIENT_ID to the profile's .env\n")
+        save_env_value("ELNOX_SPOTIFY_REDIRECT_URI", redirect_uri_hint)
+    print("\nSaved ELNOX_SPOTIFY_CLIENT_ID to the profile's .env\n")
     return raw
 
 
@@ -461,7 +461,7 @@ def login(args) -> None:
         _print_loopback_ssh_hint)
     existing_state = get_provider_auth_state(PROVIDER) or {}
 
-    # No client_id anywhere -> wizard instead of "HERMES_SPOTIFY_CLIENT_ID is required".
+    # No client_id anywhere -> wizard instead of "ELNOX_SPOTIFY_CLIENT_ID is required".
     try:
         client_id = _client_id(getattr(args, "client_id", None), existing_state)
     except AuthError as exc:

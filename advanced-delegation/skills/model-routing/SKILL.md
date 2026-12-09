@@ -6,7 +6,7 @@ author: Ziad Osama El-Boshy (ziadelboshy)
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  hermes:
+  elnox:
     tags: [delegation, model-routing, subagents, cost, ledger]
 ---
 
@@ -77,13 +77,13 @@ file; if `skills.template_vars` is off, use the `skill_dir` that `skill_view` re
 `elnox delegation config --show`), spending at most 200 seconds on those calls, and stores names,
 descriptions and `provider:model@effort[+tier][+daybreak]` (never keys or URL credentials) in
 `routes.json` beside the ledger. Use `--from FILE` to read saved output of either command (UTF-8,
-or UTF-16 with a BOM), `--hermes PATH` when `elnox` is not on PATH. Malformed routes are skipped
+or UTF-16 with a BOM), `--elnox PATH` when `elnox` is not on PATH. Malformed routes are skipped
 with a warning.
 
 ## Quick Reference
 
 ```
-python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" sync-routes [--from FILE|-] [--hermes PATH]
+python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" sync-routes [--from FILE|-] [--elnox PATH]
 python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" ladder
 python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" classes
 python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" suggest --class <class> --difficulty <1-5> [--risk high]

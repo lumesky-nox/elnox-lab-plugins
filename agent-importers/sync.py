@@ -1,6 +1,6 @@
 """``elnox import-agent --sync`` — keep previously imported agent setups current.
 
-Every successful ``elnox import-agent`` run records its source in ``HERMES_HOME/import-sync.json``
+Every successful ``elnox import-agent`` run records its source in ``ELNOX_HOME/import-sync.json``
 (the sync manifest; same file and format core wrote, so manifests from before the move keep
 working); ``--sync`` re-imports every registered source whose files changed since the last run.
 Change detection is a content digest over exactly the files the importer reads, so an unchanged
@@ -142,8 +142,8 @@ def sync_imported_agents(args) -> None:
     from .importer import AgentImporter
 
     dry_run = bool(getattr(args, "dry_run", False))
-    hermes_home = get_elnox_home().resolve()
-    agents: dict[str, Any] = load_sync_manifest(hermes_home).get("agents", {})
+    elnox_home = get_elnox_home().resolve()
+    agents: dict[str, Any] = load_sync_manifest(elnox_home).get("agents", {})
     if not agents:
         print()
         print_info("No import sources registered yet.")
@@ -170,7 +170,7 @@ def sync_imported_agents(args) -> None:
                    + (" (dry run)" if dry_run else " — re-importing"))
         overwrite = bool(entry.get("overwrite", False))
         try:
-            report = AgentImporter(agent_name, source_dir, hermes_home, execute=not dry_run,
+            report = AgentImporter(agent_name, source_dir, elnox_home, execute=not dry_run,
                                    overwrite=overwrite, sync_skills=managed_skills(entry)).run()
         except Exception as exc:
             print_error(f"{agent_name}: sync failed: {exc}")
@@ -184,7 +184,7 @@ def sync_imported_agents(args) -> None:
         if not dry_run:
             try:
                 # Errors keep the old source digest so the next sync retries the failed items.
-                update_sync_manifest(agent_name, source_dir, hermes_home, overwrite, report,
+                update_sync_manifest(agent_name, source_dir, elnox_home, overwrite, report,
                                      refresh_digest=not had_errors)
             except OSError as exc:
                 logger.warning("Could not update import sync manifest: %s", exc)

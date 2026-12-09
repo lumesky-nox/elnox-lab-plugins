@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``spotify_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``elnox_cli``, ``tools``) must be importable — run with a hermes-agent checkout on ``PYTHONPATH``.
+(``elnox_cli``, ``tools``) must be importable — run with an elnox checkout on ``PYTHONPATH``.
 """
 
 from __future__ import annotations
@@ -36,12 +36,12 @@ _load_plugin_package()
 
 
 @pytest.fixture(autouse=True)
-def _hermes_home(tmp_path, monkeypatch):
+def _elnox_home(tmp_path, monkeypatch):
     """Every test gets its own profile home: auth.json and .env land there, never in the real one."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
-    (tmp_path / "hermes").mkdir()
-    for var in ("HERMES_SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_ID", "HERMES_SPOTIFY_REDIRECT_URI",
-                "SPOTIFY_REDIRECT_URI", "HERMES_SPOTIFY_API_BASE_URL", "HERMES_SPOTIFY_ACCOUNTS_BASE_URL"):
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "elnox"))
+    (tmp_path / "elnox").mkdir()
+    for var in ("ELNOX_SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_ID", "ELNOX_SPOTIFY_REDIRECT_URI",
+                "SPOTIFY_REDIRECT_URI", "ELNOX_SPOTIFY_API_BASE_URL", "ELNOX_SPOTIFY_ACCOUNTS_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
 
 

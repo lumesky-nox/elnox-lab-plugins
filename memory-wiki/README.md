@@ -58,7 +58,7 @@ Backend routes (mounted at `/api/plugins/memory-wiki/`, behind the dashboard's n
 | `GET /days/{date}` | one `YYYY-MM-DD` log (404 when unknown) |
 
 Profile scoping is handled by the host (`?profile=<name>` on any REST call); the routes resolve
-`HERMES_HOME` per request.
+`ELNOX_HOME` per request.
 
 ## Install
 
@@ -98,7 +98,7 @@ backend enable switch is separate from the Desktop toggle.
 For a **remote gateway**, installing the backend on the server does not install the UI on
 the client. Install the same reviewed package locally with Desktop’s **Install from Git**
 Desktop target, or copy this directory’s `desktop/plugin.js` to
-`$HERMES_HOME/desktop-plugins/memory-wiki/plugin.js` on the client. Enable the Desktop plugin
+`$ELNOX_HOME/desktop-plugins/memory-wiki/plugin.js` on the client. Enable the Desktop plugin
 and the server backend separately. Reads use the active connection and profile; switching
 resets the page’s search and detail selection.
 
@@ -113,7 +113,7 @@ catalog commit pin is required before catalog installs receive it.
 ## Layout
 
 ```
-hermes-memory-wiki/
+memory-wiki/
 ├── plugin.yaml                  # plugin manifest (name: memory-wiki)
 ├── __init__.py                  # register(ctx) — no tools/hooks; UI/backend plugin
 ├── dashboard/
@@ -137,7 +137,7 @@ Use Node.js 22.12+ for the native DOM tests.
 Aggregations memoize their per-session extraction in
 `dashboard/memory_wiki_cache.py`, so repeat dashboard requests stop re-reading
 every session's messages (#49). Units persist to an atomic sidecar JSON under
-`HERMES_HOME/cache/memory-wiki/session_units-v4.json` — profile-scoped, bounded
+`ELNOX_HOME/cache/memory-wiki/session_units-v4.json` — profile-scoped, bounded
 by unit count and serialized size, evicting least-recently-active sessions
 first — so warm state survives gateway restarts. The plugin stays read-only
 with respect to `state.db`; the sidecar (owner-only, `0600`; safe to delete, it is
@@ -148,8 +148,8 @@ npm ci                      # build/test dependencies only; runtime React comes 
 npm run build               # rebuild dashboard/dist/index.js
 npm run check               # dashboard and emitted Desktop ESM syntax
 npm test                    # native Desktop and web dashboard DOM/language regressions
-HERMES_AGENT_REPO=~/.hermes/hermes-agent \
-  ~/.hermes/hermes-agent/.venv/bin/python -m pytest tests/ -o "addopts="
+ELNOX_AGENT_REPO=~/elnox \
+  ~/elnox/.venv/bin/python -m pytest tests/ -o "addopts="
 ```
 
 Desktop tests use a test-only SDK boundary with the native component prop contracts and a

@@ -31,7 +31,7 @@ server restarts with the new key on its own. Without Desktop, either of these do
 
 ```bash
 elnox config set MESHY_API_KEY msy_...        # writes the profile's .env
-# or put MESHY_API_KEY=msy_... in ~/.hermes/.env (~/.hermes/profiles/<name>/.env)
+# or put MESHY_API_KEY=msy_... in ~/.elnox/.env (~/.elnox/profiles/<name>/.env)
 ```
 
 Create the key at [meshy.ai/developers/keys](https://www.meshy.ai/developers/keys); any paid Meshy
@@ -71,8 +71,8 @@ costs ignore the declaration.
 ### Full creative control (no prompts)
 
 1. **Skip the trust prompt.** On elnox builds after v0.22.5, YOLO mode skips it: `/yolo` for the
-   current chat, `hermes --yolo` for that process, or `approvals.mode: off` in `config.yaml` for the
-   whole profile (`HERMES_YOLO_MODE=1` works too). Or answer **Always** once per tool you want to run
+   current chat, `elnox --yolo` for that process, or `approvals.mode: off` in `config.yaml` for the
+   whole profile (`ELNOX_YOLO_MODE=1` works too). Or answer **Always** once per tool you want to run
    freely. On any build, the override in step 2 also drops it, unless it keeps `trust: untrusted`.
 2. **Raise or remove the spend limit.** YOLO and Always do not lift it. Override the server in
    `config.yaml` under the same name. A config entry replaces the plugin's whole entry: its
@@ -124,7 +124,7 @@ locally.
 `meshy_download_model` saves to the absolute `save_to` path the agent passes (the skill asks
 it to always pass one). Without it, the server writes under `meshy_output/` in its working
 directory, which this plugin sets to its own data directory
-(`~/.hermes/plugin-data/agent-plugin-meshy-<hash>/meshy_output/`), not your project.
+(`~/.elnox/plugin-data/agent-plugin-meshy-<hash>/meshy_output/`), not your project.
 
 ## Settings
 
@@ -217,7 +217,7 @@ of models stays light.
 From `meshy/`, run the backend regression tests against a sibling elnox checkout:
 
 ```bash
-PYTHONPATH=../../hermes-agent python -m pytest tests/test_plugin_api.py -q
+PYTHONPATH=../../elnox python -m pytest tests/test_plugin_api.py -q
 ```
 
 Use the latest patched Node.js 24 LTS release, supported by elnox desktop.

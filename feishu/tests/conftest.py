@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``feishu_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``gateway``, ``agent``, ...) must be importable — run with a hermes-agent checkout on ``PYTHONPATH``.
+(``gateway``, ``agent``, ...) must be importable — run with an elnox checkout on ``PYTHONPATH``.
 
 The adapter resolves ``Platform("feishu")``. Once core no longer ships Feishu, that only resolves for a
 platform the registry knows, so register the plugin's real ``PlatformEntry`` up front exactly as the
@@ -104,11 +104,11 @@ _FEISHU_ENV_PREFIX = "FEISHU_"
 
 @pytest.fixture(autouse=True)
 def _isolated_hermes_home(tmp_path, monkeypatch):
-    """Every test gets its own HERMES_HOME and no inherited FEISHU_* env (``setenv`` only: patching
+    """Every test gets its own ELNOX_HOME and no inherited FEISHU_* env (``setenv`` only: patching
     ``get_elnox_home`` leaks into modules first imported during the test)."""
-    home = tmp_path / ".hermes-home"
+    home = tmp_path / ".elnox-home"
     home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     for name in [n for n in os.environ if n.startswith(_FEISHU_ENV_PREFIX)]:
         monkeypatch.delenv(name, raising=False)
     yield home

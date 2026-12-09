@@ -1132,8 +1132,8 @@ class HomeAssistantAdapter(BasePlatformAdapter):
                 metadata={
                     "gateway_session_key": entry.session_key,
                     "gateway_session_id": entry.session_id,
-                    "hermes_cross_platform_delivery": True,
-                    "hermes_ha_entity_id": entity_id,
+                    "elnox_cross_platform_delivery": True,
+                    "elnox_ha_entity_id": entity_id,
                 },
             )
             await admit_internal_event(adapter, synth_event)

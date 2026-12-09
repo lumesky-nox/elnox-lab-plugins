@@ -2,7 +2,7 @@
 
 Mounted at ``/api/plugins/meshy/`` once ``meshy`` is in ``plugins.enabled``. The Desktop renderer
 cannot read files or call Meshy itself, so this router does both, scoped to the requesting profile
-(the host sets ``HERMES_HOME`` per request; nothing here binds a path or a key at import).
+(the host sets ``ELNOX_HOME`` per request; nothing here binds a path or a key at import).
 
 Routes:
     GET /status             key configured? + balance (no key → configured: false, never an error)
@@ -100,7 +100,7 @@ _IMAGE_ENDPOINTS = tuple((t, _TASK_ROUTES[t]) for t in ("text-to-image", "image-
 _FANOUT = 4
 
 
-# Defaults mirror plugin.json ``extensions.com.nousresearch.elnox.config_schema``; Settings ▸ Plugins
+# Defaults mirror plugin.json ``extensions.io.github.lumesky-nox.elnox.config_schema``; Settings ▸ Plugins
 # writes the user's choices to ``plugins.entries.meshy.settings``.
 _SETTING_DEFAULTS = {"show_credits": True, "inline_viewer": True, "auto_rotate": True, "gallery_limit": 24}
 
@@ -160,7 +160,7 @@ def _asset_allowed(url: object) -> bool:
 
 def _meshy_get(path: str, key: str, timeout: float = 15.0):
     req = urllib.request.Request(_API + path, headers={
-        "Authorization": f"Bearer {key}", "User-Agent": "hermes-meshy-plugin/0.3"})
+        "Authorization": f"Bearer {key}", "User-Agent": "elnox-meshy-plugin/0.3"})
     try:
         with _open(req, timeout, _same_api_origin) as resp:
             return json.loads(resp.read().decode("utf-8"))

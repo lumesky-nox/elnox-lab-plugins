@@ -100,7 +100,7 @@ class ActivityStream:
             ):
                 return
             await self._api.create_activity_subscription(
-                {"event_type": STREAM_EVENT, "filter": {"user_id": self._user_id}, "tag": "hermes-xchat"}
+                {"event_type": STREAM_EVENT, "filter": {"user_id": self._user_id}, "tag": "elnox-xchat"}
             )
         except XChatApiError as e:
             if e.status in (401, 403):

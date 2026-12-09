@@ -12,6 +12,6 @@ description: >
   image generation, skills and TTS tools under your profile's credentials;
   terminal, file and kanban tools are never exposed. Formerly built into
   elnox core as `elnox mcp serve`.
-requires_hermes: ">=0.22.0"
+requires_elnox: ">=0.22.0"
 provides_tools: []
 provides_hooks: []

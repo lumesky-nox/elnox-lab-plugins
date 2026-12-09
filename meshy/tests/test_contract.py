@@ -27,8 +27,8 @@ def package(tmp_path, monkeypatch):
     home = tmp_path / "hermes"
     root = home / "plugins" / "meshy"
     shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".pytest_cache"))
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    for name in ("HERMES_INTERACTIVE", "HERMES_GATEWAY_SESSION", "HERMES_YOLO_MODE", "HERMES_SESSION_KEY"):
+    monkeypatch.setenv("ELNOX_HOME", str(home))
+    for name in ("ELNOX_INTERACTIVE", "ELNOX_GATEWAY_SESSION", "ELNOX_YOLO_MODE", "ELNOX_SESSION_KEY"):
         monkeypatch.delenv(name, raising=False)
     from elnox_cli.agent_plugins import load_agent_plugin
 
@@ -104,9 +104,9 @@ def _messaging_reply_example() -> str:
 def test_core_delivers_the_skills_thumbnail_reply_as_a_photo_even_in_strict_media_mode(tmp_path):
     """The streaming gateway path (Telegram's default) delivers only MEDIA: lines, so the skill's thumbnail reply
     must be a MEDIA: line to a file core accepts. Strict mode with recency trust off leaves only core's delivery
-    folders, and a fresh interpreter makes core compute those folders from this HERMES_HOME."""
+    folders, and a fresh interpreter makes core compute those folders from this ELNOX_HOME."""
     home = tmp_path / "hermes"
-    reply = _messaging_reply_example().replace("<HERMES_HOME>", str(home)).replace("<task_id>", "0abc")
+    reply = _messaging_reply_example().replace("<ELNOX_HOME>", str(home)).replace("<task_id>", "0abc")
     probe = textwrap.dedent("""
         import json, os, sys
         from pathlib import Path
@@ -126,7 +126,7 @@ def test_core_delivers_the_skills_thumbnail_reply_as_a_photo_even_in_strict_medi
                           "control": validate_media_delivery_path(str(home / "cache/meshy-preview/meshy-0abc.png"))}))
     """)
     env = {k: v for k, v in os.environ.items() if not k.startswith("HERMES_")}
-    env.update(HOME=str(tmp_path), HERMES_HOME=str(home), HERMES_MEDIA_DELIVERY_STRICT="1", HERMES_MEDIA_TRUST_RECENT_FILES="0")
+    env.update(HOME=str(tmp_path), ELNOX_HOME=str(home), ELNOX_MEDIA_DELIVERY_STRICT="1", ELNOX_MEDIA_TRUST_RECENT_FILES="0")
     out = subprocess.run([sys.executable, "-c", probe, str(home), reply], env=env, capture_output=True,
                          text=True, encoding="utf-8", check=True).stdout
     result = json.loads(out.strip().splitlines()[-1])

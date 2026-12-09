@@ -17,5 +17,5 @@ import sys
 
 
 def register(ctx) -> None:  # noqa: ARG001 — nothing to register for a dashboard-only plugin
-    sys.modules.pop("hermes_dashboard_plugin_memory_wiki_core", None)
+    sys.modules.pop("elnox_dashboard_plugin_memory_wiki_core", None)
     return None

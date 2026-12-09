@@ -30,7 +30,7 @@ servers. Exporting `GHIDRA_INSTALL_DIR` in the shell alone is not sufficient for
 this pinned REA build. The plugin forwards `GHIDRA_INSTALL_DIR`, `JAVA_HOME`,
 `REA_ANALYSIS_PROVIDER`, `REA_KUNA_COMMAND`, `REA_TSHARK_COMMAND`,
 `REA_CAPINFOS_COMMAND`, `REA_SIGROK_COMMAND`, `REA_WABT_BIN_DIRECTORY` and
-`REA_PWNTOOLS_PYTHON` when elnox itself has them: in `~/.hermes/.env` (or the
+`REA_PWNTOOLS_PYTHON` when elnox itself has them: in `~/.elnox/.env` (or the
 profile's `.env`) or in the environment the gateway starts from. An unset one
 is left out. After the user adds one, a new session restarts the server. Do not
 weaken elnox's environment filter.

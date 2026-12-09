@@ -75,7 +75,7 @@ def test_each_reported_tier_reaches_core_as_counted(tmp_path, split, tiers):
     (None, "30m", 1800, "declared"),  # native reports no split: core's OpenAI-spec assumption, as before
 ])
 def test_the_clock_holds_the_tier_native_was_granted(profile, tmp_path, split, tier, seconds, confidence):
-    """elnox sends this route no cache marker (a temporary HERMES_HOME, the real route ceiling and route store), so
+    """elnox sends this route no cache marker (a temporary ELNOX_HOME, the real route ceiling and route store), so
     the clock files it as OpenAI spec; before the split reached core every write was the 30m assumption."""
     import agent.prompt_cache_clock as clock
     from agent.agent_runtime_helpers import anthropic_prompt_cache_policy

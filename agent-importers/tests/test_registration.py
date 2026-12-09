@@ -105,7 +105,7 @@ def test_real_discovery_matches_the_running_core(tmp_path, monkeypatch):
 
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     shutil.copytree(agent_importers_plugin.__path__[0], home / "plugins" / "agent-importers",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text("plugins:\n  enabled: [agent-importers]\n", encoding="utf-8")

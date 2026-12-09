@@ -62,9 +62,9 @@ class TestApprovalGate:
             reached.append(kwargs["pattern_key"])
             return {"approved": False, "message": "gate"}
 
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-        monkeypatch.setenv("HERMES_EXEC_ASK", "1")
-        for var in ("HERMES_YOLO_MODE", "HERMES_CRON_JOB", "HERMES_SINGLE_QUERY", "HERMES_GATEWAY_SESSION"):
+        monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
+        monkeypatch.setenv("ELNOX_EXEC_ASK", "1")
+        for var in ("ELNOX_YOLO_MODE", "ELNOX_CRON_JOB", "HERMES_SINGLE_QUERY", "ELNOX_GATEWAY_SESSION"):
             monkeypatch.delenv(var, raising=False)
         try:  # check_dangerous_command routes through approval.gate._human_decision since elnox 0.23.6
             from approval import gate as approval_gate

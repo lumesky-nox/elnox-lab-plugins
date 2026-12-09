@@ -54,10 +54,10 @@ class _Client:
 @pytest.fixture
 def traced(tmp_path, monkeypatch):
     """Plugin wired to a recording client; returns (module, roots, propagated, children, home)."""
-    home = tmp_path / "hermes"
+    home = tmp_path / "elnox"
     (home / "profiles" / "arkana").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(tmp_path))  # so HERMES_HOME (tmp/hermes) is ~/.hermes
-    for name in ("HERMES_PROFILE", "HERMES_PROFILE_NAME", "OTEL_SERVICE_NAME"):
+    monkeypatch.setenv("HOME", str(tmp_path))  # so ELNOX_HOME (tmp/hermes) is ~/.hermes
+    for name in ("ELNOX_PROFILE", "ELNOX_PROFILE_NAME", "OTEL_SERVICE_NAME"):
         monkeypatch.delenv(name, raising=False)
     sys.modules.pop("langfuse_plugin", None)
     mod = importlib.import_module("langfuse_plugin")
@@ -92,7 +92,7 @@ def test_traces_carry_the_service_label_everywhere_and_no_hostname_by_default(tr
     _open_turn(mod)
     assert children, "no child observation was opened"
     for metadata in (roots[0]["metadata"], propagated[0]["metadata"], children[0]["metadata"]):
-        assert metadata["service"] == "hermes-agent"
+        assert metadata["service"] == "elnox"
         assert "host" not in metadata and socket.gethostname() not in metadata.values()
     assert children[0]["metadata"]["provider"] == "p"  # additive: the child keeps its own metadata
 

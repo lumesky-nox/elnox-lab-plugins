@@ -27,7 +27,7 @@ def api(tmp_path, monkeypatch):
     data = hermes / "plugin-data" / "agent-plugin-meshy"
     for d in (home, data, tmp_path / "outside"):
         d.mkdir(parents=True)
-    monkeypatch.setenv("HERMES_HOME", str(hermes))
+    monkeypatch.setenv("ELNOX_HOME", str(hermes))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     monkeypatch.setenv("MESHY_API_KEY", "msy-test-not-a-real-key")  # key present: only validation can stop a call
 

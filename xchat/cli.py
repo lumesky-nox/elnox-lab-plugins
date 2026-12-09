@@ -186,7 +186,7 @@ ACCOUNT_EXPLAINER = (
     "  - Your own account: open your chat with yourself on X (\"message\n"
     "    yourself\") and talk to elnox there. Anyone else who DMs you can be\n"
     "    answered too, so keep XCHAT_ALLOWED_USERS to people you trust.\n"
-    "  - A separate account made for the agent (e.g. @yourname_hermes):\n"
+    "  - A separate account made for the agent (e.g. @yourname_elnox):\n"
     "    message it from your personal account like any other chat.\n"
 )
 

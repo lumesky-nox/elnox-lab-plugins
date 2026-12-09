@@ -244,7 +244,7 @@ class GoogleAccountClient(GeminiNativeClient):
         # Bearer, content type and User-Agent only: no API key, user-project or DPoP header, nor Google's client tag.
         extra = {k: v for k, v in self._default_headers.items() if k.lower() not in _DROPPED_DEFAULT_HEADERS}
         return {**extra, "Content-Type": "application/json", "Accept": "application/json", **self._auth_headers(),
-                "User-Agent": elnox_user_agent("hermes-agent")}
+                "User-Agent": elnox_user_agent("elnox-agent")}
 
     def _http_error(self, response: Any, body_text: Any = None, *, model: Optional[str] = None) -> GeminiAPIError:
         return wire.http_error(

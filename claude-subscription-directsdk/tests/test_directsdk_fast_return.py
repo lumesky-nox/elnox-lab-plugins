@@ -147,14 +147,14 @@ def native_case(tmp_path, monkeypatch):
                         {'type': 'content_block_start', 'index': 0,
                          'content_block': {'type': 'text', 'text': 'FIRST'}},
                         {'type': 'content_block_start', 'index': 1,
-                         'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__hermes__lookup', 'input': {}}},
+                         'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__elnox__lookup', 'input': {}}},
                         {'type': 'content_block_delta', 'index': 1, 'delta': {'type': 'input_json_delta', 'partial_json': '{"path":'}},
                         {'type': 'content_block_stop', 'index': 1},
                         {'type': 'content_block_stop', 'index': 0},
                         {'type': 'message_delta', 'delta': {'stop_reason': 'max_tokens'}, 'usage': usage},
                     ]
                 else:
-                    block = ({'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__hermes__lookup',
+                    block = ({'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__elnox__lookup',
                               'input': {'q': 'fixture'}} if config.get('tool') else
                              {'type': 'text', 'text': 'FIRST'})
                     events = [
@@ -320,7 +320,7 @@ def test_close_and_cancel_detach_only_after_result(native_case):
             assert not state.admission.cancelled
             (state.root / 'late').touch()
             wait_for(lambda: (state.root / 'late-response').exists())
-            assert 'HERMES_MODEL_ADMISSION_CONSUMED' in (state.root / 'late-response').read_text()
+            assert 'ELNOX_MODEL_ADMISSION_CONSUMED' in (state.root / 'late-response').read_text()
             assert state.calls == ['/v1/messages']
             (state.root / 'release').touch()
             stream.close()

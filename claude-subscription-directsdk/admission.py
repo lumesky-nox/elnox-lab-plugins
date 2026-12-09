@@ -940,7 +940,7 @@ class Handler(BaseHTTPRequestHandler):
         with gate.lock:
             if gate.cancelled or (gate.used and not self._allows_auth_retry() and not self._allows_transport_retry()):
                 gate.denied += 1
-                body = b'{"type":"error","error":{"type":"invalid_request_error","message":"HERMES_MODEL_ADMISSION_CONSUMED"}}'
+                body = b'{"type":"error","error":{"type":"invalid_request_error","message":"ELNOX_MODEL_ADMISSION_CONSUMED"}}'
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(body)))

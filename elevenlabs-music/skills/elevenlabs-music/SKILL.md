@@ -5,7 +5,7 @@ version: 1.0.0
 author: Nous Research
 license: MIT
 metadata:
-  hermes:
+  elnox:
     tags: [music, songs, lyrics, elevenlabs, stems, soundtrack, audio]
 ---
 
@@ -123,7 +123,7 @@ whole result's length, kept slices included. For the user's own file: `elevenlab
 - An edit needs `stored_for_editing: true` on the source result; otherwise upload the file first.
 - Section names in brackets alone (`[Outro]`) make an instrumental part; lyric lines make it sung.
 - Copyrighted lyrics, artist names or uploads can be refused by ElevenLabs; say so and offer an original.
-- Files go to `<HERMES_HOME>/cache/generated/audio/`; copy one into the user's project when asked.
+- Files go to `<ELNOX_HOME>/cache/generated/audio/`; copy one into the user's project when asked.
 
 ## Verification
 

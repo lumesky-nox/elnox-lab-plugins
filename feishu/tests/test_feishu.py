@@ -24,8 +24,8 @@ from gateway.platforms.event import ProcessingOutcome
 
 
 # A wiped environment still keeps what locates a home: on Windows Path.home() reads USERPROFILE (or
-# HOMEDRIVE + HOMEPATH) and raises without them, and HERMES_HOME is the per-test home conftest pins.
-_KEPT_ENV = ("HERMES_HOME", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "SYSTEMROOT")
+# HOMEDRIVE + HOMEPATH) and raises without them, and ELNOX_HOME is the per-test home conftest pins.
+_KEPT_ENV = ("ELNOX_HOME", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "SYSTEMROOT")
 
 
 @contextmanager
@@ -960,7 +960,7 @@ class TestAdapterBehavior(unittest.TestCase):
         # Reply anchors / slash-command thread checks read source.message_id, not event.message_id.
         self.assertEqual(event.source.message_id, "om_text")
 
-    @_clean_env(HERMES_FEISHU_TEXT_BATCH_MAX_MESSAGES="2")
+    @_clean_env(ELNOX_FEISHU_TEXT_BATCH_MAX_MESSAGES="2")
     def test_text_batch_flushes_when_message_count_limit_is_hit(self):
         from gateway.config import PlatformConfig
         from gateway.platforms.event import MessageEvent, MessageType
@@ -1015,8 +1015,8 @@ class TestAdapterBehavior(unittest.TestCase):
     @patch.dict(
         os.environ,
         {
-            "HERMES_FEISHU_TEXT_BATCH_MAX_MESSAGES": "8",
-            "HERMES_FEISHU_TEXT_BATCH_MAX_CHARS": "4000",
+            "ELNOX_FEISHU_TEXT_BATCH_MAX_MESSAGES": "8",
+            "ELNOX_FEISHU_TEXT_BATCH_MAX_CHARS": "4000",
         },
         clear=False,
     )
@@ -1161,7 +1161,7 @@ class TestAdapterBehavior(unittest.TestCase):
                 return _FakeResponse()
 
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.dict(os.environ, {"HERMES_HOME": tmp}, clear=False):
+            with patch.dict(os.environ, {"ELNOX_HOME": tmp}, clear=False):
                 adapter = FeishuAdapter(PlatformConfig())
 
                 async def _run() -> tuple[str, str]:
@@ -1248,7 +1248,7 @@ class TestAdapterBehavior(unittest.TestCase):
         from feishu_plugin.adapter import FeishuAdapter
 
         with tempfile.TemporaryDirectory() as temp_home:
-            with patch.dict(os.environ, {"HERMES_HOME": temp_home}, clear=False):
+            with patch.dict(os.environ, {"ELNOX_HOME": temp_home}, clear=False):
                 first = FeishuAdapter(PlatformConfig())
                 self.assertFalse(asyncio.run(first._is_duplicate("om_same")))
                 second = FeishuAdapter(PlatformConfig())
@@ -1622,7 +1622,7 @@ class TestDedupTTL(unittest.TestCase):
         from feishu_plugin.adapter import FeishuAdapter
 
         with tempfile.TemporaryDirectory() as temp_home:
-            with _clean_env(HERMES_HOME=temp_home):
+            with _clean_env(ELNOX_HOME=temp_home):
                 adapter = FeishuAdapter(PlatformConfig())
                 adapter._dedup_state_path.parent.mkdir(parents=True, exist_ok=True)
                 adapter._dedup_state_path.write_text(

@@ -3,7 +3,7 @@
 Some binds name a host path that configuration or the environment chose
 rather than the backend: the trust-anchor files of CA_BUNDLE_VARS
 (SSL_CERT_FILE and the rest), the elnox scratch directory under
-HERMES_HOME, the profile home under ``terminal.home_mode: profile`` and
+ELNOX_HOME, the profile home under ``terminal.home_mode: profile`` and
 the operator's ``binds`` setting. bwrap resolves a bind
 source on the host at every spawn, with symlinks followed, so a name that
 leads into a hidden path mounts that path, and a name that lies in a
@@ -50,7 +50,7 @@ class BindGuard:
 
     *secret*: credential stores (the HOME denylist and the paths the file
     safety policy refuses); never bound.
-    *hermes_homes*: HERMES_HOME and the default HOME/.hermes, hidden as a
+    *elnox_homes*: ELNOX_HOME and the default HOME/.hermes, hidden as a
     whole; a bind resolving inside one is refused unless it lies under a
     public root the caller names (the Python environment elnox runs from,
     the scratch directory itself).
@@ -70,7 +70,7 @@ class BindGuard:
     """
 
     secret: tuple[str, ...] = ()
-    hermes_homes: tuple[str, ...] = ()
+    elnox_homes: tuple[str, ...] = ()
     masks: tuple[str, ...] = ()
     writable: tuple[str, ...] = ()
     home_root: str | None = None
@@ -141,11 +141,11 @@ def _refusal(
     for secret in guard.secret:
         if _is_within(real, secret):
             return f"{real} lies in {secret}, a credential store the sandbox hides"
-    for hermes_home in guard.hermes_homes:
-        if _is_within(real, hermes_home):
-            if any(_is_within(real, p) and _strictly_within(p, hermes_home) for p in public):
+    for elnox_home in guard.elnox_homes:
+        if _is_within(real, elnox_home):
+            if any(_is_within(real, p) and _strictly_within(p, elnox_home) for p in public):
                 return None
-            return f"{real} lies in the elnox home {hermes_home}, which the sandbox hides"
+            return f"{real} lies in the elnox home {elnox_home}, which the sandbox hides"
     unit = guard.home_hidden_unit(real)
     if unit is not None:
         entry = "a dot entry" if unit.startswith(".") else "an entry"
@@ -154,7 +154,7 @@ def _refusal(
             f"hides (add {unit!r} to {bubblewrap_home.ALLOW_KEY} to show it)"
         )
     if os.path.isdir(real):
-        for inner in (*guard.secret, *guard.hermes_homes, *((guard.home_root,) if guard.home_root else ())):
+        for inner in (*guard.secret, *guard.elnox_homes, *((guard.home_root,) if guard.home_root else ())):
             if _is_within(inner, real):
                 return f"{real} holds {inner}, which the sandbox hides"
     return None

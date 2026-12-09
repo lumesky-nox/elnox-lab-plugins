@@ -13,8 +13,8 @@ exactly that session's unit — no global resets on unrelated writes.
 Scope: a process-local dict plus an atomic JSON sidecar, so warm units
 survive gateway restarts; one shared lock makes concurrent scans reuse each
 other's work, and each ``cache_dir`` gets its own instance, so profiles (and
-``HERMES_HOME`` switches) never share units. The sidecar lives under
-``HERMES_HOME/cache/memory-wiki/``. The store is bounded by unit count and
+``ELNOX_HOME`` switches) never share units. The sidecar lives under
+``ELNOX_HOME/cache/memory-wiki/``. The store is bounded by unit count and
 serialized size; least-recently-active units are evicted first.
 """
 
@@ -255,7 +255,7 @@ def default_cache(cache_dir: str | Path | None = None) -> SessionUnitCache:
 
     Each resolved
     directory owns one stable instance under a shared lock, so a fresh
-    ``HERMES_HOME`` (tests, profile switch) never swaps out another profile's
+    ``ELNOX_HOME`` (tests, profile switch) never swaps out another profile's
     cache with dirty units pending — every owner keeps flushing its own
     sidecar, and profiles never share units.
     """

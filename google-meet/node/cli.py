@@ -20,7 +20,7 @@ def register_cli(subparser: argparse.ArgumentParser) -> None:
     run = sp.add_parser("run", help="Start a node server on this machine.")
     run.add_argument("--host", default="127.0.0.1")
     run.add_argument("--port", type=int, default=18789)
-    run.add_argument("--display-name", default="hermes-meet-node")
+    run.add_argument("--display-name", default="elnox-meet-node")
     run.add_argument("--certfile", help="TLS certificate chain (required with --keyfile outside loopback)")
     run.add_argument("--keyfile", help="TLS private key (required with --certfile outside loopback)")
     sp.add_parser("list", help="List approved remote nodes.")

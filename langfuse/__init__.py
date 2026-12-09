@@ -2,7 +2,7 @@
 
 Official catalog plugin (formerly bundled with Hermes as ``observability/langfuse``).
 Activated via ``plugins.enabled``; hooks are inert without the ``langfuse`` SDK
-and credentials. Env: HERMES_LANGFUSE_PUBLIC_KEY / SECRET_KEY (required),
+and credentials. Env: ELNOX_LANGFUSE_PUBLIC_KEY / SECRET_KEY (required),
 BASE_URL, ENV, RELEASE, SAMPLE_RATE, MAX_CHARS (12000), MAX_DEPTH (4), DEBUG, and CAPTURE =
 metadata (sizes/ids/usage only) | sanitized (default: secret redaction +
 truncation) | full (truncated raw content). Config: plugins.entries.langfuse.settings.
@@ -94,8 +94,8 @@ _READ_FILE_META_KEYS = ("total_lines", "file_size", "truncated", "is_binary", "i
 # template value: the SDK accepts it at construction time but silently drops
 # every trace at flush time (#23823).
 _LANGFUSE_KEY_PREFIXES: dict[str, str] = {
-    "HERMES_LANGFUSE_PUBLIC_KEY": "pk-lf-",
-    "HERMES_LANGFUSE_SECRET_KEY": "sk-lf-",
+    "ELNOX_LANGFUSE_PUBLIC_KEY": "pk-lf-",
+    "ELNOX_LANGFUSE_SECRET_KEY": "sk-lf-",
 }
 # Right-prefix templates are placeholders too: the docs print the keys as literally
 # ``pk-lf-...`` and that paste passes the prefix check (hermes-agent#51399). Matched on the
@@ -154,7 +154,7 @@ def _default_environment() -> str:
 
 
 def _debug(message: str) -> None:
-    if _env("HERMES_LANGFUSE_DEBUG").lower() in {"1", "true", "yes", "on"}:
+    if _env("ELNOX_LANGFUSE_DEBUG").lower() in {"1", "true", "yes", "on"}:
         logger.info("Langfuse tracing: %s", message)
 
 
@@ -179,7 +179,7 @@ def _deployment_labels() -> dict[str, str]:
     ``resourceAttributes``. ``service`` is that same resource name. Read per turn: ``ctx.get_config``
     resolves the served profile's config.yaml under multiplexing.
     """
-    labels = {"service": _env("OTEL_SERVICE_NAME") or "hermes-agent"}
+    labels = {"service": _env("OTEL_SERVICE_NAME") or "elnox"}
     if _PLUGIN_CTX is not None and _PLUGIN_CTX.get_config(_HOST_LABEL_SETTING, False) is True:
         labels["host"] = socket.gethostname()
     return labels
@@ -195,13 +195,13 @@ def _capture_mode() -> str:
     can flip modes. Invalid values warn once and fall back to the default (never
     capture more than the operator intended)."""
     global _warned_invalid_capture
-    value = _env("HERMES_LANGFUSE_CAPTURE").lower()
+    value = _env("ELNOX_LANGFUSE_CAPTURE").lower()
     if not value or value in _CAPTURE_MODES:
         return value or _DEFAULT_CAPTURE_MODE
     if not _warned_invalid_capture:
         _warned_invalid_capture = True
         logger.warning(
-            "Langfuse plugin: invalid HERMES_LANGFUSE_CAPTURE=%r, falling back "
+            "Langfuse plugin: invalid ELNOX_LANGFUSE_CAPTURE=%r, falling back "
             "to %r (valid: %s)",
             value, _DEFAULT_CAPTURE_MODE, ", ".join(_CAPTURE_MODES),
         )
@@ -352,15 +352,15 @@ def _build_client() -> Optional[Langfuse]:
         )
         return None
 
-    public_key, secret_key = (_secret(f"HERMES_LANGFUSE_{n}") or _secret(f"LANGFUSE_{n}") for n in ("PUBLIC_KEY", "SECRET_KEY"))
+    public_key, secret_key = (_secret(f"ELNOX_LANGFUSE_{n}") or _secret(f"LANGFUSE_{n}") for n in ("PUBLIC_KEY", "SECRET_KEY"))
     if not (public_key and secret_key):
         # Enabled but half/un-configured used to return with zero log output, so a placeholder
         # public key with the secret unset dropped every trace silently (hermes-agent#98631).
-        missing = [name for name, value in (("HERMES_LANGFUSE_PUBLIC_KEY", public_key),
-                                            ("HERMES_LANGFUSE_SECRET_KEY", secret_key)) if not value]
+        missing = [name for name, value in (("ELNOX_LANGFUSE_PUBLIC_KEY", public_key),
+                                            ("ELNOX_LANGFUSE_SECRET_KEY", secret_key)) if not value]
         logger.warning(
             "Langfuse plugin: missing credentials (%s), traces will NOT be emitted. Set both "
-            "HERMES_LANGFUSE_PUBLIC_KEY and HERMES_LANGFUSE_SECRET_KEY, or disable the plugin "
+            "ELNOX_LANGFUSE_PUBLIC_KEY and ELNOX_LANGFUSE_SECRET_KEY, or disable the plugin "
             "(`elnox plugins disable langfuse`) to silence this warning.",
             ", ".join(missing),
         )
@@ -371,16 +371,16 @@ def _build_client() -> Optional[Langfuse]:
     # Only Langfuse Cloud guarantees the pk-lf-/sk-lf- format: a custom endpoint may issue
     # operator-defined keys and authenticates them itself (hermes-agent#72484), so there a wrong
     # prefix only warns (self-hosted Langfuse issues pk-lf-/sk-lf- too) and templates still refuse.
-    base_url = _secret("HERMES_LANGFUSE_BASE_URL") or _secret("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com"
+    base_url = _secret("ELNOX_LANGFUSE_BASE_URL") or _secret("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com"
     host = (urlsplit(base_url).hostname or "").rstrip(".")
     cloud = host == "langfuse.com" or host.endswith(".langfuse.com")
-    keys = (("HERMES_LANGFUSE_PUBLIC_KEY", public_key), ("HERMES_LANGFUSE_SECRET_KEY", secret_key))
+    keys = (("ELNOX_LANGFUSE_PUBLIC_KEY", public_key), ("ELNOX_LANGFUSE_SECRET_KEY", secret_key))
     placeholder_issues = [issue for name, value in keys if (issue := _validate_langfuse_key(name, value, require_prefix=cloud))]
     if placeholder_issues:
         logger.warning(
             "Langfuse plugin: credentials look like placeholders, traces will "
             "NOT be emitted (%s). Set real Langfuse keys (pk-lf-... / sk-lf-...) "
-            "or unset HERMES_LANGFUSE_PUBLIC_KEY / HERMES_LANGFUSE_SECRET_KEY to "
+            "or unset ELNOX_LANGFUSE_PUBLIC_KEY / ELNOX_LANGFUSE_SECRET_KEY to "
             "silence this warning.",
             "; ".join(placeholder_issues),
         )
@@ -399,15 +399,15 @@ def _build_client() -> Optional[Langfuse]:
     environment = _secret("LANGFUSE_TRACING_ENVIRONMENT") or _default_environment()
     for key, name, default in (("base_url", "BASE_URL", "https://cloud.langfuse.com"),
                                ("environment", "ENV", environment), ("release", "RELEASE", "")):
-        value = _secret(f"HERMES_LANGFUSE_{name}") or _secret(f"LANGFUSE_{name}") or default
+        value = _secret(f"ELNOX_LANGFUSE_{name}") or _secret(f"LANGFUSE_{name}") or default
         if value:
             kwargs[key] = value
-    sample_rate = _secret("HERMES_LANGFUSE_SAMPLE_RATE")
+    sample_rate = _secret("ELNOX_LANGFUSE_SAMPLE_RATE")
     if sample_rate:
         try:
             kwargs["sample_rate"] = float(sample_rate)
         except ValueError:
-            logger.warning("Invalid HERMES_LANGFUSE_SAMPLE_RATE=%r", sample_rate)
+            logger.warning("Invalid ELNOX_LANGFUSE_SAMPLE_RATE=%r", sample_rate)
 
     # The SDK's OTel resource falls back to service.name=unknown_service, so every agent's traces
     # landed unattributed (hermes-agent#58322). Default only: an operator's OTEL_SERVICE_NAME or
@@ -415,7 +415,7 @@ def _build_client() -> Optional[Langfuse]:
     # construction, so it is set only for that call: children (terminal, MCP) must not inherit it.
     default_service = "OTEL_SERVICE_NAME" not in os.environ and "service.name=" not in os.environ.get("OTEL_RESOURCE_ATTRIBUTES", "")
     if default_service:
-        os.environ["OTEL_SERVICE_NAME"] = "hermes-agent"
+        os.environ["OTEL_SERVICE_NAME"] = "elnox"
     try:
         return Langfuse(**kwargs)
     except Exception as exc:  # pragma: no cover - fail-open
@@ -560,7 +560,7 @@ def _normalize_payload(value: Any, *, tool_name: str = "", args: Any = None) -> 
 
 @functools.lru_cache(maxsize=8)
 def _resolve_max_depth(configured_depth: str) -> int:
-    """Parse ``HERMES_LANGFUSE_MAX_DEPTH``; an invalid value warns ONCE per distinct value.
+    """Parse ``ELNOX_LANGFUSE_MAX_DEPTH``; an invalid value warns ONCE per distinct value.
     Cached on the raw string (not at import) so a long-lived process still picks up a changed
     env var, while a bad value no longer logs one warning per captured prompt/tool payload."""
     try:
@@ -569,13 +569,13 @@ def _resolve_max_depth(configured_depth: str) -> int:
             raise ValueError
         return max_depth
     except ValueError:
-        logger.warning("Invalid HERMES_LANGFUSE_MAX_DEPTH=%r; use a non-negative integer. Falling back to 4.", configured_depth)
+        logger.warning("Invalid ELNOX_LANGFUSE_MAX_DEPTH=%r; use a non-negative integer. Falling back to 4.", configured_depth)
         return 4
 
 
 @functools.lru_cache(maxsize=8)
 def _resolve_max_chars(configured_chars: str) -> int:
-    """Parse ``HERMES_LANGFUSE_MAX_CHARS`` like ``_resolve_max_depth``: an invalid value warns ONCE
+    """Parse ``ELNOX_LANGFUSE_MAX_CHARS`` like ``_resolve_max_depth``: an invalid value warns ONCE
     per distinct value and falls back to 12000 instead of raising on every captured payload."""
     try:
         max_chars = int(configured_chars)
@@ -583,16 +583,16 @@ def _resolve_max_chars(configured_chars: str) -> int:
             raise ValueError
         return max_chars
     except ValueError:
-        logger.warning("Invalid HERMES_LANGFUSE_MAX_CHARS=%r; use a non-negative integer. Falling back to 12000.", configured_chars)
+        logger.warning("Invalid ELNOX_LANGFUSE_MAX_CHARS=%r; use a non-negative integer. Falling back to 12000.", configured_chars)
         return 12000
 
 
 def _safe_value(value: Any, *, max_chars: Optional[int] = None, depth: int = 0,
                 parse_json_strings: bool = False, max_depth: Optional[int] = None) -> Any:
     if max_chars is None:
-        max_chars = _resolve_max_chars(_env("HERMES_LANGFUSE_MAX_CHARS", "12000") or "12000")
+        max_chars = _resolve_max_chars(_env("ELNOX_LANGFUSE_MAX_CHARS", "12000") or "12000")
     if max_depth is None:
-        max_depth = _resolve_max_depth(_env("HERMES_LANGFUSE_MAX_DEPTH", "4") or "4")
+        max_depth = _resolve_max_depth(_env("ELNOX_LANGFUSE_MAX_DEPTH", "4") or "4")
     if depth > max_depth:
         return "<max-depth>"
     if value is None or isinstance(value, (int, float, bool)):
@@ -802,7 +802,7 @@ def _trace_tags(platform: str) -> list[str]:
     parsed out of the session id, so legacy job ids and look-alike sessions need no special case."""
     platform = (platform or "").strip().lower()
     cron = _PLUGIN_CTX.current_cron_execution() if _PLUGIN_CTX is not None else None
-    return ["hermes", "langfuse", *([f"platform:{platform}"] if platform else []),
+    return ["elnox", "langfuse", *([f"platform:{platform}"] if platform else []),
             f"trigger:{'cron' if platform == 'cron' else 'interactive'}", *([f"cron-job:{cron.job_id}"] if cron else [])]
 
 
@@ -827,7 +827,7 @@ def _start_root_trace(task_key: str, *, task_id: str, session_id: str, platform:
                                 ("kanban_run_id", _env("ELNOX_KANBAN_RUN_ID"))) if v}
     labels = _deployment_labels()
     metadata = {
-        "source": "hermes", "task_id": task_id, "turn_id": turn_id, "api_request_id": api_request_id,
+        "source": "elnox", "task_id": task_id, "turn_id": turn_id, "api_request_id": api_request_id,
         "platform": platform, "provider": provider, "model": model, "api_mode": api_mode,
         "capture_mode": _capture_mode(), "profile": profile, **kanban, **labels,
     }

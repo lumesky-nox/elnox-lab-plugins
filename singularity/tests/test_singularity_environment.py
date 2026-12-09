@@ -23,9 +23,9 @@ def started(monkeypatch, tmp_path):
     monkeypatch.setattr(singularity_env.SingularityEnvironment, "init_session", lambda self: None)
     import terminal_backends.credential_files as cf
     monkeypatch.setattr(cf, "get_credential_file_mounts",
-                        lambda: [{"host_path": "/h/creds.json", "container_path": "/root/.hermes/creds.json"}])
+                        lambda: [{"host_path": "/h/creds.json", "container_path": "/root/.elnox/creds.json"}])
     monkeypatch.setattr(cf, "get_skills_directory_mount",
-                        lambda *a, **k: [{"host_path": "/h/skills", "container_path": "/root/.hermes/skills"}])
+                        lambda *a, **k: [{"host_path": "/h/skills", "container_path": "/root/.elnox/skills"}])
 
     def make(**kwargs):
         env = singularity_env.SingularityEnvironment(image="docker://python:3.12", **kwargs)

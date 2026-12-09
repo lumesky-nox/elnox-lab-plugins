@@ -1,7 +1,7 @@
 """``/delegation`` against core's real ``ctx.delegation_backends`` and real choice picker.
 
 Skips on a core without them (``agent.delegation_backends.DelegationBackends``,
-``elnox_cli.plugin_choices``). The plugin is installed into a temp ``HERMES_HOME``, loaded by core's
+``elnox_cli.plugin_choices``). The plugin is installed into a temp ``ELNOX_HOME``, loaded by core's
 ``PluginManager``, and its registered handler is called through ``invoke_plugin_command`` with a real
 asker bound (or none, as on a surface that cannot ask), the way a surface does.
 
@@ -34,7 +34,7 @@ before_apply_now = pytest.mark.skipif(APPLY_NOW, reason="core with set_global_ba
 def handler(tmp_path, plugin_root):
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".hermes"
+    home = tmp_path / "os-home" / ".elnox"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({
@@ -133,7 +133,7 @@ def _task_choices(agent):
 def test_now_rebuilds_this_sessions_delegate_task_at_its_next_turn_and_a_plain_save_does_not(handler,
                                                                                             monkeypatch):
     from agent.delegation_backends import apply_requested_tool_rebuild  # what core runs at turn start
-    monkeypatch.delenv("HERMES_SESSION_KEY", raising=False)  # the session is the agent's (session_id KEY)
+    monkeypatch.delenv("ELNOX_SESSION_KEY", raising=False)  # the session is the agent's (session_id KEY)
     fn, home = handler
     agent = _agent()
     assert "option" not in _task_choices(agent)

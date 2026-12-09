@@ -1,9 +1,0 @@
-{
-  "skills/define-security-policy/SKILL.md": "68c2e80fe9db7cfb578f886e44ce5f955fc85bd34a104b92515aff5fc5276314",
-  "skills/fix-finding/SKILL.md": "f7a084e21cf5d68007d75affd8f92173acc1d326598fc2e1bb83feeedf5166ea",
-  "skills/security-audit/SKILL.md": "1dfad8d3ba791b5655e4c4d845e4040cadd618532a6b83004fe0c6b5202fff64",
-  "skills/security-diff-review/SKILL.md": "ca105cf9191b2c0b447c9accfe4f8fe1f50488b605290f5179787432e76abaa9",
-  "skills/threat-model/SKILL.md": "0f39c321ab38e6b8cb462f5837f1b209adbb7fc20e63275156fd15ce06125163",
-  "skills/validate-finding/SKILL.md": "51852312d601403c6f50893b34ed660b072e1cd94bd042952a9ff0b8e9973b66",
-  "skills/verify-fix/SKILL.md": "5c9d3f4d5b1f058ed0ac70992b074729be95278d0735ffe65686ec73870b3e02"
-}

@@ -6,11 +6,11 @@ description: >
   Weixin (personal WeChat) gateway adapter for elnox agent over Tencent's
   iLink Bot API. Long-polls getupdates for inbound messages, echoes each
   peer's context_token on replies, and moves media through the AES-128-ECB
-  encrypted CDN. `hermes gateway setup` performs the iLink QR login. Formerly
+  encrypted CDN. `elnox gateway setup` performs the iLink QR login. Formerly
   built into elnox core.
 author: NousResearch
 homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/weixin
-requires_hermes: ">=0.22.3"
+requires_elnox: ">=0.22.3"
 provides_tools: []
 provides_hooks: []
 requires_env:

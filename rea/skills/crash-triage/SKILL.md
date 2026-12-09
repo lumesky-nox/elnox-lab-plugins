@@ -45,7 +45,7 @@ provider is unavailable, follow that skill's connection and recovery guide.
 pwntools Python in `REA_PWNTOOLS_PYTHON` (pwntools 4.15.0, pyelftools 0.33,
 Unicorn 2.1.2). REA never installs it, and neither should you without asking.
 elnox passes MCP servers only a small set of environment variables, so the
-user sets it in the elnox profile's `.env` (`~/.hermes/.env`), not just in a
+user sets it in the elnox profile's `.env` (`~/.elnox/.env`), not just in a
 shell. If REA reports `provider_unavailable`, that is the usual cause: say so,
 and continue with the helper and gdb.
 

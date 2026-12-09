@@ -11,7 +11,7 @@ def test_baseline_editor_and_preset_crud(tmp_path, monkeypatch, seam):
         monkeypatch.delattr(config, "update_user_config", raising=False)
     else:
         monkeypatch.setattr(config, "update_user_config", None, raising=False)
-    path = tmp_path / "os-home" / ".hermes" / "config.yaml"
+    path = tmp_path / "os-home" / ".elnox" / "config.yaml"
     path.write_text("# preserve comment\nmodel:\n  default: main\ndelegation:\n  backend: default\n")
     option = {"name": "local", "description": "Local work", "model": "local-model",
               "base_url": "http://localhost:8080/v1", "api_key": "preserve-key"}
@@ -43,7 +43,7 @@ def test_baseline_editor_and_preset_crud(tmp_path, monkeypatch, seam):
 @pytest.mark.parametrize("bad", ["delegation: [", "- not-a-mapping\n", "model: kept\nmodel: duplicate\n"])
 def test_baseline_bad_config_refused_without_write(tmp_path, monkeypatch, bad):
     monkeypatch.delattr(config, "update_user_config", raising=False)
-    path = tmp_path / "os-home" / ".hermes" / "config.yaml"
+    path = tmp_path / "os-home" / ".elnox" / "config.yaml"
     path.write_text(bad)
     before = path.read_bytes()
     for operation in (lambda: store.set_mode("model_map"),
@@ -59,7 +59,7 @@ def test_baseline_managed_config_refused(tmp_path, monkeypatch):
     monkeypatch.delattr(config, "update_user_config", raising=False)
     monkeypatch.setattr(config, "is_managed", lambda: True)
     monkeypatch.setattr(config, "format_managed_message", lambda action: f"managed: {action}")
-    path = tmp_path / "os-home" / ".hermes" / "config.yaml"
+    path = tmp_path / "os-home" / ".elnox" / "config.yaml"
     path.write_text("delegation:\n  backend: default\n")
     before = path.read_bytes()
     with pytest.raises(RuntimeError, match="managed: change delegation settings"):
@@ -69,7 +69,7 @@ def test_baseline_managed_config_refused(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("error", [RuntimeError("transaction failed"), ValueError("mutation refused")])
 def test_public_transaction_errors_never_fall_back(tmp_path, monkeypatch, error):
-    path = tmp_path / "os-home" / ".hermes" / "config.yaml"
+    path = tmp_path / "os-home" / ".elnox" / "config.yaml"
     path.write_text("delegation:\n  backend: default\n")
     before = path.read_bytes()
     calls = []
@@ -96,7 +96,7 @@ def test_writer_uses_host_bound_profile_not_launch_environment(tmp_path, monkeyp
 
     if baseline:
         monkeypatch.delattr(config, "update_user_config", raising=False)
-    launch = tmp_path / "os-home" / ".hermes" / "config.yaml"
+    launch = tmp_path / "os-home" / ".elnox" / "config.yaml"
     launch.write_text("delegation:\n  backend: default\n")
     work = tmp_path / "work"
     work.mkdir()

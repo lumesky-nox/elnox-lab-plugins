@@ -36,22 +36,14 @@ def _terminal_config() -> dict:
     return terminal if isinstance(terminal, dict) else {}
 
 
-def _default_image() -> str:
-    # Shared upstream image until an operator configures a qualified elnox image.
-    from elnox_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
-    return f"docker://{DEFAULT_SANDBOX_IMAGE}"
-
-
 def configured_image() -> str:
     """``terminal.singularity_image`` from config.yaml, else ``TERMINAL_SINGULARITY_IMAGE`` (env or the
-    profile's ``.env``), else the shared upstream sandbox image. config.yaml wins over the env var, as it did
-    while core bridged the key."""
+    profile's ``.env``). An empty result means the operator has not configured an image."""
     value = _terminal_config().get("singularity_image")
     if value is None or not str(value).strip():
         from elnox_cli.config import get_env_value
         value = get_env_value("TERMINAL_SINGULARITY_IMAGE")
-    value = str(value or "").strip()
-    return value or _default_image()
+    return str(value or "").strip()
 
 
 def as_apptainer_ref(image: str) -> str:
@@ -66,7 +58,10 @@ def as_apptainer_ref(image: str) -> str:
 def resolve_image(image: Optional[str]) -> str:
     """The image for a new instance: the per-task override elnox passes (batch runs register
     ``singularity_image``), else :func:`configured_image`."""
-    return as_apptainer_ref((image or "").strip() or configured_image())
+    selection = (image or "").strip() or configured_image()
+    if not selection:
+        raise ValueError("Singularity requires an image. Set terminal.singularity_image to a qualified SIF or OCI reference.")
+    return as_apptainer_ref(selection)
 
 
 class SingularityProvider(TerminalEnvironmentProvider):
@@ -117,16 +112,18 @@ class SingularityProvider(TerminalEnvironmentProvider):
         return True
 
     def probe(self) -> tuple[str, str]:
-        if self.is_available():
-            return ("ready", "")
-        return ("needs_setup", "Neither singularity nor apptainer found on PATH.")
+        if not self.is_available():
+            return ("needs_setup", "Neither singularity nor apptainer found on PATH.")
+        if not configured_image():
+            return ("needs_setup", "Set terminal.singularity_image to a qualified image.")
+        return ("ready", "")
 
     def setup_instructions(self) -> list[str]:
         exe = find_singularity_executable()
         lines = [f"Found {exe}." if exe else f"Singularity/Apptainer not found in PATH! Install: {_INSTALL_URL}"]
-        image = as_apptainer_ref(configured_image())
-        origin = " (upstream default)" if image == _default_image() else ""
-        lines.append(f"Image: {image}{origin}. Set an explicit image with "
+        configured = configured_image()
+        image = as_apptainer_ref(configured) if configured else "unconfigured"
+        lines.append(f"Image: {image}. Set an explicit image with "
                      "`elnox config set terminal.singularity_image <image>`.")
         return lines
 
@@ -140,9 +137,10 @@ class SingularityProvider(TerminalEnvironmentProvider):
                            **kwargs: Any):
         from .singularity_env import SingularityEnvironment, check_disk_usage_warning
         cc = container_config or {}
+        selected = resolve_image(image)
         check_disk_usage_warning()
         return SingularityEnvironment(
-            image=resolve_image(image), cwd=cwd, timeout=timeout,
+            image=selected, cwd=cwd, timeout=timeout,
             cpu=cc.get("container_cpu", 1), memory=cc.get("container_memory", 5120),
             disk=cc.get("container_disk", 51200), persistent_filesystem=cc.get("container_persistent", True),
             task_id=task_id)

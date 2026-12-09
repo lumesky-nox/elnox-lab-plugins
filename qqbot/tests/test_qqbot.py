@@ -286,9 +286,9 @@ class TestResolveSTTConfig:
                 posted.append(kwargs)
                 return httpx.Response(200, json={"text": "hi"}, request=httpx.Request("POST", url))
 
-        # Keep the fixture's HERMES_HOME: the adapter resolves its dedup state path at construction, and on
-        # Windows an environment with neither HERMES_HOME nor USERPROFILE has no home to fall back to.
-        with mock.patch.dict(os.environ, {"HERMES_HOME": os.environ["HERMES_HOME"]}, clear=True):
+        # Keep the fixture's ELNOX_HOME: the adapter resolves its dedup state path at construction, and on
+        # Windows an environment with neither ELNOX_HOME nor USERPROFILE has no home to fall back to.
+        with mock.patch.dict(os.environ, {"ELNOX_HOME": os.environ["ELNOX_HOME"]}, clear=True):
             for stt, expected in (({"apiKey": "k", "provider": "zai"}, 60.0),
                                   ({"apiKey": "k", "provider": "zai", "timeout": "95"}, 95.0)):
                 adapter = self._make_adapter(app_id="a", client_secret="b", stt=stt)
@@ -938,13 +938,13 @@ class TestDefaultInteractionDispatch:
 
     @pytest.mark.asyncio
     async def test_update_prompt_click_writes_response_file(self, tmp_path, monkeypatch):
-        """update_prompt:y click writes 'y' to ~/.hermes/.update_response."""
+        """update_prompt:y click writes 'y' to ~/.elnox/.update_response."""
         adapter = self._make_adapter()
-        hermes_home = tmp_path / "hermes_home"
-        hermes_home.mkdir()
+        elnox_home = tmp_path / "elnox_home"
+        elnox_home.mkdir()
         monkeypatch.setattr(
             "elnox_constants.get_elnox_home",
-            lambda: hermes_home,
+            lambda: elnox_home,
         )
 
         from qqbot_plugin.keyboards import parse_interaction_event
@@ -954,7 +954,7 @@ class TestDefaultInteractionDispatch:
         })
         await adapter._default_interaction_dispatch(event)
 
-        response = hermes_home / ".update_response"
+        response = elnox_home / ".update_response"
         assert response.exists()
         assert response.read_text() == "y"
 

@@ -213,12 +213,12 @@ def _preset(words: list[str], section: Mapping[str, Any], session_key: str,
                 "Older elnox versions that do not pin route settings may use the saved models "
                 "in existing chats before then; update elnox for next-session isolation.")
     if api is None:
-        return f"{head} for the next session (/new). Applying it now needs a newer Hermes."
+        return f"{head} for the next session (/new). Applying it now needs a newer elnox."
     try:
         api.set_global_backend("model_map", session_key=session_key, apply_now=True)
     except TypeError as exc:
         if "apply_now" in str(exc) and ("unexpected keyword" in str(exc) or "keyword argument" in str(exc)):
-            return f"{head} for the next session (/new). Applying it now needs a newer Hermes."
+            return f"{head} for the next session (/new). Applying it now needs a newer elnox."
         return f"{head}, but applying it now failed: {exc}"
     except (ValueError, PermissionError, RuntimeError, OSError) as exc:
         return f"{head}, but applying it now failed: {exc}"
@@ -258,6 +258,6 @@ def _switch(mode: str, now: bool, section: Mapping[str, Any], saved: str, api, s
         return (f"{head}, saved and applied to this chat: its tools are rebuilt for it at your next message "
                 f"(one prompt-cache break).{note}")
     if now:
-        return f"{head}, saved for the next session (/new). Applying it to this chat needs a newer Hermes.{note}"
+        return f"{head}, saved for the next session (/new). Applying it to this chat needs a newer elnox.{note}"
     return (f"{head}, saved. It takes effect from the next session (/new); this chat's tools keep the previous "
             f"mode's choices until then (add --now to apply it here, which rebuilds this chat's tools once).{note}")

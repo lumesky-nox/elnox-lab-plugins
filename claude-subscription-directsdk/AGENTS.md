@@ -4,7 +4,7 @@ Standalone elnox model-provider plugin: elnox talks to a native Claude Code chil
 loopback relay, on the user's Claude subscription. `model_catalog.py` is the pinned route table,
 `__init__.py` is the provider profile elnox core queries, `directsdk.py` is the transport,
 `admission.py` is the single-request gate. Tests import elnox core from a checkout
-(`HERMES_AGENT_REPO`, default `~/.hermes/hermes-agent`).
+(`ELNOX_AGENT_REPO`, default `~/elnox`).
 
 ## Invariant: elnox core never guesses a window for a route we serve
 
@@ -62,7 +62,7 @@ The original Hermes distribution used an upstream catalog pin separate from the 
 ## Verification
 
 ```
-HERMES_AGENT_REPO=~/.hermes/hermes-agent python -m pytest -q
+ELNOX_AGENT_REPO=~/elnox python -m pytest -q
 ```
 
 The upstream suite covered Ubuntu, macOS and Windows. Integration verification for this repository is tracked separately.

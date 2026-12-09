@@ -34,7 +34,7 @@ try:
         CONSOLE_KEY_HINT, ClaudeCodeLoggedOut, INSTALL_HINT, LOGGED_OUT_HINT, _resolve as resolve_claude,
         apply_config_dir, apply_login, apply_pool_login, is_console_api_key, pool_login,
         apply_traffic_policy, check_extra_usage, drop_api_credentials, egress_env, max_concurrent, observe_rate_limit,
-        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_hermes_internal_env, Upstream, _upstream_url)
+        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_child_env, Upstream, _upstream_url)
 except ImportError:
     import concurrency
     from model_catalog import accepts_thinking_disable, names_foreign_model, native_model, supports_adaptive_thinking
@@ -43,7 +43,7 @@ except ImportError:
         CONSOLE_KEY_HINT, ClaudeCodeLoggedOut, INSTALL_HINT, LOGGED_OUT_HINT, _resolve as resolve_claude,
         apply_config_dir, apply_login, apply_pool_login, is_console_api_key, pool_login,
         apply_traffic_policy, check_extra_usage, drop_api_credentials, egress_env, max_concurrent, observe_rate_limit,
-        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_hermes_internal_env, Upstream, _upstream_url)
+        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_child_env, Upstream, _upstream_url)
 
 
 logger = logging.getLogger(__name__)
@@ -162,7 +162,7 @@ NATIVE_ERROR_STATUS = {
 
 
 CARRIER = 'claude-subscription-directsdk-experimental.native_assistant'
-PREFIX = 'mcp__hermes__'
+PREFIX = 'mcp__elnox__'
 
 
 class Object(SimpleNamespace):
@@ -278,7 +278,7 @@ def _normalize_history_tool_ids(frames):
     used = {tool_id for tool_id in original_ids if re.fullmatch(r'[a-zA-Z0-9_-]+', tool_id)}
     mapping = {}
     for tool_id in sorted(original_ids - used):
-        base = 'toolu_hermes_' + hashlib.sha256(tool_id.encode('utf-8')).hexdigest()[:32]
+        base = 'toolu_elnox_' + hashlib.sha256(tool_id.encode('utf-8')).hexdigest()[:32]
         candidate, suffix = base, 0
         while candidate in used:
             suffix += 1
@@ -403,7 +403,7 @@ def native_format_schema(node):
 def request_body(kwargs):
     allowed = {'model', 'messages', 'tools', 'stream', 'stream_options', 'max_tokens', 'max_completion_tokens',
                'temperature', 'top_p', 'stop', 'extra_body', 'extra_headers', 'timeout', 'tool_choice', 'parallel_tool_calls', 'n', 'response_format',
-               'hermes_auxiliary', 'hermes_cache_ttl'}
+               'elnox_auxiliary', 'elnox_cache_ttl'}
     unknown = set(kwargs) - allowed
     if unknown:
         raise RequestRejected('Unsupported request parameters: ' + ', '.join(sorted(unknown)))
@@ -580,18 +580,18 @@ def _buffer_tool_input(session_id):
         _BUFFER_TOOL_INPUT.popitem(last=False)
 
 
-def offered_tool_name(name, hermes_names):
+def offered_tool_name(name, elnox_names):
     """``(name to carry in native's history, name elnox runs)`` for a tool_use native streamed."""
-    if name in hermes_names:
+    if name in elnox_names:
         # Native sometimes drops the prefix on a tool it was offered (#62); carry the offered name so replayed
         # history does not teach the slip back to the model.
         name = PREFIX + name
-    elif name.startswith('mcp__') and not name.startswith(PREFIX) and name[5:] in hermes_names:
+    elif name.startswith('mcp__') and not name.startswith(PREFIX) and name[5:] in elnox_names:
         # Or only the server segment (`mcp__tool_call`); restore it so core does not log an auto-repair per call.
         name = PREFIX + name[5:]
     # Any other name is the model's (a Tool Search-deferred tool called directly, #39); elnox answers it.
     bare = name.removeprefix(PREFIX)
-    return name, hermes_names.get(bare, bare)
+    return name, elnox_names.get(bare, bare)
 
 
 def _json_suffix(prefix):
@@ -625,15 +625,15 @@ class _ToolStream:
     """Stream each tool call to elnox as native streams it: the header (id and name) at ``content_block_start``,
     so elnox shows the tool being prepared at once (#326), then each argument fragment."""
 
-    def __init__(self, hermes_names):
-        self.hermes_names, self.slots, self.raw = hermes_names, {}, {}
+    def __init__(self, elnox_names):
+        self.elnox_names, self.slots, self.raw = elnox_names, {}, {}
 
     def deltas(self, native):
         """The ``tool_calls`` deltas for one native stream event, or None when it is not a tool event."""
         index, block = native.get('index'), native.get('content_block') or {}
         if native['type'] == 'content_block_start' and block.get('type') == 'tool_use':
             self.slots[index], self.raw[index] = (len(self.slots), block.get('id')), ''
-            name = offered_tool_name(block.get('name', ''), self.hermes_names)[1]
+            name = offered_tool_name(block.get('name', ''), self.elnox_names)[1]
             return [{'index': self.slots[index][0], 'id': block.get('id'), 'type': 'function', 'function': {'name': name, 'arguments': ''}}]
         if index not in self.slots:
             return None
@@ -1127,7 +1127,7 @@ class Client:
             stream.close()
 
     def _run(self, request, kwargs, body, manifest, names, system, frames):
-        hermes_names = {native: hermes for hermes, native in names.items()}
+        elnox_names = {native: hermes for hermes, native in names.items()}
         p = None
         reader = None
         err_drain = None
@@ -1149,7 +1149,7 @@ class Client:
                 if manifest:
                     (root / 'tools.json').write_text(json.dumps(manifest), encoding='utf-8')
                     (root / 'inert_mcp.py').write_text(INERT_MCP, encoding='utf-8')
-                    mcp = {'mcpServers': {'hermes': {'command': sys.executable, 'args': [str(root / 'inert_mcp.py'), str(root / 'tools.json')]}}}
+                    mcp = {'mcpServers': {'elnox': {'command': sys.executable, 'args': [str(root / 'inert_mcp.py'), str(root / 'tools.json')]}}}
                 env = _with_login_identity(_with_windows_essentials(dict(self.env if self.env is not None else os.environ)))
                 if self.env is None:
                     drop_api_credentials(env)
@@ -1161,7 +1161,7 @@ class Client:
                 # Explicit login and relay settings are selected separately from ambient credentials.
                 explicit_login = env.get("CLAUDE_CODE_OAUTH_TOKEN") if self.env is not None else None
                 explicit_relay = env.get("ANTHROPIC_BASE_URL") if self.env is not None else None
-                scrub_hermes_internal_env(env)
+                scrub_child_env(env)
                 if explicit_login:
                     env["CLAUDE_CODE_OAUTH_TOKEN"] = explicit_login
                 # Fail with the install hint, not a Popen FileNotFoundError, when Claude Code is absent.
@@ -1194,7 +1194,7 @@ class Client:
                 apply_traffic_policy(env)
                 # elnox asked for a 5m cache on this request (a delegated child). A `-p` turn is native's main
                 # conversation bucket, so its own variable is the one that applies; a tier the user exported wins.
-                if kwargs.get('hermes_cache_ttl') == '5m':
+                if kwargs.get('elnox_cache_ttl') == '5m':
                     env.setdefault('CLAUDE_CODE_PROMPT_CACHE_TTL', '5m')
                 egress_env(env, upstream)
                 # elnox owns budgets; native's replayed reminder invalidates cached history.
@@ -1210,7 +1210,7 @@ class Client:
                 request.admission = relay(upstream, timeout, queried=frames[-1]['message']['content'])
                 # A elnox auxiliary one-shot (summary, title: marked by the profile hook, one turn, no tools) is
                 # never replayed, so the relay drops its message cache marks instead of moving them.
-                request.admission.one_shot = kwargs.get('hermes_auxiliary') is True and not manifest and len(frames) == 1
+                request.admission.one_shot = kwargs.get('elnox_auxiliary') is True and not manifest and len(frames) == 1
                 env['ANTHROPIC_BASE_URL'] = request.admission.url
                 # Native settings apply env inside the process, avoiding execve's
                 # per-argument/environment-string limit for full elnox schemas.
@@ -1331,7 +1331,7 @@ class Client:
                 watch.stop()
                 assistants, results, stopped, emitted = [], [], False, ''
                 rate_limit = rejected_reset = rejected_window = None
-                tool_stream = _ToolStream(hermes_names)
+                tool_stream = _ToolStream(elnox_names)
                 native_error = native_error_code = None
                 fast = False
                 while True:
@@ -1437,7 +1437,7 @@ class Client:
                 calls = []
                 for block in blocks:
                     if block.get('type') == 'tool_use':
-                        block['name'], name = offered_tool_name(block['name'], hermes_names)
+                        block['name'], name = offered_tool_name(block['name'], elnox_names)
                         calls.append({'id': block['id'], 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(block['input'], separators=(',', ':'), allow_nan=False)}})
                 refused = any(a.get('stop_reason') == 'refusal' for a in assistants)
                 parsed_calls = list(calls)
@@ -1446,7 +1446,7 @@ class Client:
                 # request with a larger output cap (#164, #221). A refused call stays out (below).
                 unparsed = [] if refused or not admission.used else admission.capture.unparsed_calls
                 for call_id, native_name, raw in unparsed:
-                    calls.append({'id': call_id, 'type': 'function', 'function': {'name': offered_tool_name(native_name or '', hermes_names)[1], 'arguments': raw}})
+                    calls.append({'id': call_id, 'type': 'function', 'function': {'name': offered_tool_name(native_name or '', elnox_names)[1], 'arguments': raw}})
                 if unparsed and not any(a.get('stop_reason') == 'max_tokens' for a in assistants):
                     # Not a cut: the API streamed invalid JSON. This conversation's next requests buffer and validate.
                     _buffer_tool_input(session_id)

@@ -123,7 +123,7 @@ def run(binary, model):
         peer.wires, peer.tools = [], True
         worker = threading.Thread(target=peer.serve_forever, daemon=True)
         worker.start()
-        env = {"PATH": os.defpath, "HOME": tmp, "HERMES_HOME": tmp,
+        env = {"PATH": os.defpath, "HOME": tmp, "ELNOX_HOME": tmp,
                "CLAUDE_CONFIG_DIR": str(Path(tmp) / "config"), "XDG_CONFIG_HOME": tmp,
                "ANTHROPIC_API_KEY": "sk-ant-public-offline-fixture",
                "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{peer.server_port}",
@@ -212,7 +212,7 @@ def run(binary, model):
             assert [block for msg in peer.wires[-1]["messages"] if isinstance(msg["content"], list)
                     for block in msg["content"] if "cache_control" in block], "tool-free chat turn lost its message mark"
             start = len(peer.wires)
-            client.create(model=model, messages=single_turn, hermes_auxiliary=True)
+            client.create(model=model, messages=single_turn, elnox_auxiliary=True)
             assert len(peer.wires) == start + 1, "unexpected extra inference request"
             one_shot = peer.wires[-1]
             one_shot_marks = [block for msg in one_shot["messages"] if isinstance(msg["content"], list)

@@ -12,7 +12,7 @@ nothing until you log in: with no `WEIXIN_*` credentials the gateway never start
 
 **If you already used Weixin with elnox, you don't need to change anything:** same platform name, same
 `WEIXIN_*` env vars, same `platforms.weixin` config keys, same QR-login account files under
-`<HERMES_HOME>/weixin/accounts/`. `elnox update` (or the first start after updating) installs it for you.
+`<ELNOX_HOME>/weixin/accounts/`. `elnox update` (or the first start after updating) installs it for you.
 
 ## Install
 
@@ -71,5 +71,5 @@ inspected. The degraded path never logs the quoted title or body — one debug l
 ## Tests
 
 ```bash
-cd weixin && PYTHONPATH=/path/to/hermes-agent python -m pytest -q
+cd weixin && PYTHONPATH=/path/to/elnox python -m pytest -q
 ```

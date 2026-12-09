@@ -33,7 +33,7 @@ def hosted(tmp_path, plugin_root, monkeypatch):
     from elnox_cli import plugins as plugins_mod
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".hermes"
+    home = tmp_path / "os-home" / ".elnox"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({
@@ -81,7 +81,7 @@ def test_hosted_now_on_a_core_before_apply_now_still_saves(hosted):
 def test_hosted_now_rebuilds_the_tools_of_this_processs_session(hosted, monkeypatch):
     from agent.delegation_backends import apply_requested_tool_rebuild  # what core runs at turn start
     from run_agent import AIAgent
-    monkeypatch.delenv("HERMES_SESSION_KEY", raising=False)
+    monkeypatch.delenv("ELNOX_SESSION_KEY", raising=False)
     fn, home = hosted
     agent = AIAgent(base_url="http://127.0.0.1:9/v1", api_key="test", model="test-model", quiet_mode=True,
                     enabled_toolsets=["delegation"], session_id=KEY, skip_context_files=True, skip_memory=True)
@@ -94,7 +94,7 @@ def test_hosted_now_rebuilds_the_tools_of_this_processs_session(hosted, monkeypa
 def test_hosted_preset_save_and_now_rebuild_target_owner_process(hosted, monkeypatch):
     from agent.delegation_backends import apply_requested_tool_rebuild
     from run_agent import AIAgent
-    monkeypatch.delenv("HERMES_SESSION_KEY", raising=False)
+    monkeypatch.delenv("ELNOX_SESSION_KEY", raising=False)
     fn, home = hosted
     path = home / "config.yaml"
     config = yaml.safe_load(path.read_text())

@@ -1,6 +1,6 @@
 """An Anthropic API credential elnox holds for its own ``anthropic`` provider never reaches Claude Code.
 
-elnox loads ``~/.hermes/.env`` into its process, so ``ANTHROPIC_API_KEY`` set for the ``anthropic``
+elnox loads ``~/.elnox/.env`` into its process, so ``ANTHROPIC_API_KEY`` set for the ``anthropic``
 provider is inherited by this plugin too. Claude Code would sign in with that key and bill API usage
 instead of the subscription; the turn path refused it instead, so picking a subscription model failed
 (and elnox fell back to another provider) whenever the same elnox also used the API-key provider.

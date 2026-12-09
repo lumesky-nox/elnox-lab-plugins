@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``elevenlabs_music_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``elnox_cli``, ``tools``, ``agent``) must be importable: run with a hermes-agent checkout on
+(``elnox_cli``, ``tools``, ``agent``) must be importable: run with an elnox checkout on
 ``PYTHONPATH``.
 """
 
@@ -45,14 +45,14 @@ def plugin_root() -> Path:
 
 
 @pytest.fixture(autouse=True)
-def _hermes_home(tmp_path, monkeypatch):
+def _elnox_home(tmp_path, monkeypatch):
     """Every test gets its own HOME and profile home; nothing touches the real ones."""
-    home = tmp_path / "os-home" / ".hermes"
+    home = tmp_path / "os-home" / ".elnox"
     home.mkdir(parents=True)
     monkeypatch.setenv("HOME", str(home.parent))
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
-    for k in ("HERMES_SESSION_PLATFORM", "HERMES_SESSION_CHAT_ID", "HERMES_SESSION_KEY"):
+    for k in ("ELNOX_SESSION_PLATFORM", "ELNOX_SESSION_CHAT_ID", "ELNOX_SESSION_KEY"):
         monkeypatch.delenv(k, raising=False)
     return home
 

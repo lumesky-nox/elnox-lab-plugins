@@ -38,7 +38,7 @@ def test_slash_delegation_registers_through_the_real_plugin_manager(tmp_path, pl
     import elnox_yaml as yaml
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".hermes"
+    home = tmp_path / "os-home" / ".elnox"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({"plugins": {"enabled": ["advanced-delegation"]}}),
@@ -53,7 +53,7 @@ def test_slash_delegation_registers_through_the_real_plugin_manager(tmp_path, pl
 
 
 def test_hermes_delegation_config_show_runs_through_the_real_cli(tmp_path, plugin_root):
-    """Installed and enabled in a temp HERMES_HOME, the plugin adds ``elnox delegation`` to the real CLI."""
+    """Installed and enabled in a temp ELNOX_HOME, the plugin adds ``elnox delegation`` to the real CLI."""
     import os
     import shutil
     import subprocess
@@ -61,14 +61,14 @@ def test_hermes_delegation_config_show_runs_through_the_real_cli(tmp_path, plugi
 
     import elnox_yaml as yaml
 
-    home = tmp_path / "os-home" / ".hermes"
+    home = tmp_path / "os-home" / ".elnox"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({
         "plugins": {"enabled": ["advanced-delegation"]},
         "delegation": {"backend": "profile_routes", "backends": {"profile_routes": {"profiles": [
             {"name": "coder", "description": "Writes code."}]}}}}), encoding="utf-8")
-    env = {**os.environ, "HOME": str(tmp_path / "os-home"), "HERMES_HOME": str(home)}
+    env = {**os.environ, "HOME": str(tmp_path / "os-home"), "ELNOX_HOME": str(home)}
     show = subprocess.run([sys.executable, "-m", "elnox_cli.main", "delegation", "config", "--show"],
                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=120,
                           stdin=subprocess.DEVNULL)

@@ -1,4 +1,4 @@
-"""Real discovery: the plugin, installed into a temp HERMES_HOME and enabled in its config.yaml, is
+"""Real discovery: the plugin, installed into a temp ELNOX_HOME and enabled in its config.yaml, is
 loaded by core's PluginManager, extends the real ``delegate_task`` schema, and its routes reach child
 construction through core's real credential resolution. Only child construction and the child run are
 stubbed, to read what they were handed.
@@ -39,7 +39,7 @@ def _load(tmp_path, monkeypatch, plugin_root, delegation):
     from elnox_cli import plugins as plugins_mod
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".hermes"  # HOME/HERMES_HOME come from the conftest fixture
+    home = tmp_path / "os-home" / ".elnox"  # HOME/ELNOX_HOME come from the conftest fixture
     shutil.copytree(plugin_root, home / "plugins" / PLUGIN,
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump(

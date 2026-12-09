@@ -36,10 +36,10 @@ def _fixture_openclaw(home: Path) -> Path:
 
 
 def test_dry_run_previews_and_writes_nothing(tmp_path, capsys):
-    hermes_home = tmp_path / ".hermes"
-    (hermes_home / "config.yaml").write_text("model: test/model\n", encoding="utf-8")
+    elnox_home = tmp_path / ".elnox"
+    (elnox_home / "config.yaml").write_text("model: test/model\n", encoding="utf-8")
     _fixture_openclaw(tmp_path)
-    before = _snapshot(hermes_home)
+    before = _snapshot(elnox_home)
 
     _run(["openclaw", "--dry-run"])  # auto-detected source: ~/.openclaw
 
@@ -48,19 +48,19 @@ def test_dry_run_previews_and_writes_nothing(tmp_path, capsys):
     assert "Migration Preview" in out and "Dry Run Results" in out
     assert "soul" in out and "skill" in out
     assert "elnox import-agent openclaw --preset full" in out
-    assert _snapshot(hermes_home) == before
+    assert _snapshot(elnox_home) == before
 
 
 def test_openclaw_only_flags_with_another_agent_import_nothing(tmp_path, capsys):
     (tmp_path / ".codex").mkdir()
     (tmp_path / ".codex" / "AGENTS.md").write_text("- Use uv\n", encoding="utf-8")
-    before = _snapshot(tmp_path / ".hermes")
+    before = _snapshot(tmp_path / ".elnox")
 
     _run(["codex", "--migrate-secrets", "--preset", "user-data", "-y"])
 
     out = capsys.readouterr().out
     assert "--preset, --migrate-secrets only apply to OpenClaw imports" in out
-    assert _snapshot(tmp_path / ".hermes") == before
+    assert _snapshot(tmp_path / ".elnox") == before
 
 
 def test_fresh_home_takes_the_openclaw_persona_but_a_written_soul_is_kept(tmp_path, capsys):
@@ -68,20 +68,20 @@ def test_fresh_home_takes_the_openclaw_persona_but_a_written_soul_is_kept(tmp_pa
     user wrote still is one, and the apply is refused."""
     from elnox_cli.default_soul import DEFAULT_SOUL_MD
 
-    hermes_home = tmp_path / ".hermes"
-    (hermes_home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")  # what a new home holds
+    elnox_home = tmp_path / ".elnox"
+    (elnox_home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")  # what a new home holds
     _fixture_openclaw(tmp_path)
 
     _run(["openclaw", "--yes", "--no-backup"])
 
-    assert (hermes_home / "SOUL.md").read_text(encoding="utf-8") == "You are a careful assistant.\n"
+    assert (elnox_home / "SOUL.md").read_text(encoding="utf-8") == "You are a careful assistant.\n"
     assert "Refusing to apply" not in capsys.readouterr().out
 
-    (hermes_home / "SOUL.md").write_text("My own persona.\n", encoding="utf-8")
+    (elnox_home / "SOUL.md").write_text("My own persona.\n", encoding="utf-8")
     _run(["openclaw", "--yes", "--no-backup"])
 
     assert "Refusing to apply" in capsys.readouterr().out
-    assert (hermes_home / "SOUL.md").read_text(encoding="utf-8") == "My own persona.\n"
+    assert (elnox_home / "SOUL.md").read_text(encoding="utf-8") == "My own persona.\n"
 
 
 def test_run_from_setup_speaks_to_setup(tmp_path, capsys):
@@ -97,7 +97,7 @@ def test_run_from_setup_speaks_to_setup(tmp_path, capsys):
     skipped = [line for line in out.splitlines() if "Skipped" in line]
     assert len(skipped) == 2 and all("nothing to bring over" in line for line in skipped)  # preview + result
     assert "No Discord settings found" not in out
-    report_dirs = list((tmp_path / ".hermes" / "migration" / "openclaw").iterdir())
+    report_dirs = list((tmp_path / ".elnox" / "migration" / "openclaw").iterdir())
     assert "No Discord settings found" in (report_dirs[0] / "report.json").read_text(encoding="utf-8")
 
 

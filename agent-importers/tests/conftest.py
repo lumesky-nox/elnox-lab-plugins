@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``agent_importers_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``elnox_cli``, ``tools``) must be importable — run with a hermes-agent checkout on ``PYTHONPATH``.
+(``elnox_cli``, ``tools``) must be importable — run with an elnox checkout on ``PYTHONPATH``.
 """
 
 from __future__ import annotations
@@ -39,8 +39,8 @@ _load_plugin_package()
 def _isolated_home(tmp_path, monkeypatch):
     """Every test gets its own HOME and profile home: nothing reads or writes the real ones."""
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))
-    (tmp_path / ".hermes").mkdir()
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / ".elnox"))
+    (tmp_path / ".elnox").mkdir()
     # Importing elnox_cli.config seeds the profile home (SOUL.md, dirs). A real `hermes` process has
     # done that before any plugin command runs; doing it here keeps the dry-run snapshots honest.
     importlib.import_module("elnox_cli.config")

@@ -532,7 +532,7 @@ def build_memory_overview(
 # newest rows were all cron runs.
 NON_CONVERSATION_SOURCES = ("cron", "subagent")
 
-_CORE_CACHE_MODULE = "hermes_dashboard_plugin_memory_wiki_cache"
+_CORE_CACHE_MODULE = "elnox_dashboard_plugin_memory_wiki_cache"
 _CACHE_LOAD_LOCK = threading.Lock()
 
 

@@ -109,8 +109,6 @@ except ImportError:  # pragma: no cover - Unix
 _DEFAULT_MENTION_PATTERNS = [
     r"(?<![\w@])@?elnox\s+agent\b[,:\-]?",
     r"(?<![\w@])@?elnox\b[,:\-]?",
-    r"(?<![\w@])@?hermes\s+agent\b[,:\-]?",
-    r"(?<![\w@])@?hermes\b[,:\-]?",
 ]
 
 

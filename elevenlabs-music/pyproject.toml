@@ -1,5 +1,5 @@
 [project]
-name = "hermes-elevenlabs-music"
+name = "elnox-elevenlabs-music"
 version = "1.0.1"
 description = "ElevenLabs Music tools for elnox agent"
 readme = "README.md"

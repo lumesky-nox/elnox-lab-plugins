@@ -1,6 +1,6 @@
 """Each sandbox gets its own scratch directory, in a real bwrap sandbox.
 
-elnox points TMPDIR at its scratch directory (HERMES_HOME/cache/scratch),
+elnox points TMPDIR at its scratch directory (ELNOX_HOME/cache/scratch),
 which every elnox process and session shares, and names that path in its
 system prompt. Inside a sandbox the sandbox's own scratch directory is
 mounted at that path: writable there, private, and without an environment
@@ -42,7 +42,7 @@ def host_dir(tmp_path):
     if not str(tmp_path.resolve()).startswith("/tmp/"):
         yield tmp_path
         return
-    base = Path(tempfile.mkdtemp(prefix="hermes-bwrap-", dir="/var/tmp"))
+    base = Path(tempfile.mkdtemp(prefix="elnox-bwrap-", dir="/var/tmp"))
     try:
         yield base
     finally:
@@ -60,12 +60,12 @@ def scratch(request, host_dir, monkeypatch):
 
     home = host_dir / "home"
     (home / "project").mkdir(parents=True)
-    hermes_home = home / ".hermes" if request.param == "under-home" else host_dir / "hermes"
+    elnox_home = home / ".elnox" if request.param == "under-home" else host_dir / "hermes"
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("HERMES_REAL_HOME", raising=False)
-    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    monkeypatch.delenv("ELNOX_REAL_HOME", raising=False)
+    monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
     monkeypatch.delenv("TERMINAL_SANDBOX_DIR", raising=False)
-    shared = get_scratch_dir(hermes_home, prune=False)
+    shared = get_scratch_dir(elnox_home, prune=False)
     for name in (*SCRATCH_TMP_ENV_VARS, SCRATCH_DIR_MARKER_ENV):
         monkeypatch.setenv(name, str(shared))
     return home, shared
@@ -193,21 +193,21 @@ def test_a_sandbox_sees_only_its_own_state_under_the_sandbox_dir(scratch, host_d
 
 
 def test_a_chat_attachment_staged_in_the_hermes_home_is_readable_not_writable(scratch):
-    """file.attach stages into HERMES_HOME/attachments and the prompt names that host path (#430)."""
+    """file.attach stages into ELNOX_HOME/attachments and the prompt names that host path (#430)."""
     from elnox_constants import get_elnox_home
     from tools.file_operations import ShellFileOperations
 
     home, _shared = scratch
-    hermes_home = get_elnox_home()
-    (hermes_home / ".env").write_text(f"{SECRET}\n")
+    elnox_home = get_elnox_home()
+    (elnox_home / ".env").write_text(f"{SECRET}\n")
     env = _env(home)
     try:
         # Staged after the sandbox was built, as an upload in a later turn is.
-        staged = hermes_home / "attachments" / "report.csv"
+        staged = elnox_home / "attachments" / "report.csv"
         staged.write_text("a,b\n1,2\n")
         seen = env.execute(f"cat {staged}")
         planted = env.execute(f"echo x > {staged.parent}/planted.csv")["returncode"]
-        env_file = env.execute(f"cat {hermes_home}/.env 2>&1")["output"]
+        env_file = env.execute(f"cat {elnox_home}/.env 2>&1")["output"]
         read = ShellFileOperations(env).read_file(str(staged))
     finally:
         env.cleanup()
@@ -220,18 +220,18 @@ def test_a_chat_attachment_staged_in_the_hermes_home_is_readable_not_writable(sc
 
 
 def test_a_staging_dir_linked_into_the_rest_of_the_hermes_home_is_not_bound(scratch):
-    """A link from HERMES_HOME/attachments to another hidden part of the home must not show that part."""
+    """A link from ELNOX_HOME/attachments to another hidden part of the home must not show that part."""
     from elnox_constants import get_elnox_home
 
     home, _shared = scratch
-    hermes_home = get_elnox_home()
-    sessions = hermes_home / "sessions"
+    elnox_home = get_elnox_home()
+    sessions = elnox_home / "sessions"
     sessions.mkdir()
     (sessions / "transcript.json").write_text(f"{SECRET}\n")
-    (hermes_home / "attachments").symlink_to(sessions)
+    (elnox_home / "attachments").symlink_to(sessions)
     env = _env(home)
     try:
-        seen = env.execute(f"cat {hermes_home}/attachments/transcript.json {sessions}/transcript.json 2>&1")["output"]
+        seen = env.execute(f"cat {elnox_home}/attachments/transcript.json {sessions}/transcript.json 2>&1")["output"]
     finally:
         env.cleanup()
     assert SECRET not in seen

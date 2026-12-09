@@ -22,7 +22,7 @@
     "mcp"
   ],
   "extensions": {
-    "com.nousresearch.elnox": {
+    "io.github.lumesky-nox.elnox": {
       "servers": {
         "meshy": {
           "trust": "untrusted",

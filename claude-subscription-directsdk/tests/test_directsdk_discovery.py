@@ -15,7 +15,7 @@ def test_installed_plugin_registers_and_constructs_client_without_native_process
         module = sys.modules[type(client).__module__]
         # The plugin was loaded from its installed directory. Core imports a provider plugin
         # from a per-home FROZEN COPY of that directory (providers/plugin_reload.py), so the
-        # module's parent is core's snapshot, not $HERMES_HOME/plugins/<name>: assert the
+        # module's parent is core's snapshot, not $ELNOX_HOME/plugins/<name>: assert the
         # directory the plugin was loaded from is named after the plugin, not where core keeps
         # it. (It was the installed path itself before the frozen copy existed.)
         assert Path(module.__file__).resolve().parent.name == PLUGIN_NAME
@@ -64,7 +64,7 @@ def test_missing_claude_is_reported_on_every_path(profile, tmp_path, caplog, no_
     assert module_name.startswith("_hermes_user_provider_")
     del sys.modules[module_name]
     with caplog.at_level(logging.WARNING):
-        providers._import_plugin_dir(Path(os.environ["HERMES_HOME"]) / "plugins" / PLUGIN_NAME, "user")
+        providers._import_plugin_dir(Path(os.environ["ELNOX_HOME"]) / "plugins" / PLUGIN_NAME, "user")
     assert any("Claude Code is not installed" in rec.getMessage() for rec in caplog.records)
     assert providers.get_provider_profile(PLUGIN_NAME) is not None
 

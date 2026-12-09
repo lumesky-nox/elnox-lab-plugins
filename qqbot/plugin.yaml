@@ -10,7 +10,7 @@ author: NousResearch
 homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/qqbot
 # Oldest upstream Hermes tested: 0.23.4 (stable and canary). While core still bundles QQ Bot the plugin registers nothing
 # (register.core_ships_qqbot); core's adapter keeps serving, and the plugin takes over once core drops it.
-requires_hermes: ">=0.23.4"
+requires_elnox: ">=0.23.4"
 provides_tools: []
 provides_hooks: []
 requires_env:

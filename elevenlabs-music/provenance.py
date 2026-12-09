@@ -1,7 +1,7 @@
 """What made each track: one JSON line per file in the plugin's own data directory.
 
 The Desktop music card and library read these records through ``dashboard/plugin_api.py``. The
-directory is ``PluginState(<plugin>).data_dir`` (the ``<HERMES_HOME>/plugin-data/<namespace>/`` that
+directory is ``PluginState(<plugin>).data_dir`` (the ``<ELNOX_HOME>/plugin-data/<namespace>/`` that
 ``ctx.state`` uses), resolved on every call so a multiplexed gateway and the Desktop backend each write
 and read the active profile's own files.
 

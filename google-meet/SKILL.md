@@ -6,7 +6,7 @@ platforms:
   - linux
   - macos
 metadata:
-  hermes:
+  elnox:
     tags: [meetings, google-meet, transcription, realtime-voice]
 ---
 
@@ -60,7 +60,7 @@ For manual realtime audio setup:
 #   Linux:  apt install pulseaudio-utils   (as root)
 #   macOS:  brew install blackhole-2ch ffmpeg
 #           → System Settings → Sound → Input → BlackHole 2ch
-#   Then set OPENAI_API_KEY or HERMES_MEET_REALTIME_KEY in the active elnox profile's .env
+#   Then set OPENAI_API_KEY or ELNOX_MEET_REALTIME_KEY in the active elnox profile's .env
 ```
 
 For a remote node:
@@ -105,7 +105,7 @@ Run `elnox meet setup` to preflight local prereqs.
 - **The bot outlives your turn.** It stays in the call across turns and leaves on `meet_leave`, when the call ends, when it is removed, when everyone else has been gone for 2 minutes, on `duration`, or when the session that joined it ends (`/new`, exit). The transcript stays in `workspace/meetings/<meeting-id>/transcript.txt`.
 - Captions are only as good as Google Meet's live captions. English-biased, lossy on overlapping speakers.
 - Guest mode sits in the lobby until a host admits. Warn the user. `meet_join` joins as a guest by default; pass `use_saved_auth=true` (local only, rejected when `node` is set or no auth file exists) to use the `elnox meet auth` session — when opted in, the bot appears as the user's Google account rather than `guest_name`.
-- **Lobby timeout**: if the host doesn't admit the bot within 5 minutes (configurable via `HERMES_MEET_LOBBY_TIMEOUT` env), the bot leaves and `meet_status` reports `leaveReason: "lobby_timeout"`.
+- **Lobby timeout**: if the host doesn't admit the bot within 5 minutes (configurable via `ELNOX_MEET_LOBBY_TIMEOUT` env), the bot leaves and `meet_status` reports `leaveReason: "lobby_timeout"`.
 - **One active meeting per install per location.** A second `meet_join` leaves the first.
 - **Windows not supported.**
 - Realtime mode needs a virtual audio device. If the audio bridge setup fails, the bot falls back to transcribe mode and flags it in `meet_status().error`.
@@ -125,7 +125,7 @@ Run `elnox meet setup` to preflight local prereqs.
 | `captionsOn` | Meet's live captions are on (turned on after admission; English Meet UI). |
 | `transcriptLines` / `lastCaptionAt` | Transcript progress. |
 | `realtime` / `realtimeReady` | Realtime mode provisioned / WS connected. |
-| `realtimeDevice` | Audio device name the bot is feeding (e.g. `hermes_meet_src`). |
+| `realtimeDevice` | Audio device name the bot is feeding (e.g. `elnox_meet_src`). |
 | `audioBytesOut` / `lastAudioOutAt` | How much PCM the OpenAI session has produced. |
 | `lastBargeInAt` | Timestamp of the most recent `response.cancel` sent. |
 | `leaveReason` | `duration_expired`, `lobby_timeout`, `denied` (the host refused, or Google turned the guest away right after "Ask to join"), `call_ended` (the call is over), `removed` (a participant removed the bot), `alone` (everyone else left 2 minutes ago), `page_closed`, or null. |

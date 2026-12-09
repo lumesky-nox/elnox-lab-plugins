@@ -1,5 +1,5 @@
 [project]
-name = "hermes-bubblewrap"
+name = "elnox-bubblewrap"
 version = "1.5.5"
 description = "Bubblewrap (bwrap) terminal backend for elnox agent on Linux"
 readme = "README.md"

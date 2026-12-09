@@ -469,7 +469,7 @@ def test_core_cron_worker_of_an_isolated_install_refuses_a_profile_without_a_log
     _isolate()
     (get_elnox_home() / "profiles").mkdir()
     fired = _profile_home(get_elnox_home() / "profiles", "fired")  # core's layout: <root>/profiles/<name>
-    monkeypatch.setenv("HERMES_HOME", str(fired))  # the worker's env: HERMES_HOME is the fired profile's
+    monkeypatch.setenv("ELNOX_HOME", str(fired))  # the worker's env: ELNOX_HOME is the fired profile's
     payload, ack = tmp_path / "payload.json", tmp_path / "exec-1.ready"
     payload.write_text(json.dumps({"job": {"id": "job-1", "execution_id": "exec-1"}, "profile_home": str(fired),
                                    "multiplex_active": True}), encoding="utf-8")

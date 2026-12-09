@@ -12,7 +12,7 @@ description: >
   remote node host runs a transcribe-only bot on a different machine than the gateway. Explicit by
   design: only joins meet.google.com URLs passed in, with no calendar scanning and no auto-dial.
   Formerly built into Hermes core as google_meet.
-requires_hermes: ">=0.23.3"
+requires_elnox: ">=0.23.3"
 platforms:
   - linux
   - macos

@@ -8,8 +8,8 @@ import json
 
 from admission import Capture, stream_tool_input
 
-TOOLS = [{'name': 'mcp__hermes__write_file', 'input_schema': {'type': 'object'}},
-         {'name': 'mcp__hermes__read_file', 'input_schema': {'type': 'object'}, 'eager_input_streaming': False}]
+TOOLS = [{'name': 'mcp__elnox__write_file', 'input_schema': {'type': 'object'}},
+         {'name': 'mcp__elnox__read_file', 'input_schema': {'type': 'object'}, 'eager_input_streaming': False}]
 
 
 def test_every_tool_asks_for_streamed_arguments_and_native_values_win():

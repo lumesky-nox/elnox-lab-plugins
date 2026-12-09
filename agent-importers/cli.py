@@ -345,7 +345,7 @@ def import_agent_command(args) -> None:
             return
     explicit_source, overwrite = args.source, args.overwrite
     from_setup = getattr(args, "from_setup", False)
-    hermes_home = get_elnox_home()
+    elnox_home = get_elnox_home()
     if agent == GROK_BOT:
         from .grok_bot import PASTED, GrokBotImporter, read_pasted_export, resolve_export_files
         _print_banner()
@@ -358,7 +358,7 @@ def import_agent_command(args) -> None:
 
         def make_importer(execute: bool, target: Optional[_BotTarget] = None):
             """The Grok Bot importer; ``target`` points it at one Bot's own profile."""
-            return GrokBotImporter(export_files, (target.home if target else hermes_home).resolve(),
+            return GrokBotImporter(export_files, (target.home if target else elnox_home).resolve(),
                                    execute=execute, overwrite=overwrite,
                                    activate_routines=args.activate_routines,
                                    bot_names=([target.bot] if target else args.bot) or (), pasted=pasted)
@@ -375,7 +375,7 @@ def import_agent_command(args) -> None:
         source_label = str(user_data)
 
         def make_importer(execute: bool, target: Optional[_BotTarget] = None):
-            return OpenBotImporter(user_data, hermes_home.resolve(), execute=execute, overwrite=overwrite,
+            return OpenBotImporter(user_data, elnox_home.resolve(), execute=execute, overwrite=overwrite,
                                    activate_routines=args.activate_routines, bot_names=args.bot or ())
     else:
         source_dir = Path(explicit_source or Path.home() / AGENT_DEFAULT_DIRS[agent])
@@ -388,14 +388,14 @@ def import_agent_command(args) -> None:
         source_label = str(source_dir)
 
         def make_importer(execute: bool, target: Optional[_BotTarget] = None):
-            return AgentImporter(agent, source_dir.resolve(), hermes_home.resolve(),
+            return AgentImporter(agent, source_dir.resolve(), elnox_home.resolve(),
                                  execute=execute, overwrite=overwrite)
 
     print()
     print_header("Import Settings")
     print_info(f"Agent:       {agent}")
     print_info(f"Source:      {source_label}")
-    print_info(f"Target:      {hermes_home}")
+    print_info(f"Target:      {elnox_home}")
     print_info(f"Overwrite:   {'yes' if overwrite else 'no (skip conflicts)'}")
     print_info("Secrets:     never imported" + ("" if from_setup else " — run 'elnox setup' for credentials"))
     # Ensure config.yaml exists before the import tries to merge into it
@@ -477,7 +477,7 @@ def import_agent_command(args) -> None:
             _print_routine_next_steps(report, "Grok Bot" if agent == GROK_BOT else "OpenBot",
                                       profile=target.profile if target else None)
     if agent not in (GROK_BOT, OPENBOT):
-        _register_for_sync(agent, source_dir, hermes_home, overwrite, applied[0][1])
+        _register_for_sync(agent, source_dir, elnox_home, overwrite, applied[0][1])
     print()
     if errors := combined(applied).get("error"):
         print_error(f"Import finished with {errors} error(s); see the list above.")
@@ -557,13 +557,13 @@ def _is_named_profile(home: Path) -> bool:
     return bool(name) and name != "default"
 
 
-def _register_for_sync(agent: str, source_dir: Path, hermes_home: Path, overwrite: bool,
+def _register_for_sync(agent: str, source_dir: Path, elnox_home: Path, overwrite: bool,
                        report: dict[str, Any]) -> None:
     from elnox_cli.cli_output import print_info
 
     from .sync import update_sync_manifest
     try:
-        update_sync_manifest(agent, source_dir.resolve(), hermes_home.resolve(), overwrite, report)
+        update_sync_manifest(agent, source_dir.resolve(), elnox_home.resolve(), overwrite, report)
         print_info("Source registered for sync — re-run 'elnox import-agent --sync' "
                    "any time to pull in changes.")
     except OSError as exc:

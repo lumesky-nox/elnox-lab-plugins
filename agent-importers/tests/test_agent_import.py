@@ -5,7 +5,7 @@ real elnox stores (memories/MEMORY.md, config.yaml command_allowlist /
 approvals.deny / mcp_servers, skills/), dry-run write-nothing guarantees,
 malformed-input skip reports, and the never-import-secrets rule.
 
-Path.home() and HERMES_HOME are redirected to tmp_path (profile_env) so
+Path.home() and ELNOX_HOME are redirected to tmp_path (profile_env) so
 nothing touches the real home.
 """
 
@@ -28,22 +28,22 @@ from agent_importers_plugin.importer import (
 
 
 # ---------------------------------------------------------------------------
-# Shared fixture: redirect Path.home() and HERMES_HOME (profile_env pattern)
+# Shared fixture: redirect Path.home() and ELNOX_HOME (profile_env pattern)
 # ---------------------------------------------------------------------------
 
 @pytest.fixture()
 def profile_env(tmp_path, monkeypatch):
-    """Isolated environment: Path.home() -> tmp_path, HERMES_HOME -> tmp/.hermes."""
+    """Isolated environment: Path.home() -> tmp_path, ELNOX_HOME -> tmp/.hermes."""
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    default_home = tmp_path / ".hermes"
+    default_home = tmp_path / ".elnox"
     default_home.mkdir(exist_ok=True)
-    monkeypatch.setenv("HERMES_HOME", str(default_home))
+    monkeypatch.setenv("ELNOX_HOME", str(default_home))
     return tmp_path
 
 
 @pytest.fixture()
-def hermes_home(profile_env):
-    return profile_env / ".hermes"
+def elnox_home(profile_env):
+    return profile_env / ".elnox"
 
 
 # ---------------------------------------------------------------------------
@@ -215,11 +215,11 @@ def snapshot_tree(root: Path) -> dict:
     }
 
 
-def run_import(agent, source, hermes_home, execute, overwrite=False):
+def run_import(agent, source, elnox_home, execute, overwrite=False):
     return AgentImporter(
         agent=agent,
         source_root=source,
-        target_root=hermes_home,
+        target_root=elnox_home,
         execute=execute,
         overwrite=overwrite,
     ).run()
@@ -237,9 +237,9 @@ class TestDetection:
         assert detect_agents() == ["cursor"]
 
 
-    def test_unsupported_agent_raises(self, hermes_home, tmp_path):
+    def test_unsupported_agent_raises(self, elnox_home, tmp_path):
         with pytest.raises(ValueError):
-            AgentImporter("windsurf", tmp_path, hermes_home)
+            AgentImporter("windsurf", tmp_path, elnox_home)
 
 
 class TestRuleMapping:
@@ -283,17 +283,17 @@ class TestMarkdownEntries:
 # ---------------------------------------------------------------------------
 
 class TestDryRun:
-    def test_claude_dry_run_writes_nothing(self, claude_tree, hermes_home):
-        before = snapshot_tree(hermes_home)
-        report = run_import("claude-code", claude_tree, hermes_home, execute=False)
-        assert snapshot_tree(hermes_home) == before
+    def test_claude_dry_run_writes_nothing(self, claude_tree, elnox_home):
+        before = snapshot_tree(elnox_home)
+        report = run_import("claude-code", claude_tree, elnox_home, execute=False)
+        assert snapshot_tree(elnox_home) == before
         assert report["dry_run"] is True
         assert report["summary"]["imported"] > 0
 
 
-    def test_dry_run_and_real_run_plan_same_items(self, claude_tree, hermes_home):
-        preview = run_import("claude-code", claude_tree, hermes_home, execute=False)
-        applied = run_import("claude-code", claude_tree, hermes_home, execute=True)
+    def test_dry_run_and_real_run_plan_same_items(self, claude_tree, elnox_home):
+        preview = run_import("claude-code", claude_tree, elnox_home, execute=False)
+        applied = run_import("claude-code", claude_tree, elnox_home, execute=True)
         pk = [(i["kind"], i["status"]) for i in preview["items"]]
         ak = [(i["kind"], i["status"]) for i in applied["items"]]
         assert pk == ak
@@ -305,12 +305,12 @@ class TestDryRun:
 
 class TestClaudeCodeImport:
     @pytest.fixture()
-    def report(self, claude_tree, hermes_home):
-        return run_import("claude-code", claude_tree, hermes_home, execute=True)
+    def report(self, claude_tree, elnox_home):
+        return run_import("claude-code", claude_tree, elnox_home, execute=True)
 
 
-    def test_allowlist_lands_in_config_yaml(self, report, hermes_home):
-        config = yaml.safe_load((hermes_home / "config.yaml").read_text(encoding="utf-8"))
+    def test_allowlist_lands_in_config_yaml(self, report, elnox_home):
+        config = yaml.safe_load((elnox_home / "config.yaml").read_text(encoding="utf-8"))
         allow = config["command_allowlist"]
         assert "npm run build" in allow
         assert "npm run test*" in allow
@@ -332,53 +332,53 @@ class TestClaudeCodeImport:
 
 class TestCodexImport:
     @pytest.fixture()
-    def report(self, codex_tree, hermes_home):
-        return run_import("codex", codex_tree, hermes_home, execute=True)
+    def report(self, codex_tree, elnox_home):
+        return run_import("codex", codex_tree, elnox_home, execute=True)
 
 
-    def test_mcp_servers_from_config_toml(self, report, hermes_home):
-        config = yaml.safe_load((hermes_home / "config.yaml").read_text(encoding="utf-8"))
+    def test_mcp_servers_from_config_toml(self, report, elnox_home):
+        config = yaml.safe_load((elnox_home / "config.yaml").read_text(encoding="utf-8"))
         docs = config["mcp_servers"]["docs"]
         assert docs["command"] == "uvx"
         assert docs["args"] == ["docs-mcp"]
         # non-secret env survives, secret is stripped
         assert docs["env"] == {"DOCS_REGION": "eu"}
 
-    def test_skill_copied(self, report, hermes_home):
-        assert (hermes_home / "skills" / "codex-imports" / "db-migrate" / "SKILL.md").exists()
+    def test_skill_copied(self, report, elnox_home):
+        assert (elnox_home / "skills" / "codex-imports" / "db-migrate" / "SKILL.md").exists()
 
 
-def test_a_skill_already_imported_under_another_category_is_not_copied_again(codex_tree, hermes_home):
+def test_a_skill_already_imported_under_another_category_is_not_copied_again(codex_tree, elnox_home):
     """A byte-identical copy under another category (left by a dedupe that removed the
     codex-imports twin) is skipped; a same-named skill with different content is a conflict and
     writes nothing until --overwrite."""
     source = codex_tree / "skills" / "db-migrate"
-    other = hermes_home / "skills" / "claude-code-imports" / "db-migrate"
+    other = elnox_home / "skills" / "claude-code-imports" / "db-migrate"
     shutil.copytree(source, other)
-    own = hermes_home / "skills" / "codex-imports" / "db-migrate"
+    own = elnox_home / "skills" / "codex-imports" / "db-migrate"
 
-    items = {i["source"]: i for i in run_import("codex", codex_tree, hermes_home, execute=True)["items"]}
+    items = {i["source"]: i for i in run_import("codex", codex_tree, elnox_home, execute=True)["items"]}
     assert (items[str(source)]["status"], items[str(source)]["reason"]) == (
         "skipped", "Already imported under claude-code-imports")
     assert not own.exists()
 
     (other / "SKILL.md").write_text("---\nname: db-migrate\n---\n\nEdited since import.\n", encoding="utf-8")
-    items = [i for i in run_import("codex", codex_tree, hermes_home, execute=True)["items"]
+    items = [i for i in run_import("codex", codex_tree, elnox_home, execute=True)["items"]
              if i["source"] == str(source)]
     assert [i["status"] for i in items] == ["conflict"]
     assert "claude-code-imports" in items[0]["reason"] and not own.exists()
 
-    run_import("codex", codex_tree, hermes_home, execute=True, overwrite=True)
+    run_import("codex", codex_tree, elnox_home, execute=True, overwrite=True)
     assert (own / "SKILL.md").read_text(encoding="utf-8") == (source / "SKILL.md").read_text(encoding="utf-8")
 
 
 class TestCursorImport:
     @pytest.fixture()
-    def report(self, cursor_tree, hermes_home):
-        return run_import("cursor", cursor_tree, hermes_home, execute=True)
+    def report(self, cursor_tree, elnox_home):
+        return run_import("cursor", cursor_tree, elnox_home, execute=True)
 
-    def test_agents_md_and_rules_land_in_memory_without_frontmatter(self, report, hermes_home):
-        memory = (hermes_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+    def test_agents_md_and_rules_land_in_memory_without_frontmatter(self, report, elnox_home):
+        memory = (elnox_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
         assert "Always run tests before committing" in memory
         assert "mutable default arguments" in memory
         assert "small focused commits" in memory
@@ -386,32 +386,32 @@ class TestCursorImport:
         assert "alwaysApply" not in memory
         assert "globs" not in memory
 
-    def test_mcp_servers_from_mcp_json(self, report, hermes_home):
-        config = yaml.safe_load((hermes_home / "config.yaml").read_text(encoding="utf-8"))
+    def test_mcp_servers_from_mcp_json(self, report, elnox_home):
+        config = yaml.safe_load((elnox_home / "config.yaml").read_text(encoding="utf-8"))
         assert config["mcp_servers"]["linear"]["env"] == {"LINEAR_TEAM": "hermes"}
         remote = config["mcp_servers"]["remote-docs"]
         assert remote["url"] == "https://mcp.example.com/http"
         assert remote["headers"] == {"X-Env": "prod"}
 
-    def test_flat_and_nested_skills_import_flat(self, report, hermes_home):
-        root = hermes_home / "skills" / "cursor-imports"
+    def test_flat_and_nested_skills_import_flat(self, report, elnox_home):
+        root = elnox_home / "skills" / "cursor-imports"
         assert (root / "tdd" / "SKILL.md").exists()
         assert (root / "land-it" / "references" / "SKILL.md").exists()
         assert sorted(p.name for p in root.iterdir()) == ["land-it", "tdd"]
 
-    def test_no_secret_values_anywhere(self, report, hermes_home):
+    def test_no_secret_values_anywhere(self, report, elnox_home):
         blob = "".join(p.read_text(encoding="utf-8", errors="replace")
-                       for p in sorted(hermes_home.rglob("*")) if p.is_file())
+                       for p in sorted(elnox_home.rglob("*")) if p.is_file())
         for secret in ("lin_SECRET", "cur_SUPERSECRET", "Bearer xyz"):
             assert secret not in blob
 
-    def test_dry_run_writes_nothing(self, cursor_tree, hermes_home):
-        before = snapshot_tree(hermes_home)
-        report = run_import("cursor", cursor_tree, hermes_home, execute=False)
-        assert snapshot_tree(hermes_home) == before
+    def test_dry_run_writes_nothing(self, cursor_tree, elnox_home):
+        before = snapshot_tree(elnox_home)
+        report = run_import("cursor", cursor_tree, elnox_home, execute=False)
+        assert snapshot_tree(elnox_home) == before
         assert report["summary"]["imported"] > 0
 
-    def test_symlinked_skill_folder_is_imported(self, cursor_tree, hermes_home, tmp_path):
+    def test_symlinked_skill_folder_is_imported(self, cursor_tree, elnox_home, tmp_path):
         shared = tmp_path / "shared" / "review"
         shared.mkdir(parents=True)
         (shared / "SKILL.md").write_text("---\nname: review\n---\n\nReview.\n", encoding="utf-8")
@@ -419,18 +419,18 @@ class TestCursorImport:
             (cursor_tree / "skills" / "linked").symlink_to(shared.parent, target_is_directory=True)
         except OSError:  # Windows without the symlink privilege
             pytest.skip("symlinks unavailable")
-        run_import("cursor", cursor_tree, hermes_home, execute=True)
-        assert (hermes_home / "skills" / "cursor-imports" / "review" / "SKILL.md").exists()
+        run_import("cursor", cursor_tree, elnox_home, execute=True)
+        assert (elnox_home / "skills" / "cursor-imports" / "review" / "SKILL.md").exists()
 
-    def test_duplicate_nested_skill_name_conflicts(self, cursor_tree, hermes_home):
+    def test_duplicate_nested_skill_name_conflicts(self, cursor_tree, elnox_home):
         dup = cursor_tree / "skills" / "debugging" / "tdd"
         dup.mkdir(parents=True)
         (dup / "SKILL.md").write_text("---\nname: tdd\n---\n\nOther tdd.\n", encoding="utf-8")
-        report = run_import("cursor", cursor_tree, hermes_home, execute=True)
+        report = run_import("cursor", cursor_tree, elnox_home, execute=True)
         conflicts = [i for i in report["items"] if i["kind"] == "skill" and i["status"] == "conflict"]
         assert len(conflicts) == 1
         assert "Duplicate skill name" in conflicts[0]["reason"]
-        assert (hermes_home / "skills" / "cursor-imports" / "tdd" / "SKILL.md").exists()
+        assert (elnox_home / "skills" / "cursor-imports" / "tdd" / "SKILL.md").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -438,34 +438,34 @@ class TestCursorImport:
 # ---------------------------------------------------------------------------
 
 class TestSecretsNeverImported:
-    def test_no_secret_values_anywhere_claude(self, claude_tree, hermes_home):
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
+    def test_no_secret_values_anywhere_claude(self, claude_tree, elnox_home):
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
         blob = "".join(
             p.read_text(encoding="utf-8", errors="replace")
-            for p in hermes_home.rglob("*") if p.is_file()
+            for p in elnox_home.rglob("*") if p.is_file()
         )
         assert "ghp_SECRET123" not in blob
         assert "Bearer abc123" not in blob
         assert "sk-ant-SUPERSECRET" not in blob
 
-    def test_no_secret_values_anywhere_codex(self, codex_tree, hermes_home):
-        run_import("codex", codex_tree, hermes_home, execute=True)
+    def test_no_secret_values_anywhere_codex(self, codex_tree, elnox_home):
+        run_import("codex", codex_tree, elnox_home, execute=True)
         blob = "".join(
             p.read_text(encoding="utf-8", errors="replace")
-            for p in hermes_home.rglob("*") if p.is_file()
+            for p in elnox_home.rglob("*") if p.is_file()
         )
         assert "secret-value" not in blob
         assert "sk-SECRET" not in blob
 
-    def test_stripped_secrets_reported(self, claude_tree, hermes_home):
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True)
+    def test_stripped_secrets_reported(self, claude_tree, elnox_home):
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True)
         stripped = report.get("stripped_secrets", [])
         assert "mcp_servers.github.env.GITHUB_TOKEN" in stripped
         assert any("Authorization" in s for s in stripped)
 
-    def test_non_secret_header_kept(self, claude_tree, hermes_home):
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
-        config = yaml.safe_load((hermes_home / "config.yaml").read_text(encoding="utf-8"))
+    def test_non_secret_header_kept(self, claude_tree, elnox_home):
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
+        config = yaml.safe_load((elnox_home / "config.yaml").read_text(encoding="utf-8"))
         assert config["mcp_servers"]["remote"]["headers"] == {"X-Region": "us-east"}
 
 
@@ -474,23 +474,23 @@ class TestSecretsNeverImported:
 # ---------------------------------------------------------------------------
 
 class TestMalformedInputs:
-    def test_bad_settings_json_reports_error(self, profile_env, hermes_home):
+    def test_bad_settings_json_reports_error(self, profile_env, elnox_home):
         root = profile_env / ".claude"
         root.mkdir()
         (root / "settings.json").write_text("{not json!!", encoding="utf-8")
         (root / "CLAUDE.md").write_text("- still importable\n", encoding="utf-8")
-        report = run_import("claude-code", root, hermes_home, execute=True)
+        report = run_import("claude-code", root, elnox_home, execute=True)
         errors = [i for i in report["items"] if i["status"] == "error"]
         assert any(i["kind"] == "settings" for i in errors)
         # CLAUDE.md still imported despite bad settings.json
         assert "still importable" in (
-            hermes_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+            elnox_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
 
 
-    def test_empty_tree_all_skipped(self, profile_env, hermes_home):
+    def test_empty_tree_all_skipped(self, profile_env, elnox_home):
         root = profile_env / ".codex"
         root.mkdir()
-        report = run_import("codex", root, hermes_home, execute=True)
+        report = run_import("codex", root, elnox_home, execute=True)
         assert report["summary"]["imported"] == 0
         assert report["summary"]["error"] == 0
 
@@ -502,12 +502,12 @@ class TestMalformedInputs:
 class TestMergeSemantics:
 
     def test_existing_mcp_server_conflicts_without_overwrite(
-            self, claude_tree, hermes_home):
-        (hermes_home / "config.yaml").write_text(
+            self, claude_tree, elnox_home):
+        (elnox_home / "config.yaml").write_text(
             yaml.safe_dump({"mcp_servers": {"github": {"command": "mine"}}}),
             encoding="utf-8")
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True)
-        config = yaml.safe_load((hermes_home / "config.yaml").read_text(encoding="utf-8"))
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True)
+        config = yaml.safe_load((elnox_home / "config.yaml").read_text(encoding="utf-8"))
         assert config["mcp_servers"]["github"]["command"] == "mine"
         assert any(
             i["status"] == "conflict" and i["source"] == "github"
@@ -515,35 +515,35 @@ class TestMergeSemantics:
         )
 
 
-    def test_overwrite_replaces_an_existing_mcp_server_entry(self, claude_tree, hermes_home):
+    def test_overwrite_replaces_an_existing_mcp_server_entry(self, claude_tree, elnox_home):
         """--overwrite swaps in the imported shape even when the existing entry has keys it lacks."""
-        (hermes_home / "config.yaml").write_text(
+        (elnox_home / "config.yaml").write_text(
             "model: keep-me\nmcp_servers:\n  github:\n    command: old\n    timeout: 30\n", encoding="utf-8")
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True, overwrite=True)
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True, overwrite=True)
         assert report["summary"]["error"] == 0
-        config = yaml.safe_load((hermes_home / "config.yaml").read_text(encoding="utf-8"))
+        config = yaml.safe_load((elnox_home / "config.yaml").read_text(encoding="utf-8"))
         assert config["model"] == "keep-me"
         assert config["mcp_servers"]["github"]["command"] == "npx"
         assert "timeout" not in config["mcp_servers"]["github"]
-        assert (hermes_home / "skills" / "claude-code-imports" / "deploy-helper" / "SKILL.md").exists()
+        assert (elnox_home / "skills" / "claude-code-imports" / "deploy-helper" / "SKILL.md").exists()
 
     def test_existing_skill_conflicts_without_overwrite(
-            self, claude_tree, hermes_home):
-        dest = hermes_home / "skills" / "claude-code-imports" / "deploy-helper"
+            self, claude_tree, elnox_home):
+        dest = elnox_home / "skills" / "claude-code-imports" / "deploy-helper"
         dest.mkdir(parents=True)
         (dest / "SKILL.md").write_text("mine\n", encoding="utf-8")
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True)
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True)
         assert (dest / "SKILL.md").read_text(encoding="utf-8") == "mine\n"
         assert any(
             i["kind"] == "skill" and i["status"] == "conflict"
             for i in report["items"]
         )
 
-    def test_reimport_is_idempotent_for_memory(self, claude_tree, hermes_home):
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
-        first = (hermes_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True)
-        assert (hermes_home / "memories" / "MEMORY.md").read_text(encoding="utf-8") == first
+    def test_reimport_is_idempotent_for_memory(self, claude_tree, elnox_home):
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
+        first = (elnox_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True)
+        assert (elnox_home / "memories" / "MEMORY.md").read_text(encoding="utf-8") == first
         memory_items = [i for i in report["items"] if i["kind"] == "claude-md"]
         assert memory_items[0]["status"] == "skipped"
 
@@ -582,11 +582,11 @@ class TestExistingMemoryStorePreserved:
     """
 
     @pytest.fixture()
-    def seeded_home(self, hermes_home):
-        memory = hermes_home / "memories" / "MEMORY.md"
+    def seeded_home(self, elnox_home):
+        memory = elnox_home / "memories" / "MEMORY.md"
         memory.parent.mkdir(parents=True, exist_ok=True)
         memory.write_text(EXISTING_MEMORY, encoding="utf-8")
-        return hermes_home
+        return elnox_home
 
 
 
@@ -622,22 +622,22 @@ class TestLiveMemoryCharLimit:
     arrival and the memory tool then refuses every write to it."""
 
     def test_entries_past_the_target_profiles_limit_overflow_and_are_reported(
-            self, claude_tree, hermes_home):
+            self, claude_tree, elnox_home):
         entries = extract_markdown_entries(CLAUDE_MD)
         assert len(entries) >= 3
         # Room for exactly the first two entries (delimiters included); the rest overflows.
         limit = len(entries[0]) + len(ENTRY_DELIMITER) + len(entries[1])
-        (hermes_home / "config.yaml").write_text(
+        (elnox_home / "config.yaml").write_text(
             f"memory:\n  memory_char_limit: {limit}\n", encoding="utf-8")
 
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True)
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         item = next(i for i in report["items"] if i["kind"] == "claude-md" and i["status"] == "imported")
         assert item["added_entries"] == 2
         assert item["overflowed_entries"] == len(entries) - 2
         assert any(i["kind"] == "claude-md" and i["status"] == "skipped" and "did not fit" in i["reason"]
                    for i in report["items"])
-        memory = (hermes_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+        memory = (elnox_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
         assert len(memory.rstrip("\n")) <= limit
         assert entries[0] in memory and entries[1] in memory
         for overflowed in entries[2:]:
@@ -698,8 +698,8 @@ class TestExistingConfigPreserved:
     """
 
     @pytest.fixture()
-    def config_path(self, hermes_home):
-        return hermes_home / "config.yaml"
+    def config_path(self, elnox_home):
+        return elnox_home / "config.yaml"
 
     @staticmethod
     def items_for(report, kind):
@@ -708,19 +708,19 @@ class TestExistingConfigPreserved:
     # -- present but unreadable: refuse, change nothing --------------------
 
     def test_malformed_config_is_left_byte_identical(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         config_path.write_text(MALFORMED_CONFIG, encoding="utf-8")
         before = config_path.read_bytes()
 
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         assert config_path.read_bytes() == before
 
     def test_malformed_config_records_an_error_not_an_import(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         config_path.write_text(MALFORMED_CONFIG, encoding="utf-8")
 
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True)
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         for kind in CONFIG_WRITING_KINDS:
             items = self.items_for(report, kind)
@@ -728,7 +728,7 @@ class TestExistingConfigPreserved:
             assert [i["status"] for i in items] == ["error"], kind
 
     def test_unreadable_config_is_left_byte_identical(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         """A permission problem is the other half of the same root cause."""
         import os
 
@@ -740,7 +740,7 @@ class TestExistingConfigPreserved:
         before = config_path.read_bytes()
         config_path.chmod(0o000)
         try:
-            report = run_import("claude-code", claude_tree, hermes_home,
+            report = run_import("claude-code", claude_tree, elnox_home,
                                 execute=True)
             statuses = {
                 i["status"]
@@ -753,22 +753,22 @@ class TestExistingConfigPreserved:
         assert config_path.read_bytes() == before
 
     def test_non_mapping_config_is_refused(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         """Valid YAML that is not a mapping was also collapsed to {}."""
         config_path.write_text("- just\n- a\n- list\n", encoding="utf-8")
         before = config_path.read_bytes()
 
-        report = run_import("claude-code", claude_tree, hermes_home, execute=True)
+        report = run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         assert config_path.read_bytes() == before
         assert [i["status"] for i in self.items_for(report, "command-allowlist")] == ["error"]
 
     def test_dry_run_reports_the_refusal_rather_than_a_preview(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         """--dry-run must not promise an import that would destroy the file."""
         config_path.write_text(MALFORMED_CONFIG, encoding="utf-8")
 
-        report = run_import("claude-code", claude_tree, hermes_home, execute=False)
+        report = run_import("claude-code", claude_tree, elnox_home, execute=False)
 
         for kind in CONFIG_WRITING_KINDS:
             statuses = [i["status"] for i in self.items_for(report, kind)]
@@ -778,10 +778,10 @@ class TestExistingConfigPreserved:
     # -- the regression that actually pins the data loss -------------------
 
     def test_import_preserves_every_pre_existing_config_key(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         config_path.write_text(EXISTING_CONFIG, encoding="utf-8")
 
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         merged = yaml.safe_load(config_path.read_text(encoding="utf-8"))
         # Untouched sections survive verbatim.
@@ -797,20 +797,20 @@ class TestExistingConfigPreserved:
         assert "github" in merged["mcp_servers"]
 
     def test_absent_config_is_still_created(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         """The guard must not break first-time creation."""
         assert not config_path.exists()
 
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         created = yaml.safe_load(config_path.read_text(encoding="utf-8"))
         assert "npm run build" in created["command_allowlist"]
 
     def test_empty_config_is_treated_as_absent(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         config_path.write_text("", encoding="utf-8")
 
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         created = yaml.safe_load(config_path.read_text(encoding="utf-8"))
         assert "npm run build" in created["command_allowlist"]
@@ -818,16 +818,16 @@ class TestExistingConfigPreserved:
     # -- the write itself --------------------------------------------------
 
     def test_config_write_is_atomic_and_leaves_no_temp_files(
-            self, claude_tree, hermes_home, config_path):
+            self, claude_tree, elnox_home, config_path):
         config_path.write_text(EXISTING_CONFIG, encoding="utf-8")
 
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
 
-        leftovers = [p.name for p in hermes_home.glob(".tmp*")]
+        leftovers = [p.name for p in elnox_home.glob(".tmp*")]
         assert leftovers == []
 
     def test_symlinked_config_stays_a_symlink(
-            self, claude_tree, hermes_home, tmp_path, config_path):
+            self, claude_tree, elnox_home, tmp_path, config_path):
         """A non-atomic ``write_text`` would follow it; ``os.replace`` would
         clobber it.  ``atomic_replace`` keeps the link and writes the target."""
         real = tmp_path / "real-config.yaml"
@@ -837,7 +837,7 @@ class TestExistingConfigPreserved:
         except OSError:  # Windows without the symlink privilege
             pytest.skip("symlinks unavailable")
 
-        run_import("claude-code", claude_tree, hermes_home, execute=True)
+        run_import("claude-code", claude_tree, elnox_home, execute=True)
 
         assert config_path.is_symlink()
         assert "npm run build" in real.read_text(encoding="utf-8")
@@ -859,7 +859,7 @@ class TestCliWiring:
             parser.parse_args(["import-agent", "windsurf"])
 
     def test_command_dry_run_via_cli_writes_nothing(
-            self, claude_tree, hermes_home, capsys):
+            self, claude_tree, elnox_home, capsys):
         """End-to-end through import_agent_command with --dry-run."""
         import types
         from agent_importers_plugin.cli import import_agent_command
@@ -871,15 +871,15 @@ class TestCliWiring:
         assert "command-allowlist" in capsys.readouterr().out
         # Baseline config.yaml/SOUL.md may be seeded by save_config() before
         # the preview runs — but nothing from the IMPORT itself may land:
-        assert not (hermes_home / "memories" / "MEMORY.md").exists()
-        assert not (hermes_home / "skills" / "claude-code-imports").exists()
-        config_text = (hermes_home / "config.yaml").read_text(encoding="utf-8") \
-            if (hermes_home / "config.yaml").exists() else ""
+        assert not (elnox_home / "memories" / "MEMORY.md").exists()
+        assert not (elnox_home / "skills" / "claude-code-imports").exists()
+        config_text = (elnox_home / "config.yaml").read_text(encoding="utf-8") \
+            if (elnox_home / "config.yaml").exists() else ""
         assert "npm run build" not in config_text
         assert "github" not in config_text
 
     def test_import_run_by_setup_never_sends_the_user_back_to_setup(
-            self, claude_tree, hermes_home, capsys):
+            self, claude_tree, elnox_home, capsys):
         """`elnox setup` runs this import itself (passing --from-setup): its credential hints must not
         say "run 'elnox setup'"."""
         import argparse
@@ -909,29 +909,29 @@ class TestSyncManifest:
             dry_run=dry_run, overwrite=False, yes=True, sync=sync))
 
     def test_import_registers_source_and_unchanged_sync_is_noop(
-            self, claude_tree, hermes_home):
+            self, claude_tree, elnox_home):
         from agent_importers_plugin.sync import load_sync_manifest
 
         self._run_command("claude-code", claude_tree)
-        entry = load_sync_manifest(hermes_home)["agents"]["claude-code"]
+        entry = load_sync_manifest(elnox_home)["agents"]["claude-code"]
         assert entry["source"] == str(claude_tree.resolve())
         assert "deploy-helper" in entry["imported_skills"]  # name → digest of the copy we wrote
         # A token refresh in the credential file is invisible to the digest.
         (claude_tree / ".credentials.json").write_text(
             json.dumps({"api_key": "rotated-token"}), encoding="utf-8")
-        before = snapshot_tree(hermes_home)
+        before = snapshot_tree(elnox_home)
         self._run_command(None, None, sync=True)
-        assert snapshot_tree(hermes_home) == before
+        assert snapshot_tree(elnox_home) == before
 
     def test_sync_reimports_changed_source_but_never_clobbers_user_skill(
-            self, claude_tree, hermes_home):
+            self, claude_tree, elnox_home):
         self._run_command("claude-code", claude_tree)
         (claude_tree / "CLAUDE.md").write_text(
             CLAUDE_MD + "\n- Freshly added sync rule\n", encoding="utf-8")
         (claude_tree / "skills" / "deploy-helper" / "SKILL.md").write_text(
             "---\nname: deploy-helper\n---\n\nDeploy v2.\n", encoding="utf-8")
         # A NEW source skill whose destination the user created themselves.
-        user_skill = hermes_home / "skills" / "claude-code-imports" / "hand-rolled"
+        user_skill = elnox_home / "skills" / "claude-code-imports" / "hand-rolled"
         user_skill.mkdir(parents=True)
         (user_skill / "SKILL.md").write_text("user content", encoding="utf-8")
         (claude_tree / "skills" / "hand-rolled").mkdir()
@@ -940,9 +940,9 @@ class TestSyncManifest:
 
         self._run_command(None, None, sync=True)
 
-        imports = hermes_home / "skills" / "claude-code-imports"
+        imports = elnox_home / "skills" / "claude-code-imports"
         assert "Freshly added sync rule" in (
-            hermes_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+            elnox_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
         assert "Deploy v2." in (imports / "deploy-helper" / "SKILL.md").read_text(encoding="utf-8")
         assert (user_skill / "SKILL.md").read_text(encoding="utf-8") == "user content"
 
@@ -954,22 +954,22 @@ class TestSyncManifest:
         self._run_command(None, None, sync=True)
         assert (imports / "deploy-helper" / "SKILL.md").read_text(encoding="utf-8") == "my local tweaks"
 
-    def test_sync_dry_run_previews_without_writing(self, claude_tree, hermes_home):
+    def test_sync_dry_run_previews_without_writing(self, claude_tree, elnox_home):
         from agent_importers_plugin.sync import load_sync_manifest
 
         self._run_command("claude-code", claude_tree)
-        old_digest = load_sync_manifest(hermes_home)["agents"]["claude-code"]["digest"]
+        old_digest = load_sync_manifest(elnox_home)["agents"]["claude-code"]["digest"]
         (claude_tree / "CLAUDE.md").write_text(
             CLAUDE_MD + "\n- Dry sync entry\n", encoding="utf-8")
-        before = snapshot_tree(hermes_home)
+        before = snapshot_tree(elnox_home)
         self._run_command(None, None, sync=True, dry_run=True)
-        assert snapshot_tree(hermes_home) == before
-        assert load_sync_manifest(hermes_home)["agents"]["claude-code"]["digest"] == old_digest
+        assert snapshot_tree(elnox_home) == before
+        assert load_sync_manifest(elnox_home)["agents"]["claude-code"]["digest"] == old_digest
 
-    def test_cursor_rule_change_is_synced(self, cursor_tree, hermes_home):
+    def test_cursor_rule_change_is_synced(self, cursor_tree, elnox_home):
         self._run_command("cursor", cursor_tree)
         (cursor_tree / "rules" / "general.md").write_text(
             "- Prefer small focused commits\n- Freshly synced cursor rule\n", encoding="utf-8")
         self._run_command(None, None, sync=True)
         assert "Freshly synced cursor rule" in (
-            hermes_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
+            elnox_home / "memories" / "MEMORY.md").read_text(encoding="utf-8")

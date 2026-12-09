@@ -41,7 +41,7 @@ def endpoint(monkeypatch):
     one that strips credentials from a request that leaves the original origin.
     """
     main = _host()
-    home = Path(os.environ["HERMES_HOME"])
+    home = Path(os.environ["ELNOX_HOME"])
     (home / "config.yaml").write_text(
         f"model:\n  provider: custom\n  base_url: {main}/v1\n  default: priced-model\n  api_key: {KEY}\n",
         encoding="utf-8")

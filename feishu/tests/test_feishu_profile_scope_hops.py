@@ -1,6 +1,6 @@
 """Profile scope must survive the Feishu adapter's thread hops under a multiplexed gateway.
 
-The adapter is constructed and connected inside ``_profile_runtime_scope`` (HERMES_HOME override +
+The adapter is constructed and connected inside ``_profile_runtime_scope`` (ELNOX_HOME override +
 secret scope as contextvars). Two hops used to start from an EMPTY context, so the work ran under
 the LAUNCH profile: the drive-comment agent turn (a full ``AIAgent`` on a bare default executor)
 and the lark WS client thread (every SDK callback, and its ``run_coroutine_threadsafe`` hop back
@@ -144,7 +144,7 @@ def test_drive_comment_on_the_launch_adapter_reads_the_launch_env_through_the_re
     launch_home = tmp_path / "launch"
     launch_home.mkdir()
     (launch_home / ".env").write_text("FEISHU_PROBE_TOKEN=launch-env-value\n")
-    monkeypatch.setenv("HERMES_HOME", str(launch_home))
+    monkeypatch.setenv("ELNOX_HOME", str(launch_home))
     seen = {}
 
     def _fake_agent(prompt, client, session_key=""):
@@ -235,7 +235,7 @@ def test_an_unscoped_comment_from_a_secondary_adapter_fails_closed(tmp_path, mon
     launch_home = tmp_path / "launch"
     launch_home.mkdir()
     (launch_home / ".env").write_text("FEISHU_PROBE_TOKEN=launch-env-value\n")
-    monkeypatch.setenv("HERMES_HOME", str(launch_home))
+    monkeypatch.setenv("ELNOX_HOME", str(launch_home))
     ran = []
     event = SimpleNamespace(event={
         "comment_id": "c1", "reply_id": "", "is_mentioned": True, "timestamp": "1",

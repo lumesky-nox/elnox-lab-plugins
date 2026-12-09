@@ -4,7 +4,7 @@ Imports another agent's setup (instructions, permission rules, MCP servers, skil
 the active Hermes profile, preview first. Formerly built into hermes-agent core
 (``elnox_cli/agent_import.py`` and, for OpenClaw, ``elnox_cli/claw.py`` plus the
 ``openclaw-migration`` optional skill); the command spellings, their flags and the per-profile sync
-manifest (``HERMES_HOME/import-sync.json``) are unchanged.
+manifest (``ELNOX_HOME/import-sync.json``) are unchanged.
 
 Wiring goes only through the public plugin API (``ctx.register_cli_command`` /
 ``ctx.register_skill``).

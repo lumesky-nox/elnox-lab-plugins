@@ -15,7 +15,7 @@ from advanced_delegation_plugin import store
 
 @pytest.fixture
 def home(tmp_path):
-    return tmp_path / "os-home" / ".hermes"  # HERMES_HOME from the conftest fixture
+    return tmp_path / "os-home" / ".elnox"  # ELNOX_HOME from the conftest fixture
 
 
 def _write(home, text):

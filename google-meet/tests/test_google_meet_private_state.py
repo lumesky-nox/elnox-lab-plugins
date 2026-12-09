@@ -94,7 +94,7 @@ def _writers(home: Path, monkeypatch):
 
 @pytest.mark.platforms("posix")
 def test_every_credential_file_is_created_0600_before_any_byte_lands(monkeypatch, opens_spy):
-    home = Path(os.environ["HERMES_HOME"])
+    home = Path(os.environ["ELNOX_HOME"])
     old_umask = os.umask(0o022)  # a "write then chmod" regression would surface as 0o644
     try:
         for label, write, target in _writers(home, monkeypatch):
@@ -151,12 +151,12 @@ def _spawn(monkeypatch, tmp_path, **kwargs) -> dict[str, Any]:
 def test_child_env_carries_the_scoped_key_not_the_process_env(multiplex_scope, monkeypatch, tmp_path):
     """The process env holds another profile's key; the bot gets the active profile's, explicitly."""
     monkeypatch.setenv("OPENAI_API_KEY", "env-other-profile")
-    monkeypatch.delenv("HERMES_MEET_REALTIME_KEY", raising=False)
+    monkeypatch.delenv("ELNOX_MEET_REALTIME_KEY", raising=False)
     multiplex_scope({"OPENAI_API_KEY": "scoped-openai-key"})
 
     env = _spawn(monkeypatch, tmp_path, mode="realtime")
 
-    assert env["HERMES_MEET_REALTIME_KEY"] == "scoped-openai-key"
+    assert env["ELNOX_MEET_REALTIME_KEY"] == "scoped-openai-key"
 
 
 def test_explicit_key_argument_still_wins_over_the_scope(multiplex_scope, monkeypatch, tmp_path):
@@ -164,7 +164,7 @@ def test_explicit_key_argument_still_wins_over_the_scope(multiplex_scope, monkey
 
     env = _spawn(monkeypatch, tmp_path, realtime_api_key="explicit-key")
 
-    assert env["HERMES_MEET_REALTIME_KEY"] == "explicit-key"
+    assert env["ELNOX_MEET_REALTIME_KEY"] == "explicit-key"
 
 
 def test_node_token_is_compared_timing_safe_and_fails_closed(monkeypatch):

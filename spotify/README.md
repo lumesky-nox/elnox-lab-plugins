@@ -47,12 +47,12 @@ a shared public client). `elnox spotify login` walks you through it the first ti
    rules](https://developer.spotify.com/documentation/web-api/concepts/redirect_uri) only require
    HTTPS for everything else). If your dashboard refuses the `http://` form, register
    `https://127.0.0.1:43827/spotify/callback` instead and set that URI with
-   `HERMES_SPOTIFY_REDIRECT_URI`: the listener then serves **https with a self-signed
+   `ELNOX_SPOTIFY_REDIRECT_URI`: the listener then serves **https with a self-signed
    certificate**, so the browser shows the usual "not private" warning once — accept it and
    continue, the connection never leaves your machine. Paste the URI into the dashboard without
    a trailing space: the field rejects that with "This redirect URI is not secure", which reads
    like a policy problem rather than a stray character.
-2. Paste the app's **Client ID** at the prompt. It is saved as `HERMES_SPOTIFY_CLIENT_ID` in the
+2. Paste the app's **Client ID** at the prompt. It is saved as `ELNOX_SPOTIFY_CLIENT_ID` in the
    profile's `.env`, so later logins skip this step.
 3. Approve access in the browser. Tokens are stored under `providers.spotify` in the profile's
    `auth.json` and refreshed automatically.
@@ -69,8 +69,8 @@ Over SSH, forward the callback port first (`ssh -N -L 43827:127.0.0.1:43827 user
 
 | Variable | Purpose |
 |---|---|
-| `HERMES_SPOTIFY_CLIENT_ID` | Your Spotify app's Client ID (the login wizard sets it) |
-| `HERMES_SPOTIFY_REDIRECT_URI` | Redirect URI, if you registered something other than the default |
+| `ELNOX_SPOTIFY_CLIENT_ID` | Your Spotify app's Client ID (the login wizard sets it) |
+| `ELNOX_SPOTIFY_REDIRECT_URI` | Redirect URI, if you registered something other than the default |
 
 ### Logging in again after a scope change
 
@@ -126,7 +126,7 @@ Full guide: <https://hermes-agent.nousresearch.com/docs/user-guide/features/spot
 ## Default device
 
 Playback with no `device_id` goes to whichever device Spotify considers active, which is often a
-phone that is not playing anything. Name the device you mean instead, in `~/.hermes/config.yaml`:
+phone that is not playing anything. Name the device you mean instead, in `~/.elnox/config.yaml`:
 
 ```yaml
 spotify:
@@ -139,10 +139,10 @@ the devices that are available, rather than silently falling back to Spotify's c
 
 ## Development
 
-The tests import elnox core, so run them with a hermes-agent checkout on `PYTHONPATH`:
+The tests import elnox core, so run them with an elnox checkout on `PYTHONPATH`:
 
 ```bash
-PYTHONPATH=/path/to/hermes-agent python -m pytest
+PYTHONPATH=/path/to/elnox python -m pytest
 ```
 
 ## License

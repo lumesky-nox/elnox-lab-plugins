@@ -49,7 +49,7 @@ def test_the_hook_asks_for_5m_on_a_delegated_childs_requests_only(profile):
     child = profile.build_api_kwargs_extras(reasoning_config=None, cache_scope_id=scope, **CHAT)
     parent = profile.build_api_kwargs_extras(reasoning_config=None, cache_scope_id="parent-sid", **CHAT)
     declared = profile.build_api_kwargs_extras(reasoning_config=None, cache_scope_id="gwk_" + "0" * 24, **CHAT)
-    assert child == ({}, {"hermes_cache_ttl": "5m"})
+    assert child == ({}, {"elnox_cache_ttl": "5m"})
     assert parent == declared == ({}, {})
 
 
@@ -58,18 +58,18 @@ def test_an_older_core_without_the_helper_is_read_by_its_prefix(profile, monkeyp
     monkeypatch.setitem(sys.modules, "agent.prompt_cache_scope", SimpleNamespace())
     child = profile.build_api_kwargs_extras(reasoning_config=None, cache_scope_id="sub_" + "a" * 24, **CHAT)
     other = profile.build_api_kwargs_extras(reasoning_config=None, cache_scope_id="parent-sid", **CHAT)
-    assert child == ({}, {"hermes_cache_ttl": "5m"}) and other == ({}, {})
+    assert child == ({}, {"elnox_cache_ttl": "5m"}) and other == ({}, {})
 
 
 def test_an_auxiliary_call_is_not_a_delegated_child(profile):
     # No conversation context at all (call_llm): marked auxiliary, and no cache scope to read.
     aux = profile.build_api_kwargs_extras(reasoning_config=None, supports_reasoning=False, model="claude-opus-5-5[1m]",
                                           base_url="process://claude")
-    assert aux == ({}, {"hermes_auxiliary": True})
+    assert aux == ({}, {"elnox_auxiliary": True})
 
 
 def test_a_child_turn_starts_native_with_a_5m_main_conversation_cache(profile, tmp_path, monkeypatch):
-    env = _turn_env(profile, tmp_path, monkeypatch, extras={"hermes_cache_ttl": "5m"})
+    env = _turn_env(profile, tmp_path, monkeypatch, extras={"elnox_cache_ttl": "5m"})
     assert env[TTL] == "5m"
     # Never the force switch (it would beat an exported choice) and never the subagent bucket's variable: a
     # `claude -p` turn is the main bucket, so that one governs nothing here.
@@ -82,11 +82,11 @@ def test_an_ordinary_turn_keeps_native_default(profile, tmp_path, monkeypatch):
 
 
 def test_a_tier_the_user_exported_wins_on_a_child_too(profile, tmp_path, monkeypatch):
-    env = _turn_env(profile, tmp_path, monkeypatch, extras={"hermes_cache_ttl": "5m"}, **{TTL: "1h"})
+    env = _turn_env(profile, tmp_path, monkeypatch, extras={"elnox_cache_ttl": "5m"}, **{TTL: "1h"})
     assert env[TTL] == "1h"
 
 
 @pytest.mark.parametrize("value", ["1h", "30m", "", None])
 def test_only_5m_is_ever_acted_on(profile, tmp_path, monkeypatch, value):
-    env = _turn_env(profile, tmp_path, monkeypatch, extras={"hermes_cache_ttl": value})
+    env = _turn_env(profile, tmp_path, monkeypatch, extras={"elnox_cache_ttl": value})
     assert TTL not in env

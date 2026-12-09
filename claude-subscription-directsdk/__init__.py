@@ -182,12 +182,12 @@ class ClaudeOAuthDirectSDKProfile(ProviderProfile):
         # conversation context its chat path always passes (session_id). Mark them so the client can skip
         # a message cache write that no later request would read.
         auxiliary = context.get('task') is not None or 'session_id' not in context
-        top = {'hermes_auxiliary': True} if auxiliary else {}
+        top = {'elnox_auxiliary': True} if auxiliary else {}
         # A delegated child never uses the 1h cache tier in core (``_apply_child_cache_ttl``), but core can only
         # clamp the markers it builds, and here native places them: a `claude -p` turn is Claude Code's main
         # conversation, which asks for one hour on a subscription. Say 5m for the child's requests.
         if _delegated_child(context.get('cache_scope_id')):
-            top['hermes_cache_ttl'] = '5m'
+            top['elnox_cache_ttl'] = '5m'
         return extra, top
 
     def fetch_account_usage(self, *, base_url=None, api_key=None):
@@ -228,7 +228,7 @@ def classify_api_error(error, **_):
     if type(error).__name__ == 'ClaudeAPIError' and THIRD_PARTY_EXTRA_USAGE in str(error).lower():
         return _plan_limit(
             'Claude refused this request and would bill it to extra usage ("Third-party apps now draw from your '
-            'extra usage"), which this account cannot draw now. Claude Code runs as `hermes-agent` for this '
+            'extra usage"), which this account cannot draw now. Claude Code runs as `elnox` for this '
             'provider. Check the plan and extra-usage settings at https://claude.ai/settings/usage (on Team or '
             f'Enterprise, your workspace admin controls them). Upstream said: {str(error)[:400]}')
     # A request refused before Claude Code starts fails the same way on every retry; another provider may serve it.

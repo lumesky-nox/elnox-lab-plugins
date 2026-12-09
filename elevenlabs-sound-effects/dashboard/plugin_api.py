@@ -43,7 +43,7 @@ _CONVERSIONS = {"mp3": ["-c:a", "libmp3lame", "-b:a", "192k"], "wav": ["-c:a", "
 def _load_provenance():
     """``provenance.py`` beside this folder. The plugin host imports this file standalone (no
     package), so a relative import is not available."""
-    name = "hermes_elevenlabs_sfx_provenance"
+    name = "elnox_elevenlabs_sfx_provenance"
     spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / "provenance.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

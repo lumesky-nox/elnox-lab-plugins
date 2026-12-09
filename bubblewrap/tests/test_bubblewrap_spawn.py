@@ -90,7 +90,7 @@ class TestTrackedCwd:
         make, work = env_factory
         env = make()
         marker = env._cwd_marker
-        for elsewhere in ("/", os.path.join(env.get_temp_dir(), "hermes_exec_x")):
+        for elsewhere in ("/", os.path.join(env.get_temp_dir(), "elnox_exec_x")):
             result = {"output": f"out\n{marker}{elsewhere}{marker}\n"}
             env._update_cwd(result)
             assert env.cwd == str(work)

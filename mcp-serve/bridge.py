@@ -3,8 +3,8 @@ elnox MCP Server — expose messaging conversations as MCP tools (`elnox mcp-ser
 
 A stdio MCP server letting any MCP client (Claude Code, Cursor, Codex, ...) list
 conversations, read history, send messages, poll live events, and manage approvals.
-Matches OpenClaw's 9-tool channel bridge surface plus the Hermes-specific
-channels_list. Client config: {"mcpServers": {"hermes": {"command": "elnox", "args": ["mcp-serve"]}}}
+Matches OpenClaw's 9-tool channel bridge surface plus the elnox-specific
+channels_list. Client config: {"mcpServers": {"elnox": {"command": "elnox", "args": ["mcp-serve"]}}}
 
 Formerly ``mcp_serve.py`` in hermes-agent core (``hermes mcp serve``); the tool names, schemas and
 descriptions are unchanged. ``--tools`` (see :mod:`.elnox_tools`) also exposes a curated slice of
@@ -31,7 +31,7 @@ from typing import Optional
 
 from typing_extensions import NotRequired, TypedDict
 
-logger = logging.getLogger("hermes.mcp_serve")
+logger = logging.getLogger("elnox.mcp_serve")
 
 # mcp 2.0 removed `mcp.server.fastmcp`; `mcp.server.MCPServer` keeps the same
 # `@server.tool()` / `run_stdio_async()` surface (docstring -> description,
@@ -48,14 +48,14 @@ except ImportError:
 
 # --- Helpers -----------------------------------------------------------------
 
-def _hermes_home() -> Path:
+def _elnox_home() -> Path:
     from elnox_constants import get_elnox_home
 
     return get_elnox_home()
 
 
 def _get_sessions_dir() -> Path:
-    return _hermes_home() / "sessions"
+    return _elnox_home() / "sessions"
 
 
 class _StateDbVersion:
@@ -72,7 +72,7 @@ class _StateDbVersion:
         self._conn: Optional[sqlite3.Connection] = None
 
     def read(self) -> Optional[int]:
-        path = _hermes_home() / "state.db"
+        path = _elnox_home() / "state.db"
         try:
             conn = self._conn
             if conn is None or self._path != path:
@@ -80,7 +80,7 @@ class _StateDbVersion:
                 if not path.exists():
                     return None
                 # Polled from the bridge thread, baselined from the starter's. as_uri() percent-encodes:
-                # a raw f"file:{path}" URI breaks on '#', '?' or '%xx' in HERMES_HOME.
+                # a raw f"file:{path}" URI breaks on '#', '?' or '%xx' in ELNOX_HOME.
                 uri = path.resolve().as_uri() + "?mode=ro"
                 conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
                 self._conn = conn
@@ -221,7 +221,7 @@ def _load_sessions_index_from_json() -> dict:
 
 def _load_channel_directory() -> dict:
     """Load the cached channel directory for available targets."""
-    return _read_json(_hermes_home() / "channel_directory.json")
+    return _read_json(_elnox_home() / "channel_directory.json")
 
 
 def _coerce_int(value, *, default: int, minimum: int, maximum: int) -> int:
@@ -589,7 +589,7 @@ def _send_with_attachments(sender, target: str, message: str, files: list[tuple[
     if not files:
         return sender({"action": "send", "target": target, "message": message})
     # The native sender applies platform limits and media delivery policy.
-    cache = _hermes_home() / "cache"
+    cache = _elnox_home() / "cache"
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mcp-send-", dir=cache) as temp:
         paths = []
@@ -913,9 +913,9 @@ def create_mcp_server(event_bridge: Optional[EventBridge] = None, include_tools:
     if not _MCP_SERVER_AVAILABLE:
         raise ImportError(f"MCP server requires the 'mcp' package. {_MCP_INSTALL_HINT}")
     if tools_only:
-        mcp = MCPServer("hermes", instructions=_TOOLS_ONLY_INSTRUCTIONS)
+        mcp = MCPServer("elnox", instructions=_TOOLS_ONLY_INSTRUCTIONS)
     else:
-        mcp = MCPServer("hermes", instructions=_BRIDGE_INSTRUCTIONS + (_TOOLS_INSTRUCTIONS if include_tools else ""))
+        mcp = MCPServer("elnox", instructions=_BRIDGE_INSTRUCTIONS + (_TOOLS_INSTRUCTIONS if include_tools else ""))
         handlers = _ToolHandlers(event_bridge or EventBridge())
         for name in _TOOL_NAMES:
             mcp.tool()(_wrap_mcp_error_result(getattr(handlers, name)))

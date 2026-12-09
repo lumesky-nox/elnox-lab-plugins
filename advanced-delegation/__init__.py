@@ -9,7 +9,7 @@ skill (``skills/model-routing``, loaded as ``advanced-delegation:model-routing``
 agent in picking a model route per task.
 
 The bundled ``default`` backend stays in elnox core. This module only registers. ``plugin.yaml``
-declares ``requires_hermes: ">=0.22.5"``, which elnox 0.22.0+ enforces before import; older cores
+declares ``requires_elnox: ">=0.22.5"``, which elnox 0.22.0+ enforces before import; older cores
 ignore that field, so on a core without pluggable delegation providers ``register`` logs one warning
 and registers nothing (the skill included: it only makes sense with model routes available).
 """

@@ -1,5 +1,5 @@
 [project]
-name = "hermes-spotify"
+name = "elnox-spotify"
 version = "2.2.1"
 description = "Spotify playback, search, playlists and library tools for elnox agent"
 readme = "README.md"

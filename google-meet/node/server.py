@@ -65,7 +65,7 @@ class NodeServer:
     """WebSocket server that executes meet bot RPCs locally."""
 
     def __init__(self, host: str = "127.0.0.1", port: int = 18789, token_path: Optional[Path] = None,
-                 display_name: str = "hermes-meet-node", tls: ssl.SSLContext | None = None) -> None:
+                 display_name: str = "elnox-meet-node", tls: ssl.SSLContext | None = None) -> None:
         if tls is None and not _proto.is_loopback_literal(host):
             raise ValueError("Meet node requires TLS when binding outside a loopback IP address")
         self.host = host

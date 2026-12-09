@@ -47,7 +47,7 @@ approval, open, or an allowlist) and for a home channel.
 
 ### 3. Or configure by hand
 
-In `~/.hermes/.env` (or your profile's `.env`):
+In `~/.elnox/.env` (or your profile's `.env`):
 
 ```bash
 QQ_APP_ID=your-app-id
@@ -175,7 +175,7 @@ or share a hosted link instead.
   requests go to whatever host the URL names; private, loopback and link-local targets are refused. Media the
   agent sends by URL is fetched by QQ's servers, not by elnox.
 - Requests carry a `User-Agent` of `QQBotAdapter/<adapter version> (Python/<version>; <os name>;
-  Hermes/<hermes-agent version>)`; no per-install identifier.
+  elnox/<elnox-agent version>)`; no per-install identifier.
 - Received media is cached in the profile's elnox media cache; setup writes credentials, the access policy and
   the home channel to the profile's `.env`.
 - No telemetry of its own.
@@ -184,7 +184,7 @@ or share a hosted link instead.
 
 ```bash
 cd qqbot
-HERMES_AGENT_REPO=../../hermes-agent PYTHONPATH=../../hermes-agent python -m pytest -q
+ELNOX_AGENT_REPO=../../elnox PYTHONPATH=../../elnox python -m pytest -q
 ```
 
 On a core that still bundles QQ Bot the plugin is inert, and the tests that need the plugin's own registry

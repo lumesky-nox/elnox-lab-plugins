@@ -17,7 +17,7 @@ OPTION = {"name": "local", "description": "Private work", "model": "qwen",
 def config_file(tmp_path, monkeypatch, request):
     if request.param == "baseline":
         monkeypatch.delattr("elnox_cli.config.update_user_config", raising=False)
-    path = tmp_path / "os-home" / ".hermes" / "config.yaml"
+    path = tmp_path / "os-home" / ".elnox" / "config.yaml"
     path.write_text(yaml.safe_dump({"model": {"default": "main"}, "delegation": {
         "backend": "model_map", "max_concurrent_children": 2,
         "backends": {"model_map": {"options": [deepcopy(OPTION)], "default": "local", "extra": 7},

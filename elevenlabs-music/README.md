@@ -71,13 +71,13 @@ styles per list, audio references up to 30 seconds. A setting outside its choice
 
 ## Where files go
 
-Each track is saved to `<HERMES_HOME>/cache/generated/audio/` as `music_<title>_<timestamp>_<id>.<ext>`
+Each track is saved to `<ELNOX_HOME>/cache/generated/audio/` as `music_<title>_<timestamp>_<id>.<ext>`
 (stems as `stem_<stem>-<title>_…`, video scores as `score_…`) and never overwrites an earlier one. Ask
 the agent to copy one into your project if you want it somewhere else. The Desktop card and library serve
 a file only while it has a single link: after a backup tool hard-links your elnox folder (rsnapshot,
 `cp -al`), those tracks play in Desktop's built-in player instead.
 
-Each file also gets one line in `<HERMES_HOME>/plugin-data/<plugin namespace>/tracks.jsonl` (the
+Each file also gets one line in `<ELNOX_HOME>/plugin-data/<plugin namespace>/tracks.jsonl` (the
 plugin's own data folder, per profile): the track id, kind, title, prompt, genres, model, the length
 asked for and the real length, format, file name, ElevenLabs' song id and the chat it came from. A
 song's lyrics timing and composition plan go in `details/<id>.json` beside it, and background jobs in
@@ -114,7 +114,7 @@ scores, and a search over titles, prompts and genres. Each row plays, downloads,
 (into the composer) and **Open chat** (the conversation that made it). It reloads when a track is made,
 when you switch profile or connection, and when you save the plugin's settings; it never polls.
 
-**Remote Hermes.** The Desktop half runs in the Desktop app, so install the plugin on the elnox machine
+**Remote elnox.** The Desktop half runs in the Desktop app, so install the plugin on the elnox machine
 (agent half) and into the Desktop you use: **Capabilities → Plugins → Install from Git** with
 `lumesky-nox/elnox-lab-plugins#elevenlabs-music` and **Desktop UI** checked, then turn on
 **Desktop: ElevenLabs Music**. Playback and downloads stream through elnox, so they work against a
@@ -126,8 +126,8 @@ Effects plugin use the same account.
 ## Development
 
 ```bash
-# plugin suite against a hermes-agent checkout
-HERMES_AGENT_REPO=~/hermes-agent PYTHONPATH=~/hermes-agent python -m pytest -q
+# plugin suite against an elnox checkout
+ELNOX_AGENT_REPO=~/elnox PYTHONPATH=~/elnox python -m pytest -q
 # Desktop half: pure-helper tests, typecheck, bundle (desktop/plugin.js is committed)
 npm install && npm test && npx tsc --noEmit && npm run build
 ```

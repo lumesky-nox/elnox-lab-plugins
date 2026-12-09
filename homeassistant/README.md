@@ -41,7 +41,7 @@ needs an elnox agent release of `0.21.5` or newer.
 ### 2. Environment variables
 
 ```bash
-# ~/.hermes/.env
+# ~/.elnox/.env
 
 # Required: your Long-Lived Access Token
 HASS_TOKEN=your-long-lived-access-token
@@ -113,7 +113,7 @@ elnox gateway
 
 By default, **no events are forwarded**. Configure at least one of `watch_domains`, `watch_entities`
 or `watch_all`, otherwise a warning is logged at startup and every state change is dropped. Settings
-go under the platform's `extra` section in `~/.hermes/config.yaml`:
+go under the platform's `extra` section in `~/.elnox/config.yaml`:
 
 ```yaml
 platforms:
@@ -217,10 +217,10 @@ WebSocket) using your `HASS_TOKEN`. It stores no state and sends no telemetry.
 
 ## Development
 
-Tests need a hermes-agent checkout on `PYTHONPATH` plus `pytest` and `pytest-asyncio`:
+Tests need an elnox checkout on `PYTHONPATH` plus `pytest` and `pytest-asyncio`:
 
 ```bash
-PYTHONPATH=/path/to/hermes-agent python -m pytest tests -q
+PYTHONPATH=/path/to/elnox python -m pytest tests -q
 ```
 
 ## License

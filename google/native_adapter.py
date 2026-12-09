@@ -50,7 +50,7 @@ from elnox_cli.version_info import elnox_user_agent
 
 
 def _api_client() -> str:
-    return elnox_user_agent("hermes-agent")  # client context per Gemini's partner-integration guidance
+    return elnox_user_agent("elnox-agent")  # Client context per Gemini's partner-integration guidance.
 
 _FREE_TIER_GUIDANCE = (
     "\n\nYour Google API key is on the free tier (a few hundred requests/day for Gemini Flash models). "

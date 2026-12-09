@@ -16,14 +16,14 @@ def served_host(tmp_path, monkeypatch):
     """A host gateway (this PID) serving ``default`` + ``served``; the active profile is ``served``."""
     from gateway import host_rendezvous as hr
 
-    root = tmp_path / "hermes"
+    root = tmp_path / "elnox"
     home = root / "profiles" / "served"
     home.mkdir(parents=True)
     locks = tmp_path / "locks"
     locks.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv("HERMES_PROFILE", "served")
-    monkeypatch.setenv("HERMES_GATEWAY_LOCK_DIR", str(locks))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
+    monkeypatch.setenv("ELNOX_PROFILE", "served")
+    monkeypatch.setenv("ELNOX_GATEWAY_LOCK_DIR", str(locks))
     monkeypatch.setattr("elnox_constants.get_default_elnox_root", lambda: root)
     monkeypatch.setattr("elnox_cli.gateway.find_gateway_pids", list)
     monkeypatch.setattr("gateway.status.is_gateway_runtime_lock_active", lambda lock_path=None: False)

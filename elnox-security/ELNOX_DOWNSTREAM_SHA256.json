@@ -1,0 +1,66 @@
+{
+  "hermes_security/compat/codex_import.py": {
+    "path": "elnox_security/compat/codex_import.py",
+    "sha256": "539d2df9e465f7dfeea36a995678e4b16cdec670d51b26ac8f08e835941a37d9"
+  },
+  "hermes_security/reports/export.py": {
+    "path": "elnox_security/reports/export.py",
+    "sha256": "50ba6da7392e0c9efd9348bd8bbe4f67b8fc6912d26fa7ab062b65b87ef33838"
+  },
+  "hermes_security/reports/finalize.py": {
+    "path": "elnox_security/reports/finalize.py",
+    "sha256": "e79aec53a33e6ab2b0f786cb7520fddaf7ea546b181cf3b0d256bccecefe3ca0"
+  },
+  "hermes_security/reports/markdown.py": {
+    "path": "elnox_security/reports/markdown.py",
+    "sha256": "21ae6fa35f96aec20bac4418f0accd6d671ecf54dde8c1fc7c0acdaf79659f2d"
+  },
+  "hermes_security/reports/sarif.py": {
+    "path": "elnox_security/reports/sarif.py",
+    "sha256": "3ff6eeef5f1ad685914546d2c6f6629e97d0029d74f0fca4c73ed69768a25afb"
+  },
+  "hermes_security/schemas/coverage.schema.json": {
+    "path": "elnox_security/schemas/coverage.schema.json",
+    "sha256": "b88d723431bb2716890995e8f18c4ca074c5409fdd5cb82d90f43c9d9701c858"
+  },
+  "hermes_security/schemas/findings.schema.json": {
+    "path": "elnox_security/schemas/findings.schema.json",
+    "sha256": "ea547c47d7825604f9ee544527f53e7350b97baa78fdd196b64e727f526a8ac7"
+  },
+  "hermes_security/schemas/scan-manifest.schema.json": {
+    "path": "elnox_security/schemas/scan-manifest.schema.json",
+    "sha256": "8aa87bdf45f7917cb0ab29fdec76fd4e2023216e8c41d141a9c500a69d4debe4"
+  },
+  "references/worker-packet.md": {
+    "path": "references/worker-packet.md",
+    "sha256": "1fbe81182f2ae8e4383ee88cc5a6152b9dc5f865b3c4103628c3773192052235"
+  },
+  "skills/define-security-policy/SKILL.md": {
+    "path": "skills/define-security-policy/SKILL.md",
+    "sha256": "a46daf497384778f1f878f615d90e16b068a7c567cfdf6533165c2823b90d3fb"
+  },
+  "skills/fix-finding/SKILL.md": {
+    "path": "skills/fix-finding/SKILL.md",
+    "sha256": "1ad972cef4ec175c9efc03709d1aed340a1770f8557f57b0fac1c61546d37900"
+  },
+  "skills/security-audit/SKILL.md": {
+    "path": "skills/security-audit/SKILL.md",
+    "sha256": "ae97297bf2136ad6d332a6915bcc7083ab53f6992d1d0ae2b0142cdd34531f61"
+  },
+  "skills/security-diff-review/SKILL.md": {
+    "path": "skills/security-diff-review/SKILL.md",
+    "sha256": "1aac38bf232bed58d08e6ac327d2fb2e87b2f11f4a572ea53e8a608a6b77ddf7"
+  },
+  "skills/threat-model/SKILL.md": {
+    "path": "skills/threat-model/SKILL.md",
+    "sha256": "819b84a26b09157bb24b66d6ec0b680bb72246500304275b582561bdfe3642ca"
+  },
+  "skills/validate-finding/SKILL.md": {
+    "path": "skills/validate-finding/SKILL.md",
+    "sha256": "e42d6c9dd68b981f468f80ca994c1505f461a5501e406870a382641d8eb84e5a"
+  },
+  "skills/verify-fix/SKILL.md": {
+    "path": "skills/verify-fix/SKILL.md",
+    "sha256": "3098726ec051df58e5f335e0db3590fd4cfa37750728323c6bb3693df6a3370f"
+  }
+}

@@ -1,8 +1,8 @@
 """Test bootstrap: make the plugin directory importable as the package ``advanced_delegation_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``hermes_plugins.<slug>``) so the
+The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative import in ``__init__.py`` resolves; tests mirror that under a stable alias. elnox core
-(``agent``, ``elnox_cli``, ``tools``) must be importable: run with a hermes-agent checkout on
+(``agent``, ``elnox_cli``, ``tools``) must be importable: run with an elnox checkout on
 ``PYTHONPATH``. Every test module skips itself when that core has no ``agent.delegation_provider``
 (a core older than pluggable delegation providers).
 """
@@ -43,11 +43,11 @@ def plugin_root() -> Path:
 
 
 @pytest.fixture(autouse=True)
-def _hermes_home(tmp_path, monkeypatch):
+def _elnox_home(tmp_path, monkeypatch):
     """Every test gets its own HOME and profile home, so nothing reads the developer's real config."""
     monkeypatch.setenv("HOME", str(tmp_path / "os-home"))
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "os-home" / ".hermes"))
-    (tmp_path / "os-home" / ".hermes").mkdir(parents=True)
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "os-home" / ".elnox"))
+    (tmp_path / "os-home" / ".elnox").mkdir(parents=True)
 
 
 class _RepoRootIsNotATestPackage:

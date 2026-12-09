@@ -89,7 +89,7 @@ def test_an_exiting_interpreter_kills_a_probe_still_running_on_a_daemon_thread(t
             time.sleep(0.02)
     """)
     env = {**os.environ, "PATH": os.defpath, "HOME": str(tmp_path), "PROBE_LOG": str(log),
-           "HERMES_HOME": str(tmp_path / "home")}
+           "ELNOX_HOME": str(tmp_path / "home")}
     run = subprocess.run([sys.executable, "-c", driver], env=env, capture_output=True, text=True, timeout=60)
     seen = json.loads(log.read_text())
     deadline = time.monotonic() + 5

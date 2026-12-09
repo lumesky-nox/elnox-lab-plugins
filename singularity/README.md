@@ -53,8 +53,7 @@ terminal:
 
 Batch runs (`batch_runner.py`) that give each prompt its own image register it for this backend too.
 
-With no override, the current host still selects the upstream `docker://nousresearch/hermes-sandbox:desktop`.
-For an independent deployment use a qualified local SIF or approved digest-pinned OCI reference.
+The plugin requires an explicit image. Use a qualified local SIF or approved digest-pinned OCI reference.
 The [replacement specification](../docs/import/compatibility-record.md#singularity-replacement-specification)
 identifies the existing recipe and required qualification.
 

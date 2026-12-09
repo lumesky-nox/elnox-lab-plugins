@@ -25,11 +25,11 @@ import pytest
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(autouse=True)
-def _isolate_hermes_home(tmp_path, monkeypatch):
-    """Redirect HERMES_HOME to a temp directory. The env var only: patching
+def _isolate_elnox_home(tmp_path, monkeypatch):
+    """Redirect ELNOX_HOME to a temp directory. The env var only: patching
     ``elnox_constants.get_elnox_home`` would leak into every core module that first imports the
     name during the test (``from elnox_constants import get_elnox_home``)."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     return tmp_path
 
 @pytest.fixture
@@ -1197,8 +1197,8 @@ class TestEventBridgePollE2E:
         sessions_dir.mkdir()
         monkeypatch.setattr(mcp_serve, "_get_sessions_dir", lambda: sessions_dir)
 
-        # _poll_once reads <HERMES_HOME>/state.db for its mtime gate; the autouse
-        # fixture points HERMES_HOME at tmp_path.
+        # _poll_once reads <ELNOX_HOME>/state.db for its mtime gate; the autouse
+        # fixture points ELNOX_HOME at tmp_path.
         db_path = tmp_path / "state.db"
         db_path.write_text("placeholder")
 
@@ -1426,14 +1426,14 @@ class TestEventBridgePollE2E:
         ],
     )
     def test_the_version_gate_watches_the_real_db_under_a_uri_special_home(self, tmp_path, monkeypatch, home_name):
-        """``#``/``?``/``%xx`` in HERMES_HOME must not truncate or re-decode the read-only URI: the
+        """``#``/``?``/``%xx`` in ELNOX_HOME must not truncate or re-decode the read-only URI: the
         gate would then watch some other (empty) database whose version never follows state.db."""
         from mcp_serve_plugin import bridge as mcp_serve
         from elnox_state import SessionDB
 
         home = tmp_path / home_name
         home.mkdir()
-        monkeypatch.setenv("HERMES_HOME", str(home))
+        monkeypatch.setenv("ELNOX_HOME", str(home))
         db = SessionDB(home / "state.db")
         try:
             gate = mcp_serve._StateDbVersion()

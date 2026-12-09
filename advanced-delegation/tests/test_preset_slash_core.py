@@ -12,7 +12,7 @@ def test_same_backend_preset_rebuilds_live_schema(tmp_path, plugin_root, monkeyp
     from agent.delegation_backends import apply_requested_tool_rebuild
     from run_agent import AIAgent
 
-    home = tmp_path / "os-home" / ".hermes"
+    home = tmp_path / "os-home" / ".elnox"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     route = lambda name: {"name": name, "description": name, "provider": "openrouter", "model": "test"}
@@ -21,7 +21,7 @@ def test_same_backend_preset_rebuilds_live_schema(tmp_path, plugin_root, monkeyp
             "options": [route("old")], "default": "old",
             "presets": [{"name": "work", "options": [route("new")], "default": "new"}]}}}}
     (home / "config.yaml").write_text(yaml.safe_dump(config))
-    monkeypatch.delenv("HERMES_SESSION_KEY", raising=False)
+    monkeypatch.delenv("ELNOX_SESSION_KEY", raising=False)
     manager = PluginManager()
     manager.discover_and_load()
     try:

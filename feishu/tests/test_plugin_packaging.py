@@ -134,7 +134,7 @@ def test_gateway_config_enables_feishu_from_env(monkeypatch):
 def test_strings_follow_the_profile_language(monkeypatch, lang, expected):
     from feishu_plugin import _i18n
 
-    monkeypatch.setenv("HERMES_LANGUAGE", lang)
+    monkeypatch.setenv("ELNOX_LANGUAGE", lang)
     expected = expected or _i18n._MESSAGES["zh"]["platform.feishu.clarify.title"]
     assert _i18n.t("platform.feishu.clarify.title") == expected
     assert "ada" in _i18n.t("platform.feishu.update_prompt.answered_by", user="ada")

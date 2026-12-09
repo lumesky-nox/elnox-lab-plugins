@@ -1361,7 +1361,7 @@ class TestLocalTimestampTwins:
         """A behaviour setting: read from config.yaml (platforms.homeassistant.extra.timezone), not .env."""
         (tmp_path / "config.yaml").write_text(
             "platforms:\n  homeassistant:\n    extra:\n      timezone: America/Los_Angeles\n")
-        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
         monkeypatch.setenv("HASS_TIMEZONE", "Asia/Tokyo")  # an env var is no longer a setting
 
         async def fake_api_json(method, path, timeout, payload=None):

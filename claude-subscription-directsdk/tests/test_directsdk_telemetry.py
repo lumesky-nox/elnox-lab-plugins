@@ -95,7 +95,7 @@ def test_native_requests_go_out_under_hermes_own_name(profile, tmp_path, child):
     envs = (_discovery_envs(profile, tmp_path, **inherited) if child == "discovery"
             else [_turn_env(profile, tmp_path, **inherited)])
     for env in envs:
-        assert env["CLAUDE_CODE_ENTRYPOINT"] == "hermes-agent"
+        assert env["CLAUDE_CODE_ENTRYPOINT"] == "elnox"
         assert env["CLAUDE_CODE_DISABLE_ARTIFACT"] == "1"
 
 

@@ -9,12 +9,12 @@ from pathlib import Path
 import sys
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
-HERMES_AGENT_REPO = Path(
-    os.environ.get("HERMES_AGENT_REPO") or Path.home() / ".hermes" / "hermes-agent"
+ELNOX_AGENT_REPO = Path(
+    os.environ.get("ELNOX_AGENT_REPO") or Path.home() / "elnox"
 ).expanduser()
 
-if HERMES_AGENT_REPO.is_dir() and str(HERMES_AGENT_REPO) not in sys.path:
-    sys.path.insert(0, str(HERMES_AGENT_REPO))
+if ELNOX_AGENT_REPO.is_dir() and str(ELNOX_AGENT_REPO) not in sys.path:
+    sys.path.insert(0, str(ELNOX_AGENT_REPO))
 
 _PKG_NAME = "hermes_google_plugin_testpkg"
 

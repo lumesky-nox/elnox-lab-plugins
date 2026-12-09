@@ -46,7 +46,7 @@ def natives(tmp_path, monkeypatch):
     monkeypatch.setattr(ds, 'apply_traffic_policy', lambda env: env)
     home = tmp_path / 'home'
     home.mkdir()
-    monkeypatch.setenv('HERMES_HOME', str(home))
+    monkeypatch.setenv('ELNOX_HOME', str(home))
     (tmp_path / 'live').mkdir()
     script = tmp_path / 'native.py'
     script.write_text(NATIVE)

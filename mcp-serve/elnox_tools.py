@@ -30,7 +30,7 @@ import os
 import re
 from typing import Any, Optional
 
-logger = logging.getLogger("hermes.mcp_serve.tools")
+logger = logging.getLogger("elnox.mcp_serve.tools")
 
 # Each name must be a registered elnox tool ``model_tools.handle_function_call`` can dispatch.
 EXPOSED_TOOLS: tuple[str, ...] = (

@@ -1,5 +1,5 @@
 [project]
-name = "hermes-feishu"
+name = "elnox-feishu"
 version = "2.0.1"
 description = "Feishu / Lark gateway platform and feishu_doc / feishu_drive tools for elnox agent"
 readme = "README.md"

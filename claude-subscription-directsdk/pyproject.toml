@@ -1,5 +1,5 @@
 [project]
-name = "hermes-plugin-claude-subscription-directsdk"
+name = "elnox-plugin-claude-subscription-directsdk"
 version = "0.5.2"
 description = "elnox agent model-provider plugin: Claude Pro/Max subscription through the official Claude Code CLI (experimental)"
 readme = "README.md"

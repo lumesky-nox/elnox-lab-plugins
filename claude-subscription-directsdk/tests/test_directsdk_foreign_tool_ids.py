@@ -102,7 +102,7 @@ def test_signed_native_replay_is_preserved_next_to_foreign_history():
     blocks = [
         {"type": "thinking", "thinking": "Synthetic reasoning.", "signature": "synthetic-signature"},
         {"type": "text", "text": "Native reply."},
-        {"type": "tool_use", "id": reserved, "name": "mcp__hermes__read_file", "input": {"marker": "native:keep"}},
+        {"type": "tool_use", "id": reserved, "name": "mcp__elnox__read_file", "input": {"marker": "native:keep"}},
     ]
     native_message = {
         "role": "assistant", "content": "Native reply.",

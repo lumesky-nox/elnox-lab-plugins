@@ -6,7 +6,7 @@ import importlib.machinery
 import logging
 from typing import Any
 
-# Relative imports: the loader runs this package as ``hermes_plugins.<slug>``, so ``.adapter`` is the one
+# Relative imports: the loader runs this package as ``elnox_plugins.<slug>``, so ``.adapter`` is the one
 # module (and the one ``FeishuAdapter`` class object) the registry, the comment handler and the tools share.
 from . import gateway_env
 from .adapter import (

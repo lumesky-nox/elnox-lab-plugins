@@ -35,7 +35,7 @@ It prints one JSON line. On success: `{"ok": true, "out": "<abs .mp4>", "mb": ..
 ..., "clip": ..., "render_s": ...}`. Default output:
 `<ELNOX_HOME>/cache/videos/meshy/<model>-<clipN-name|turntable>.mp4`. That directory is on the
 gateway's media allowlist (`gateway/platforms/base.py` `MEDIA_DELIVERY_SAFE_ROOTS` includes
-`<ELNOX_HOME>/cache/videos`), so delivery works even with `HERMES_MEDIA_DELIVERY_STRICT` on.
+`<ELNOX_HOME>/cache/videos`), so delivery works even with `ELNOX_MEDIA_DELIVERY_STRICT` on.
 Keep the default unless the user names a place.
 
 Rendering is CPU-only (SwiftShader WebGL). Rough cost on a desktop CPU: 60k-triangle

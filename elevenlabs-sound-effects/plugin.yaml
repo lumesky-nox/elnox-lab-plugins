@@ -11,7 +11,7 @@ description: >
   sound-design skill with a local post-processing script, and in elnox desktop an inline sound card
   (waveform, play, loop audition, download per format, follow-up actions) and a sound library tab.
   Uses your ElevenLabs API key (the same `ELEVENLABS_API_KEY` elnox's ElevenLabs voice uses).
-requires_hermes: ">=0.22.0"
+requires_elnox: ">=0.22.0"
 provides_tools:
   - elevenlabs_sound_effect
 provides_hooks: []

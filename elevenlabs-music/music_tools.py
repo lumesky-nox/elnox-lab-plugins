@@ -5,7 +5,7 @@ handler checks every argument and setting, starts the job, waits inline as long 
 and returns either the finished result or the job id with what to do next. Free calls (draft plan,
 finetunes) answer directly.
 
-Files land in ``$HERMES_HOME/cache/generated/audio/`` (inside the folders the gateway delivers from,
+Files land in ``$ELNOX_HOME/cache/generated/audio/`` (inside the folders the gateway delivers from,
 outside the transient caches it sweeps), resolved per call so a multiplexed gateway serves each profile
 its own; every result carries ``MEDIA:<path>`` lines the model puts in its reply to deliver them.
 """

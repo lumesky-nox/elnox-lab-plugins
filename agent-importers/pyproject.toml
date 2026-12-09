@@ -1,5 +1,5 @@
 [project]
-name = "hermes-agent-importers"
+name = "elnox-agent-importers"
 version = "1.2.3"
 description = "elnox import-agent: import OpenClaw, Claude Code, Codex CLI and Cursor setups into elnox agent (keeps the elnox claw spelling)"
 readme = "README.md"

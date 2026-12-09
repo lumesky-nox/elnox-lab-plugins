@@ -1,5 +1,5 @@
 [project]
-name = "hermes-teams-pipeline"
+name = "elnox-teams-pipeline"
 version = "0.2.2"
 description = "Microsoft Teams meeting transcript and summary pipeline for elnox agent"
 readme = "README.md"

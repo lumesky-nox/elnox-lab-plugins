@@ -64,14 +64,14 @@ The tool also takes an optional `model` per call (`eleven_text_to_sound_v2` or
 
 ## Where files go
 
-Each sound is saved to `<HERMES_HOME>/cache/generated/audio/sfx_<description>_<timestamp>_<id>.<ext>`
+Each sound is saved to `<ELNOX_HOME>/cache/generated/audio/sfx_<description>_<timestamp>_<id>.<ext>`
 and never overwrites an earlier one. The Desktop card and library serve a file only while it has a single
 link: after a backup tool hard-links your elnox folder (rsnapshot, `cp -al`), those sounds play in
 Desktop's built-in player instead of the card, and the library can't play or download them until the
 extra links are removed (the files themselves are untouched). Ask the agent to copy it into your project if you want it
 somewhere else.
 
-Each generation also appends one line to `<HERMES_HOME>/plugin-data/<plugin namespace>/sounds.jsonl`
+Each generation also appends one line to `<ELNOX_HOME>/plugin-data/<plugin namespace>/sounds.jsonl`
 (the plugin's own data folder, per profile): the sound id, prompt, requested length, the length of
 the audio ElevenLabs returned, loop, prompt influence, model, format, file name, size, the credits
 ElevenLabs billed, and the chat it came from.
@@ -111,7 +111,7 @@ filter and a prompt search. Each row plays, downloads, reveals, **Reuse prompt**
 and **Open chat** (the conversation that made it). It reloads when a sound is generated, when you
 switch profile or connection, and when you save the plugin's settings; it never polls.
 
-**Remote Hermes.** The Desktop half runs in the Desktop app, so install the plugin on the elnox
+**Remote elnox.** The Desktop half runs in the Desktop app, so install the plugin on the elnox
 machine (agent half) and into the Desktop you use: **Capabilities → Plugins → Install from Git** with
 `lumesky-nox/elnox-lab-plugins#elevenlabs-sound-effects` and **Desktop UI** checked, then turn
 on the Desktop switch. Without that, Desktop lists the half as unavailable for the remote backend and
@@ -160,7 +160,7 @@ reports the loudness it measured on the output (`output.integrated_lufs`, `outpu
 
 ```bash
 cd elevenlabs-sound-effects
-HERMES_AGENT_REPO=../../hermes-agent PYTHONPATH=../../hermes-agent python -m pytest -q
+ELNOX_AGENT_REPO=../../elnox PYTHONPATH=../../elnox python -m pytest -q
 elnox plugins validate .
 npm ci && npm test && npm run typecheck && npm run build   # Desktop half: src/*.tsx → desktop/plugin.js
 ```

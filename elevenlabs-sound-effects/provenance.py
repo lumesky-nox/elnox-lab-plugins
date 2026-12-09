@@ -2,7 +2,7 @@
 
 The Desktop sound library and the in-chat sound card read these records through
 ``dashboard/plugin_api.py``. The directory is ``PluginState(<plugin>).data_dir`` (the same
-``<HERMES_HOME>/plugin-data/<namespace>/`` that ``ctx.state`` uses), resolved on every call so a
+``<ELNOX_HOME>/plugin-data/<namespace>/`` that ``ctx.state`` uses), resolved on every call so a
 multiplexed gateway and the Desktop backend each write and read the active profile's own file.
 
 Records are appended, never rewritten: concurrent generations from the CLI, the gateway and

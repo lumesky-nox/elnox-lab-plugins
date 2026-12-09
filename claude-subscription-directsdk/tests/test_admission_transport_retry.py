@@ -141,7 +141,7 @@ def test_a_reset_before_the_first_body_byte_buys_one_retry(peer):
 
         conn, response = _post(gate)
         assert response.status == 400
-        assert b'HERMES_MODEL_ADMISSION_CONSUMED' in _drain(response)
+        assert b'ELNOX_MODEL_ADMISSION_CONSUMED' in _drain(response)
         conn.close()
 
         assert source == 'upstream_read'
@@ -169,7 +169,7 @@ def test_a_reset_after_a_body_byte_keeps_the_gate_closed(peer):
 
         conn, response = _post(gate)
         assert response.status == 400
-        assert b'HERMES_MODEL_ADMISSION_CONSUMED' in _drain(response)
+        assert b'ELNOX_MODEL_ADMISSION_CONSUMED' in _drain(response)
         conn.close()
         assert source == 'upstream_read'
         assert forwarded is True

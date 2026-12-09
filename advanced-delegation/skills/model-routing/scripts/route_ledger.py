@@ -5,7 +5,7 @@ Stdlib only; runs on any Python 3.8+ on Linux, macOS and Windows. Routes are nev
 are your advanced-delegation ``model_map`` routes, read with ``sync-routes`` and stored in config
 order, which this skill treats as cheapest -> strongest.
 
-  route_ledger.py sync-routes [--from FILE|-] [--hermes PATH]
+  route_ledger.py sync-routes [--from FILE|-] [--elnox PATH]
   route_ledger.py ladder
   route_ledger.py classes
   route_ledger.py suggest --class code-feature --difficulty 3 [--risk high]
@@ -73,7 +73,7 @@ def _die(message: str, code: int = 2) -> None:
 
 # --- locations --------------------------------------------------------------------------------
 
-def default_hermes_home(platform: str, environ: Mapping[str, str], user_home) -> Path:
+def default_elnox_home(platform: str, environ: Mapping[str, str], user_home) -> Path:
     """elnox default home used when the standalone script has no host import: Windows
     ``%LOCALAPPDATA%\\elnox``, elsewhere ``~/.elnox``, plus ELNOX_DATA_DIR_SUFFIX. Pure: the caller
     passes the platform, environment and a ``user_home()`` callable."""
@@ -85,19 +85,19 @@ def default_hermes_home(platform: str, environ: Mapping[str, str], user_home) ->
     return user_home() / (".elnox" + suffix)
 
 
-def hermes_home() -> Path:
+def elnox_home() -> Path:
     try:
         from elnox_constants import get_elnox_home
     except ImportError:
         override = os.environ.get("ELNOX_HOME", "").strip()
         if override:
             return Path(os.path.expanduser(os.path.expandvars(override)))
-        return default_hermes_home(sys.platform, os.environ, Path.home)
+        return default_elnox_home(sys.platform, os.environ, Path.home)
     return get_elnox_home()
 
 
 def ledger_path() -> Path:
-    return hermes_home() / "plugin-data" / "advanced-delegation" / "routing-ledger.jsonl"
+    return elnox_home() / "plugin-data" / "advanced-delegation" / "routing-ledger.jsonl"
 
 
 def routes_path() -> Path:
@@ -244,18 +244,18 @@ def _run(cmd: List[str], timeout: float = SYNC_BUDGET) -> subprocess.CompletedPr
     except subprocess.TimeoutExpired:
         _die(f"`{' '.join(cmd[1:])}` did not finish within {SYNC_BUDGET}s in total; "
              "save its output and pass --from FILE")
-    except OSError as exc:  # FileNotFoundError, PermissionError: a bad --hermes path
-        _die(f"could not run {cmd[0]!r}: {exc.strerror or exc}; pass --hermes <path to the elnox executable>")
+    except OSError as exc:  # FileNotFoundError, PermissionError: a bad --elnox path
+        _die(f"could not run {cmd[0]!r}: {exc.strerror or exc}; pass --elnox <path to the elnox executable>")
 
 
-def read_from_hermes(hermes: str) -> tuple:
+def read_from_elnox(elnox: str) -> tuple:
     """(routes, source, warnings). Prefers the JSON config read; falls back to parsing ``--show``.
     All calls together stay within SYNC_BUDGET seconds."""
     warnings: List[str] = []
     deadline = time.monotonic() + SYNC_BUDGET
 
     def run(*args: str) -> subprocess.CompletedProcess:
-        return _run([hermes, *args], timeout=deadline - time.monotonic())
+        return _run([elnox, *args], timeout=deadline - time.monotonic())
 
     got = run("config", "get", "delegation.backends.model_map.options", "--json")
     if got.returncode != 0 and "not set" in (got.stdout + got.stderr):
@@ -318,10 +318,10 @@ def cmd_sync_routes(a) -> None:
             raise LadderError(str(exc))
         source = f"--from {a.source}"
     else:
-        hermes = a.hermes or shutil.which("elnox")
-        if not hermes:
-            raise LadderError("`elnox` is not on PATH; pass --hermes <path to the elnox executable> or --from FILE")
-        routes, source, warnings = read_from_hermes(hermes)
+        elnox = a.elnox or shutil.which("elnox")
+        if not elnox:
+            raise LadderError("`elnox` is not on PATH; pass --elnox <path to the elnox executable> or --from FILE")
+        routes, source, warnings = read_from_elnox(elnox)
     if not routes:
         raise LadderError("no model_map routes are configured; add them (cheapest first) with "
                           "`elnox delegation config`, then sync again")
@@ -524,7 +524,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     sub.add_parser("ladder", help="print the synced routes and the difficulty mapping")
     sy = sub.add_parser("sync-routes", help="store your model_map routes (config order) as the ladder")
     sy.add_argument("--from", dest="source", help="read saved `config get --json` or `--show` output (- = stdin); UTF-8, or UTF-16 with a BOM")
-    sy.add_argument("--hermes", help="path to the elnox executable (default: from PATH)")
+    sy.add_argument("--elnox", help="path to the elnox executable (default: from PATH)")
 
     a = p.parse_args(argv)
     if a.cmd == "suggest":

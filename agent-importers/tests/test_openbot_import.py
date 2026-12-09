@@ -87,7 +87,7 @@ def test_openbot_agents_become_paused_cron_jobs_skills_memories_and_mcp(tmp_path
     (not the bundled one), the machine-wide MCP servers come along with their plain settings while
     secrets are stripped, and the role lands in SOUL.md."""
     from elnox_cli.default_soul import DEFAULT_SOUL_MD
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     (home / "SOUL.md").write_text(DEFAULT_SOUL_MD, encoding="utf-8")
     _user_data, live = _fixture_openbot(tmp_path)
 
@@ -136,7 +136,7 @@ def test_an_older_openbot_database_still_imports_and_a_foreign_one_is_refused(tm
     column imports what it has; a SQLite file that is not OpenBot's fails the command and imports
     nothing."""
     import pytest
-    home = tmp_path / ".hermes"
+    home = tmp_path / ".elnox"
     user_data, live = _fixture_openbot(tmp_path)
     live.executescript("DROP TABLE projection_agent_memories; "
                        "ALTER TABLE projection_mcp_servers DROP COLUMN env_passthrough_json;")

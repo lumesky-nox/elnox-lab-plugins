@@ -6,7 +6,7 @@ author: Teknium (teknium1), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  hermes:
+  elnox:
     tags: [audio, sound-effects, elevenlabs, game-audio, foley]
     related_skills: []
 ---

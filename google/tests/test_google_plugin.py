@@ -37,7 +37,7 @@ def test_discovery_registers_gemini_and_google_ai_ultra(tmp_path, monkeypatch):
     home = tmp_path / "hermes-home"
     installed = home / "plugins" / "google"
     shutil.copytree(PLUGIN_ROOT, installed, ignore=shutil.ignore_patterns("tests", "__pycache__"))
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     (home / "config.yaml").write_text("plugins:\n  enabled:\n    - google\n", encoding="utf-8")
 
     for mod_name in tuple(sys.modules):

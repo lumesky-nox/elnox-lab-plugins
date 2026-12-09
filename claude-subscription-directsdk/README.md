@@ -32,7 +32,7 @@ claude auth login
 elnox model          # pick "Claude Code (subscription)"
 ```
 
-Per-profile installs go under `~/.hermes/profiles/<profile>/plugins/` instead. The plugin declares `kind: model-provider`, so elnox's provider discovery imports it directly; no `plugins.enabled` entry is needed.
+Per-profile installs go under `~/.elnox/profiles/<profile>/plugins/` instead. The plugin declares `kind: model-provider`, so elnox's provider discovery imports it directly; no `plugins.enabled` entry is needed.
 
 ## Upstream qualification history
 
@@ -48,7 +48,7 @@ Native Claude Code **2.1.263** is qualified. Replay acknowledgments and extra-bo
 
 ```sh
 claude auth login
-hermes --provider claude-subscription-directsdk-experimental -m sonnet
+elnox --provider claude-subscription-directsdk-experimental -m sonnet
 ```
 
 Authentication belongs to the official CLI. The plugin never opens, copies, refreshes, or prints its credential files. The one thing it touches in the login directory is an empty `.oauth_refresh.lock` older than Claude Code's own 60 s stale window, which a Claude Code that exited mid-refresh leaves behind and never reclaims (anthropics/claude-code#95236); it is removed before each spawn. No elnox API key is required or sent by the plugin. Anthropic API credentials (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_FOUNDRY_API_KEY`) inherited from elnox's environment are dropped from every Claude Code child, so a key elnox holds for its own `anthropic` provider keeps working there while this provider stays on the subscription. A secret source's bootstrap token (`OP_SERVICE_ACCOUNT_TOKEN` for `secrets.onepassword`, `BWS_ACCESS_TOKEN` for `secrets.bitwarden`), which unlocks every other secret in the vault, is dropped too, as core does for every child it spawns. Every other credential name an elnox subprocess never carries — a custom endpoint's `key_env` holder, `HERMES_CUSTOM_*`/`HERMES_PROVIDER_*` keys, `GATEWAY_RELAY_*` auth, Tier-1 infrastructure and other-provider credentials — is scrubbed from the child with the same rules as elnox subprocesses (#514); the login, PATH/HOME, proxy and CA settings and the plugin's own flags pass. The normal elnox client path rejects inherited custom Anthropic endpoint and cloud-backend overrides before spawning; the error names conflicting environment variables without printing their values. Remove those overrides from the launching environment when selecting OAuth. There is no silent HTTP/API-key fallback in this client.
@@ -152,7 +152,7 @@ elnox config set plugins.entries.claude-subscription-directsdk-experimental.sett
 
 A refusal is a plan-limit stop: elnox shows the message and does not switch to a fallback provider. The request that crosses the limit is already billed when Claude Code reports it; the setting acts on the next one. In `ask` and `stop`, a process that has not yet seen a request for the login asks Claude Code once (`get_usage`, no Messages request, about 0.5 to 0.9 s) and counts the account as spilling when extra usage is on and the session or weekly limit is at 100%. That check runs on the turn's own login and route. If it cannot tell (Claude Code gives no usage answer, or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is exported so it skips the fetch), the request is refused with the reason, since these modes exist to prevent spend you did not approve; the next request asks again. An `ask` window you already allowed with `extra_usage_allowed_until` skips the check. An unknown value counts as `stop`. `extra_usage_reserve_percent` (for example `97`, default unset = 100) moves the stop earlier: in `ask` and `stop`, once the session or weekly window reaches that percent and extra usage is on, requests are refused before the one that would first be billed, read from the same `get_usage` check and from each turn's own `rate_limit_event`.
 
-A 400 that says "Third-party apps now draw from your extra usage" is reported the same way (a billing stop whose message points at the plan settings and names the `hermes-agent` caller), instead of elnox silently answering from a fallback provider (P#296).
+A 400 that says "Third-party apps now draw from your extra usage" is reported the same way (a billing stop whose message points at the plan settings and names the `elnox` caller), instead of elnox silently answering from a fallback provider (P#296).
 
 ```sh
 elnox config set plugins.entries.claude-subscription-directsdk-experimental.settings.extra_usage stop
@@ -193,7 +193,7 @@ A real Sonnet 5 elnox review task reproduced poor cache reuse: its first request
 
 Disabling the native reminder restored stable prefixes without adding cache markers or changing cache TTL. A completed seven-call review used ten real elnox tool executions, ran six offline tests, and wrote its review artifacts. Context grew from 187K to 212K; follow-up requests averaged 97.99% cache reads, or 85.45% including the cold start. Native list-price accounting totalled $1.1030034, not a verified subscription charge. These are Sonnet 5 results: Fable 5.1 required usage credits on the qualification account and was not exercised with paid credits. Model entitlement and allowance consumption remain native-account dependent.
 
-Text streams incrementally. A complete tool batch is published only after assistant completion, `message_stop`, final usage and native exit. elnox then applies its own hooks, approvals, tools and persistence. Tool names map through `mcp__hermes__`; original names must be unique ASCII alphanumeric/underscore/hyphen identifiers of at most 64 characters. Names longer than 50 characters are shown to native under a stable hash-suffixed 50-character alias that maps back to the original name.
+Text streams incrementally. A complete tool batch is published only after assistant completion, `message_stop`, final usage and native exit. elnox then applies its own hooks, approvals, tools and persistence. Tool names map through `mcp__elnox__`; original names must be unique ASCII alphanumeric/underscore/hyphen identifiers of at most 64 characters. Names longer than 50 characters are shown to native under a stable hash-suffixed 50-character alias that maps back to the original name.
 
 `--max-turns 1` is a logical native step; the relay supplies the HTTP admission boundary. `error_max_turns` is accepted with a complete tool batch, usage and exit code 1. Native `num_turns` may be 2 at that boundary. A completed first response also survives a locally denied recovery attempt or native refusal rendering; elnox receives the actual refusal, not the CLI's synthetic error text. Other failures remain failures.
 
@@ -243,12 +243,12 @@ Claude Code chooses the prompt-cache tier per request: a `claude -p` turn is its
 
 ## Subscription usage
 
-Claude Code names its caller on every request, and subscriptions meter the 5-hour window by that name: `claude -p` defaults to `sdk-cli`, which draws the window about 2x faster per token than the interactive CLI or a client's own name ([anthropics/claude-code#97074](https://github.com/anthropics/claude-code/issues/97074)). The plugin runs native as `hermes-agent`, overwriting any name inherited from a host (`sdk-py`, `claude-desktop`). Measured Oct 31 2026 on a Max plan with Opus 5.5 and Claude Code 2.1.316, four arms of four fresh ~43K-token requests each ($1.09 list-equivalent per arm, output pinned), 5-hour utilization read after each arm:
+Claude Code names its caller on every request, and subscriptions meter the 5-hour window by that name: `claude -p` defaults to `sdk-cli`, which draws the window about 2x faster per token than the interactive CLI or a client's own name ([anthropics/claude-code#97074](https://github.com/anthropics/claude-code/issues/97074)). The plugin now identifies its caller as `elnox`. The historical measurement below used the upstream caller label and does not establish the current vendor metering. Measured Oct 31 2026 on a Max plan with Opus 5.5 and Claude Code 2.1.316, four arms of four fresh ~43K-token requests each ($1.09 list-equivalent per arm, output pinned), 5-hour utilization read after each arm:
 
 | arm | name on requests | 5-hour Δ (two arms) | total for $2.19 |
 |---|---|---|---|
 | plugin before this change | `sdk-cli` | +6% / +6% | 12% |
-| plugin now | `hermes-agent` | +4% / +3% | 7% |
+| upstream plugin | `hermes-agent` | +4% / +3% | 7% |
 
 The same work used about 1.7x less of the window under the plugin's own name. Anthropic has not documented the weighting, so it can change.
 
@@ -303,8 +303,8 @@ Token usage retains native uncached/cache-read/cache-write/output components. Co
 ## Verification
 
 ```sh
-# HERMES_AGENT_REPO defaults to ~/.hermes/hermes-agent (a hermes-agent checkout supplies `providers`/`agent`)
-~/.hermes/hermes-agent/.venv/bin/python3 -m pytest tests/
+# ELNOX_AGENT_REPO defaults to ~/elnox (an elnox checkout supplies `providers`/`agent`)
+~/elnox/.venv/bin/python3 -m pytest tests/
 python evals/directsdk_admission.py /path/to/claude
 python evals/directsdk_cache_wire.py /path/to/claude
 ```
@@ -313,7 +313,7 @@ CI runs both evals on Linux and macOS through `evals/ci.sh`, against a pinned Cl
 
 Transport invariant tests cover signed replay and harmless normalization, transformed projections, final tool batches/usage, async use, lazy failure, invalid parameters, conflicting auth, and active/paused/unstarted stream cleanup. The admission regression fails on the previous implementation (two upstream requests) and passes with one request, preserving first-response usage including zero values. Its cancellation control verifies upstream socket closure. A real-native ten-case loopback qualification covers normal text, tools, output/context limits, thinking-only recovery, refusal, HTTP errors, disconnects and cancellation, with one upstream request per call. Its responses are synthetic protocol fixtures, not paid-model evidence.
 
-Installed-plugin discovery (`$HERMES_HOME/plugins/<name>/`) and every missing-`claude` path are covered against a temporary `HERMES_HOME`, including constructing the bundled client without spawning native or accessing auth. A fresh subscription-backed AIAgent loop completed two API calls with host `read_file` execution and SQLite persistence; separate service requests accepted edited-assistant replay. Native loopback qualification also accepted 182K of tool schemas plus a 176K system prompt through file-backed settings. Loopback responses remain fixtures, not paid-model evidence.
+Installed-plugin discovery (`$ELNOX_HOME/plugins/<name>/`) and every missing-`claude` path are covered against a temporary `ELNOX_HOME`, including constructing the bundled client without spawning native or accessing auth. A fresh subscription-backed AIAgent loop completed two API calls with host `read_file` execution and SQLite persistence; separate service requests accepted edited-assistant replay. Native loopback qualification also accepted 182K of tool schemas plus a 176K system prompt through file-backed settings. Loopback responses remain fixtures, not paid-model evidence.
 
 The subscription-backed task, CLI delegation, streaming, resume, denial, steering and interruption receipts are separate private artifacts. No auth data or trajectories are committed to this repository. Remaining qualification includes broader history transformations, cross-model signed replay, native versions/platforms, and adversarial steering reliability. Subscription invoice/overage reconciliation is not available from native list-price accounting.
 

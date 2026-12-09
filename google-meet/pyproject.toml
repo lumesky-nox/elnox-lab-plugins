@@ -1,5 +1,5 @@
 [project]
-name = "hermes-google-meet"
+name = "elnox-google-meet"
 version = "0.4.1"
 description = "Google Meet bot for elnox agent: join, transcribe, speak, follow up"
 readme = "README.md"

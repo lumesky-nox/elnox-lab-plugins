@@ -15,7 +15,7 @@ from typing import Any
 
 from gateway.platforms._shared import config_connected_extra, env_is_connected
 
-# Relative imports: the loader runs this package as ``hermes_plugins.<slug>``, so ``.adapter`` is the one
+# Relative imports: the loader runs this package as ``elnox_plugins.<slug>``, so ``.adapter`` is the one
 # module (and the one ``QQAdapter`` class object) the registry and the standalone sender share.
 from . import gateway_env
 from .adapter import PLATFORM_NAME, QQAdapter, check_qq_requirements
@@ -110,7 +110,7 @@ def setup_qqbot() -> None:
                 print_success(f"  Allow list set to {user_openid}")
         save_env_value("QQ_ALLOWED_USERS", allowed)
         print_success("  DM pairing enabled.")
-        print_info("  Unknown users can request access; approve with `hermes pairing approve`.")
+        print_info("  Unknown users can request access; approve with `elnox pairing approve`.")
     elif access_idx == 1:
         save_env_values(QQ_ALLOW_ALL_USERS="true", QQ_ALLOWED_USERS="")
         print_warning("  Open DM access enabled for QQ Bot.")

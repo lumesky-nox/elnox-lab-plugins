@@ -9,7 +9,7 @@ from weixin_plugin.adapter import WeixinAdapter
 
 @pytest.mark.asyncio
 async def test_process_message_deduplicates_across_adapter_restart(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
 
     cfg = PlatformConfig(enabled=True, extra={"token": "tok", "dm_policy": "allowlist", "allow_from": ["wx_user_1"]})
     msg = {

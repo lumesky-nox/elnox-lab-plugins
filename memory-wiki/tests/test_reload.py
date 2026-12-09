@@ -20,7 +20,7 @@ def plugin_entrypoint():
 
 
 def test_register_only_evicts_own_core_and_is_idempotent(
-    plugin_entrypoint, plugin_api, hermes_home, monkeypatch
+    plugin_entrypoint, plugin_api, elnox_home, monkeypatch
 ):
     class NoContributions:
         def __getattr__(self, name):
@@ -43,13 +43,13 @@ def test_register_only_evicts_own_core_and_is_idempotent(
 
 
 def test_existing_router_uses_fresh_core_after_register(
-    plugin_entrypoint, plugin_api, hermes_home, monkeypatch
+    plugin_entrypoint, plugin_api, elnox_home, monkeypatch
 ):
     from fastapi import FastAPI
     from elnox_state import SessionDB
     from starlette.testclient import TestClient
 
-    database = hermes_home / "state.db"
+    database = elnox_home / "state.db"
     db = SessionDB(db_path=database)
     try:
         db.create_session("chinese-reload", "cli")

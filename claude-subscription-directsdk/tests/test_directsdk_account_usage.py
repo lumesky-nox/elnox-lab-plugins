@@ -24,7 +24,7 @@ LEGACY = {'five_hour': {'utilization': 0.4, 'resets_at': '2026-10-01T07:09:00Z'}
 
 
 def _answer(rate_limits=None, available=True, subtype='success'):
-    return {'type': 'control_response', 'response': {'subtype': subtype, 'request_id': 'hermes-usage', 'response': {
+    return {'type': 'control_response', 'response': {'subtype': subtype, 'request_id': 'elnox-usage', 'response': {
         'subscription_type': 'max' if available else None, 'rate_limits_available': available,
         'rate_limits': rate_limits, 'session': {}, 'behaviors': None}}}
 

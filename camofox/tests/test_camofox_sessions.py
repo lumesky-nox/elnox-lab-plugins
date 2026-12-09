@@ -72,7 +72,7 @@ class TestIdentity:
         t.browser_navigate("https://example.com", task_id="same-task")
         other = tmp_path / "other-profile"
         other.mkdir()
-        monkeypatch.setenv("HERMES_HOME", str(other))
+        monkeypatch.setenv("ELNOX_HOME", str(other))
         result = json.loads(t.browser_snapshot(task_id="same-task"))
         assert result["success"] is False and "browser_navigate" in result["error"]
 

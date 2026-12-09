@@ -6,7 +6,7 @@ author: Hermes Agent (Nous Research)
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  hermes:
+  elnox:
     tags: [Migration, OpenClaw, elnox, Memory, Persona, Import]
     related_skills: [hermes-agent]
 ---
@@ -59,7 +59,7 @@ Before running the helper:
 2. Only use `find` as a fallback if that path is missing (for example, the plugin was moved manually).
 3. When calling the terminal tool, do not pass `workdir: "~"`. Use an absolute directory such as the user's home directory, or omit `workdir` entirely.
 
-With `--migrate-secrets`, it will also import a small allowlisted set of Hermes-compatible secrets, currently:
+With `--migrate-secrets`, it will also import a small allowlisted set of elnox-compatible secrets, currently:
 
 - `TELEGRAM_BOT_TOKEN`
 

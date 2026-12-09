@@ -27,11 +27,11 @@ STEER = {'type': 'text', 'text': 'User sent a /steer: also print the date.'}
 REMINDER = '\n<system-reminder>userEmail: user@example.invalid</system-reminder>'
 LAYOUTS = {
     # tools, system, whether native also marks the last assistant block
-    '2.1.285': ([{'name': 'mcp__hermes__terminal', 'description': 'run', 'input_schema': {'type': 'object'}}],
+    '2.1.285': ([{'name': 'mcp__elnox__terminal', 'description': 'run', 'input_schema': {'type': 'object'}}],
                 [{'type': 'text', 'text': 'x-anthropic-billing-header: cc'},
                  {'type': 'text', 'text': 'You are Claude Code.', 'cache_control': MARKER},
                  {'type': 'text', 'text': 'elnox system prompt.', 'cache_control': MARKER}], False),
-    '2.1.287': ([{'name': 'mcp__hermes__terminal', 'description': 'run', 'input_schema': {'type': 'object'},
+    '2.1.287': ([{'name': 'mcp__elnox__terminal', 'description': 'run', 'input_schema': {'type': 'object'},
                   'cache_control': MARKER}],
                 [{'type': 'text', 'text': 'x-anthropic-billing-header: cc'},
                  {'type': 'text', 'text': 'You are Claude Code. elnox system prompt.', 'cache_control': MARKER}], True),
@@ -41,7 +41,7 @@ LAYOUTS = {
 def assistant(n, think, calls):
     return {'role': 'assistant', 'content': [
         *([{'type': 'thinking', 'thinking': f'plan {n}', 'signature': f'sig{n}'}] if think else []),
-        *({'type': 'tool_use', 'id': f't{n}c{k}', 'name': 'mcp__hermes__terminal', 'input': {'command': f'echo {n}.{k}'}}
+        *({'type': 'tool_use', 'id': f't{n}c{k}', 'name': 'mcp__elnox__terminal', 'input': {'command': f'echo {n}.{k}'}}
           for k in range(calls))]}
 
 

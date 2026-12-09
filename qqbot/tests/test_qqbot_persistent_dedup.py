@@ -10,7 +10,7 @@ from qqbot_plugin.adapter import QQAdapter
 
 @pytest.mark.asyncio
 async def test_on_message_deduplicates_across_restart_and_resume_window(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
 
     cfg = PlatformConfig(enabled=True, extra={"app_id": "app1", "client_secret": "sec1"})
     bot1 = QQAdapter(cfg)

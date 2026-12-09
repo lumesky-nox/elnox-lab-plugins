@@ -12,7 +12,7 @@ from weixin_plugin.adapter import ITEM_VOICE, WeixinAdapter, _INBOUND_MEDIA
 
 @pytest.mark.asyncio
 async def test_download_voice_transcodes_silk_to_wav_when_pilk_available(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     monkeypatch.setattr(wx_adapter, "_download_and_decrypt_media", AsyncMock(return_value=b"\x02#!SILK_V3fake"))
 
     cached = []
@@ -44,7 +44,7 @@ async def test_download_voice_transcodes_silk_to_wav_when_pilk_available(tmp_pat
 
 @pytest.mark.asyncio
 async def test_download_voice_falls_back_to_silk_with_warning_when_no_decoder(tmp_path, monkeypatch, caplog):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     monkeypatch.setattr(wx_adapter, "_download_and_decrypt_media", AsyncMock(return_value=b"\x02#!SILK_V3fake"))
     monkeypatch.setitem(sys.modules, "pilk", None)
 

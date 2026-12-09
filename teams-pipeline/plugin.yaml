@@ -12,7 +12,7 @@ description: >
   operator CLI (`elnox teams-pipeline`) for jobs, re-runs, Graph setup checks and subscriptions.
   Tested with stand-ins only, not against a real tenant. Formerly built into Hermes core as
   teams_pipeline.
-requires_hermes: ">=0.21.7"
+requires_elnox: ">=0.21.7"
 platforms:
   - linux
   - macos

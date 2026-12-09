@@ -23,7 +23,7 @@ ROUTES = [{"name": "fast", "description": "Quick.", "provider": "openrouter", "m
 
 @pytest.fixture
 def home(tmp_path):
-    return tmp_path / "os-home" / ".hermes"
+    return tmp_path / "os-home" / ".elnox"
 
 
 def _write(home, delegation):

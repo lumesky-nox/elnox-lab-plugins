@@ -13,7 +13,7 @@ from teams_pipeline_plugin.store import TeamsPipelineStore
 
 
 def test_build_pipeline_runtime_wires_enabled_notion_and_linear_writers(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     gw_cfg = SimpleNamespace(
         platforms={
             Platform("teams"): PlatformConfig(
@@ -54,7 +54,7 @@ async def test_write_sinks_records_skipped_when_enabled_sink_has_no_writer(tmp_p
 
 
 def test_cli_cmd_run_uses_runtime_config(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     gw_cfg = SimpleNamespace(
         platforms={
             Platform("teams"): PlatformConfig(

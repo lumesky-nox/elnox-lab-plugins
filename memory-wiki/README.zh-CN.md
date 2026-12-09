@@ -64,7 +64,7 @@ npm ci
 npm run build
 npm run check
 npm test
-HERMES_AGENT_REPO=/path/to/hermes-agent PYTHONPATH=/path/to/hermes-agent \
+ELNOX_AGENT_REPO=/path/to/elnox PYTHONPATH=/path/to/elnox \
   python -m pytest tests/ -o 'addopts=' -q
 ```
 

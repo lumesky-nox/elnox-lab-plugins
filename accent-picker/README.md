@@ -21,7 +21,7 @@ From the upstream plugin catalog: elnox desktop → **Capabilities → Plugins**
 elnox plugins install lumesky-nox/elnox-lab-plugins#accent-picker
 ```
 
-The app copies `desktop/plugin.js` into `~/.hermes/desktop-plugins/` and loads it within a few seconds; flip the switch in Capabilities → Plugins to enable it.
+The app copies `desktop/plugin.js` into `~/.elnox/desktop-plugins/` and loads it within a few seconds; flip the switch in Capabilities → Plugins to enable it.
 
 ## Layout
 

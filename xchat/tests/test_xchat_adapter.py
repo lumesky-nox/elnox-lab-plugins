@@ -1062,7 +1062,7 @@ async def test_standalone_send_no_key_without_signing_roster(monkeypatch):
 async def test_inbound_attachment_downloaded_and_decrypted(monkeypatch, tmp_path):
     """Encrypted inbound media is downloaded, decrypted with the event's
     key version, cached locally, and surfaced on the MessageEvent."""
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     adapter = _make_adapter(monkeypatch)
     api, crypto = _wire(adapter)
     captured = _capture(adapter, monkeypatch)

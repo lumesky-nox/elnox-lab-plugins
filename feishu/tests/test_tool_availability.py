@@ -42,7 +42,7 @@ def model_tool_names(monkeypatch, tmp_path):
 
     for name in CREDS:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "default"))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "default"))
     (tmp_path / "default").mkdir()
     register_mod = importlib.import_module("feishu_plugin.register")
     monkeypatch.setattr(register_mod, "core_ships_feishu", lambda: False)
@@ -134,9 +134,9 @@ def test_configured_home_offers_the_tools_on_feishu_only(monkeypatch, tmp_path):
     shutil.copytree(Path(__file__).resolve().parents[1], home / "plugins" / "feishu",
                     ignore=shutil.ignore_patterns("__pycache__", "tests", ".pytest_cache"))
     (home / "config.yaml").write_text("plugins:\n  enabled: [feishu]\n", encoding="utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     # The suite runs against a core without Feishu (see conftest), whichever version string it carries.
-    floor = yaml.safe_load((home / "plugins" / "feishu" / "plugin.yaml").read_text(encoding="utf-8"))["requires_hermes"]
+    floor = yaml.safe_load((home / "plugins" / "feishu" / "plugin.yaml").read_text(encoding="utf-8"))["requires_elnox"]
     monkeypatch.setattr("elnox_cli.plugins_manifest.running_hermes_version", lambda: floor.lstrip(">="))
     monkeypatch.setenv("FEISHU_APP_ID", "cli_a")
     monkeypatch.setenv("FEISHU_APP_SECRET", "s3cret")

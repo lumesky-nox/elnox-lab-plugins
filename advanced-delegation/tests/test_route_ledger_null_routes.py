@@ -18,7 +18,7 @@ def _load_module():
 
 def test_load_ladder_rejects_null_and_non_list_routes(tmp_path, monkeypatch):
     rl = _load_module()
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     routes_file = rl.routes_path()
     routes_file.parent.mkdir(parents=True, exist_ok=True)
 

@@ -1,5 +1,5 @@
 [project]
-name = "hermes-camofox"
+name = "elnox-camofox"
 version = "1.2.2"
 description = "Camofox anti-detection browser (camofox-browser REST server) for elnox agent"
 readme = "README.md"

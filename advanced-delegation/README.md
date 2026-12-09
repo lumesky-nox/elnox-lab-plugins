@@ -20,7 +20,7 @@ id, endpoint and key never become tool parameters, so the agent cannot invent a 
 
 > [!IMPORTANT]
 > The plugin needs `ctx.register_delegation_provider`. Its manifest retains the upstream gate
-> `requires_hermes: ">=0.22.5"`, which elnox checks against its running release version.
+> `requires_elnox: ">=0.22.5"`, which elnox checks against its running release version.
 
 ## How it works
 
@@ -278,7 +278,7 @@ warning and the delegation modes still load.
   (`skills/model-routing/scripts/route_ledger.py`, stdlib Python) reads them in config order with
   `sync-routes` and maps task difficulty 1-5 onto however many routes you have.
 - **A local ledger learns from results.** Each recorded outcome (with its test evidence) goes to
-  `<HERMES_HOME>/plugin-data/advanced-delegation/routing-ledger.jsonl`, next to
+  `<ELNOX_HOME>/plugin-data/advanced-delegation/routing-ledger.jsonl`, next to
   `routes.json`, the synced route names, descriptions and
   `provider:model@effort`, never keys or URL credentials. Nothing else is written and nothing
   leaves the machine.
@@ -288,7 +288,7 @@ warning and the delegation modes still load.
 
 ```bash
 cd advanced-delegation
-HERMES_AGENT_REPO=~/src/hermes-agent PYTHONPATH=~/src/hermes-agent python -m pytest -q
+ELNOX_AGENT_REPO=~/src/elnox PYTHONPATH=~/src/elnox python -m pytest -q
 node --test tests/test_dashboard_packaging.cjs
 ```
 

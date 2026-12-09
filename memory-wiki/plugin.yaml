@@ -4,7 +4,7 @@ description: "Memory Wiki dashboard tab and opt-in native Desktop page: browsabl
 author: "Abdullah Raja (@Araja119, original #31244), NousResearch (plugin port)"
 license: MIT
 homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/memory-wiki
-requires_hermes: ">=0.21"
+requires_elnox: ">=0.21"
 tags: [dashboard, desktop, memory, sessions]
 # UI plugin: dashboard/ and opt-in desktop/plugin.js share the existing backend router
 # at /api/plugins/memory-wiki/. register() intentionally registers no tools or hooks.

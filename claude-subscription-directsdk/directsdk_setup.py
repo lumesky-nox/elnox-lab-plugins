@@ -98,7 +98,7 @@ def _cli_version(exe, env):
     if key not in _cli_versions:
         try:
             out = subprocess.run([exe, "--version"], capture_output=True, text=True, encoding="utf-8",
-                                 errors="replace", timeout=5, env=scrub_hermes_internal_env(dict(env)),
+                                 errors="replace", timeout=5, env=scrub_child_env(dict(env)),
                                  **no_window_kwargs()).stdout
         except (OSError, subprocess.SubprocessError, ClaudeChildEnvError):
             return None  # not cached: a transient failure is asked again next time
@@ -158,13 +158,13 @@ ALWAYS_QUIET = {"DISABLE_AUTOUPDATER": "1", "DISABLE_FEEDBACK_COMMAND": "1", "CL
 # An inherited host name (`sdk-py`, `claude-desktop`) would reach the child too, so it is overwritten.
 # Off the `sdk-*` names native offers its artifact tool and adds a scratchpad line to every request;
 # CLAUDE_CODE_DISABLE_ARTIFACT keeps the request identical to the `sdk-cli` one apart from the name.
-CALLER_IDENTITY = {"CLAUDE_CODE_ENTRYPOINT": "hermes-agent", "CLAUDE_CODE_DISABLE_ARTIFACT": "1"}
+CALLER_IDENTITY = {"CLAUDE_CODE_ENTRYPOINT": "elnox", "CLAUDE_CODE_DISABLE_ARTIFACT": "1"}
 _OFF = ("false", "0", "no", "off")
 # Inherited auth/backend overrides the request path refuses (directsdk.Client); discovery treats them alike.
 BACKEND_OVERRIDES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_FOUNDRY_API_KEY")
 BACKEND_SWITCHES = ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
 
-# elnox loads `~/.hermes/.env` into its own process, so a key set there for its `anthropic` provider
+# elnox loads `~/.elnox/.env` into its own process, so a key set there for its `anthropic` provider
 # is inherited here too. Claude Code would sign in with it and bill API usage instead of the
 # subscription, so no child of this plugin receives one.
 API_CREDENTIAL_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_FOUNDRY_API_KEY")
@@ -201,7 +201,7 @@ class ClaudeChildEnvError(RuntimeError):
     """The host could not construct a safe Claude Code child environment."""
 
 
-def scrub_hermes_internal_env(env):
+def scrub_child_env(env):
     """Apply the host's subprocess and active-profile credential policies in place."""
     try:
         from terminal_backends.local import elnox_subprocess_env
@@ -365,7 +365,7 @@ def apply_login(env, login=None):
 
 def _secret_scope():
     """``(get_secret or None, routed)``: core's scoped reader and whether this task serves a profile other than
-    the process's own. A routed task with no scope bound outside multiplexing (a HERMES_HOME override alone)
+    the process's own. A routed task with no scope bound outside multiplexing (a ELNOX_HOME override alone)
     would read the launch environment, so it gets no reader. A core without the scope API: ``(None, False)``."""
     try:
         from agent.secret_scope import current_secret_scope, get_secret, is_multiplex_active, serves_routed_profile
@@ -382,7 +382,7 @@ def _serves_launch_profile():
     routed, the launch profile's own turns included (a Desktop backend serving several profiles). Core binds that
     profile's secrets unstamped ("the stamp marks a FOREIGN home": launch_profile_runtime_scope, model_switch), and
     its login is the process's own. A stamp, even one equal to the process home, is not enough: a cron worker
-    started with HERMES_HOME=<served profile> stamps that profile's scope with its own home, which is then the
+    started with ELNOX_HOME=<served profile> stamps that profile's scope with its own home, which is then the
     process home, while ~/.claude still holds the launch profile's login. Not multiplexing, no scope bound, inside
     core's restart-safe cron worker, or a core without these names: False."""
     try:
@@ -555,7 +555,7 @@ def _child_env(env, *, flag_fetch=False, login=None):
     """The env for a setup probe. ``flag_fetch`` lifts the quiet flags that block the CLI's feature-flag
     and usage fetches (``FLAG_FETCH_BLOCKERS``), except one the user exported in ``env``. ``login`` is the pooled
     login core handed the caller (else the pool's current row, else the profile's single login)."""
-    child = scrub_hermes_internal_env(dict(env))
+    child = scrub_child_env(dict(env))
     child.pop("ANTHROPIC_BASE_URL", None)
     apply_config_dir(child)
     apply_login(child, login)
@@ -754,7 +754,7 @@ def discover_models(command=None, env=None, timeout=40):
         argv = resolved + ["-p", "--model", "sonnet", "--input-format", "stream-json", "--output-format", "stream-json",
                            "--verbose", "--tools", "", "--setting-sources", "", "--strict-mcp-config",
                            "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands", "--no-session-persistence"]
-        handshake = json.dumps({"type": "control_request", "request_id": "hermes-picker",
+        handshake = json.dumps({"type": "control_request", "request_id": "elnox-picker",
                                 "request": {"subtype": "initialize"}}) + "\n"
         stdout = _probe(argv, input=handshake, env=child, timeout=timeout, prefix="claude-directsdk-picker-")
         rows = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
@@ -868,12 +868,12 @@ def _ask_usage(resolved, child, exported, upstream, timeout):
         argv = resolved + ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                            "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--mcp-config",
                            '{"mcpServers":{}}', "--disable-slash-commands", "--no-session-persistence"]
-        request = json.dumps({"type": "control_request", "request_id": "hermes-usage",
+        request = json.dumps({"type": "control_request", "request_id": "elnox-usage",
                               "request": {"subtype": "get_usage", "skip_behaviors": True}}) + "\n"
         stdout = _probe(argv, input=request, env=child, timeout=timeout, prefix="claude-directsdk-usage-")
         rows = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
         response = next(r["response"] for r in rows if r.get("type") == "control_response"
-                        and r.get("response", {}).get("request_id") == "hermes-usage")
+                        and r.get("response", {}).get("request_id") == "elnox-usage")
     except subprocess.TimeoutExpired:
         return None, "Claude Code did not answer in time"
     except (OSError, ValueError, StopIteration, KeyError, AttributeError, subprocess.SubprocessError):

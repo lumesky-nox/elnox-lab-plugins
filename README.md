@@ -16,8 +16,8 @@ Source collection for plugins intended for elnox agent and elnox desktop. Each d
 | [Feishu / Lark](feishu/) | Connect Feishu or Lark messaging, documents and drive tools. |
 | [Google Meet](google-meet/) | Join meetings, capture captions and support voice interaction. |
 | [Google Gemini](google/) | Connect to Gemini using an API key. The source also includes the Google AI Ultra sign-in path, which requires separate OAuth approval. |
-| [Mobile Connector](hermes-mobile-app-connector/) | Pair supported mobile clients and relay push notifications. |
-| [Security](hermes-security/) | Review repository security findings and evidence. |
+| [Mobile Connector](elnox-mobile-app-connector/) | Pair supported mobile clients and relay push notifications. |
+| [Security](elnox-security/) | Review repository security findings and evidence. |
 | [Home Assistant](homeassistant/) | Connect Home Assistant events and device controls. |
 | [Langfuse](langfuse/) | Trace agent turns, model calls and tool use. |
 | [MCP Serve](mcp-serve/) | Expose selected messaging and agent tools to an MCP client. |

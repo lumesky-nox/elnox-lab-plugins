@@ -12,7 +12,7 @@ description: >
   in elnox desktop an inline music card (title, synced lyrics, waveform, play, download per format,
   follow-up actions) and a music library tab. Uses your ElevenLabs API key (the same `ELEVENLABS_API_KEY`
   elnox's ElevenLabs voice uses); the Music API needs a paid ElevenLabs plan.
-requires_hermes: ">=0.22.0"
+requires_elnox: ">=0.22.0"
 provides_tools:
   - elevenlabs_music_compose
   - elevenlabs_music_compose_plan

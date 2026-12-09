@@ -7,7 +7,7 @@ def test_failed_copy_keeps_the_previous_skill(tmp_path, monkeypatch):
     source = tmp_path / "claude" / "skills" / "keep-me"
     source.mkdir(parents=True)
     (source / "SKILL.md").write_text("---\nname: keep-me\n---\n\nbody\n", encoding="utf-8")
-    home = tmp_path / "hermes"
+    home = tmp_path / "elnox"
     home.mkdir()
 
     first = AgentImporter("claude-code", tmp_path / "claude", home, execute=True).run()
