@@ -60,7 +60,7 @@ For manual realtime audio setup:
 #   Linux:  apt install pulseaudio-utils   (as root)
 #   macOS:  brew install blackhole-2ch ffmpeg
 #           → System Settings → Sound → Input → BlackHole 2ch
-#   Then set OPENAI_API_KEY or HERMES_MEET_REALTIME_KEY in ~/.hermes/.env
+#   Then set OPENAI_API_KEY or HERMES_MEET_REALTIME_KEY in the active elnox profile's .env
 ```
 
 For a remote node:
@@ -68,11 +68,12 @@ For a remote node:
 # on the user's Mac (where Chrome is signed in):
 elnox plugins install lumesky-nox/elnox-lab-plugins#google-meet
 elnox meet install
-elnox meet node run --display-name my-mac    # persistent server
-# copy the printed token
+elnox meet node run --display-name my-mac --host 0.0.0.0 \
+  --certfile /path/to/cert-chain.pem --keyfile /path/to/private-key.pem
+# transfer the token from the printed token-file path over a trusted channel
 
 # on the gateway:
-elnox meet node approve my-mac ws://<mac-ip>:18789 <token>
+elnox meet node approve my-mac wss://<node-dns-name>:18789
 elnox meet node ping my-mac                   # confirm reachable
 ```
 

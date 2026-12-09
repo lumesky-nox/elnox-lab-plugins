@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import json
+import ssl
 import sys
 
 from .client import NodeClient
@@ -16,13 +18,16 @@ def register_cli(subparser: argparse.ArgumentParser) -> None:
     """Add ``run / list / approve / remove / status / ping`` subparsers to the ``node`` parser."""
     sp = subparser.add_subparsers(dest="node_cmd", required=True)
     run = sp.add_parser("run", help="Start a node server on this machine.")
-    run.add_argument("--host", default="0.0.0.0")
+    run.add_argument("--host", default="127.0.0.1")
     run.add_argument("--port", type=int, default=18789)
     run.add_argument("--display-name", default="hermes-meet-node")
+    run.add_argument("--certfile", help="TLS certificate chain (required with --keyfile outside loopback)")
+    run.add_argument("--keyfile", help="TLS private key (required with --certfile outside loopback)")
     sp.add_parser("list", help="List approved remote nodes.")
     app = sp.add_parser("approve", help="Register a remote node on the gateway.")
-    for arg in ("name", "url", "token"):
+    for arg in ("name", "url"):
         app.add_argument(arg)
+    app.add_argument("token", nargs="?", help="Omit to enter the token at a hidden prompt")
     for name, help_ in (("remove", "Forget a registered node."), ("status", "Ping a registered node."),
                         ("ping", "Alias for status.")):
         sp.add_parser(name, help=help_).add_argument("name")
@@ -31,17 +36,21 @@ def register_cli(subparser: argparse.ArgumentParser) -> None:
 
 
 def _cmd_run(args: argparse.Namespace, reg: NodeRegistry) -> int:
-    server = NodeServer(host=args.host, port=args.port, display_name=args.display_name)
-    token = server.ensure_token()
-    print(f"[meet-node] display_name={server.display_name}\n"
-          f"[meet-node] listening on ws://{args.host}:{args.port}\n"
-          f"[meet-node] token (copy to gateway): {token}\n[meet-node] approve with:\n"
-          f"             elnox meet node approve <name> ws://<host>:{args.port} {token}")
     try:
+        if bool(args.certfile) != bool(args.keyfile):
+            raise ValueError("--certfile and --keyfile must be provided together")
+        tls = None
+        if args.certfile:
+            tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            tls.load_cert_chain(args.certfile, args.keyfile)
+        server = NodeServer(host=args.host, port=args.port, display_name=args.display_name, tls=tls)
+        server.ensure_token()
+        print(f"[meet-node] {server.display_name} listening on {args.host}:{args.port} "
+              f"({'TLS' if tls else 'loopback'})\n[meet-node] token file: {server.token_path}")
         asyncio.run(server.serve())
     except KeyboardInterrupt:
         pass
-    except RuntimeError as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         print(f"[meet-node] error: {exc}", file=sys.stderr)
         return 2
     return 0
@@ -52,12 +61,20 @@ def _cmd_list(args: argparse.Namespace, reg: NodeRegistry) -> int:
     if not nodes:
         print("no nodes registered")
     for n in nodes:
-        print(f"{n['name']}\t{n['url']}\ttoken={n['token'][:6]}…")
+        print(f"{n['name']}\t{n['url']}")
     return 0
 
 
 def _cmd_approve(args: argparse.Namespace, reg: NodeRegistry) -> int:
-    reg.add(args.name, args.url, args.token)
+    from .protocol import validate_node_url
+    try:
+        validate_node_url(args.url)
+        if args.token is None and not sys.stdin.isatty():
+            raise ValueError("interactive terminal required to enter the Meet node token")
+        reg.add(args.name, args.url, args.token if args.token is not None else getpass.getpass("Meet node token: "))
+    except (ValueError, EOFError) as exc:
+        print(f"[meet-node] error: {exc}", file=sys.stderr)
+        return 2
     print(f"approved node {args.name!r} at {args.url}")
     return 0
 

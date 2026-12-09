@@ -12,6 +12,7 @@ import asyncio
 import contextlib
 import json
 import secrets
+import ssl
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -21,7 +22,7 @@ from .._jsonfile import read_json, say_queue_lock
 from utils import atomic_json_write
 from . import protocol as _proto
 
-_START_BOT_KEYS = ("url", "guest_name", "duration", "headed", "auth_state", "session_id", "out_dir")
+_START_BOT_KEYS = ("url", "guest_name", "duration", "headed", "mode")
 
 
 class _RpcError(Exception):
@@ -64,9 +65,12 @@ class NodeServer:
     """WebSocket server that executes meet bot RPCs locally."""
 
     def __init__(self, host: str = "127.0.0.1", port: int = 18789, token_path: Optional[Path] = None,
-                 display_name: str = "hermes-meet-node") -> None:
+                 display_name: str = "hermes-meet-node", tls: ssl.SSLContext | None = None) -> None:
+        if tls is None and not _proto.is_loopback_literal(host):
+            raise ValueError("Meet node requires TLS when binding outside a loopback IP address")
         self.host = host
         self.port = port
+        self.tls = tls
         self.display_name = display_name
         self.token_path = Path(token_path) if token_path is not None else (
             Path(get_elnox_home()) / "workspace" / "meetings" / "node_token.json")
@@ -126,5 +130,5 @@ class NodeServer:
                     continue
                 await ws.send(_proto.encode(await self._handle_request(msg)))
 
-        async with websockets.serve(_handler, self.host, self.port):
+        async with websockets.serve(_handler, self.host, self.port, ssl=self.tls):
             await asyncio.Future()  # run until cancelled

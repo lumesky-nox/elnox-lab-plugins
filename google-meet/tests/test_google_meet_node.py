@@ -50,14 +50,14 @@ def test_registry_add_get_roundtrip_persists(tmp_path):
 
     p = tmp_path / "nodes.json"
     r = NodeRegistry(path=p)
-    r.add("mac", "ws://mac.local:18789", "deadbeef")
+    r.add("mac", "wss://mac.local:18789", "deadbeef")
 
     # Second instance sees it.
     r2 = NodeRegistry(path=p)
     entry = r2.get("mac")
     assert entry is not None
     assert entry["name"] == "mac"
-    assert entry["url"] == "ws://mac.local:18789"
+    assert entry["url"] == "wss://mac.local:18789"
     assert entry["token"] == "deadbeef"
     assert "added_at" in entry
 
@@ -75,7 +75,7 @@ def test_registry_update_tightens_permissive_token_file(tmp_path):
     p.chmod(0o644)
     old_umask = os.umask(0o022)
     try:
-        NodeRegistry(path=p).add("mac", "ws://mac.local:18789", "deadbeef")
+        NodeRegistry(path=p).add("mac", "wss://mac.local:18789", "deadbeef")
     finally:
         os.umask(old_umask)
     assert stat.S_IMODE(p.stat().st_mode) == 0o600
@@ -157,7 +157,7 @@ def test_client_rpc_sends_correct_envelope_and_parses_response(monkeypatch):
 
     holder = _install_fake_ws(monkeypatch, reply)
 
-    c = NodeClient("ws://remote:1", "tok123")
+    c = NodeClient("wss://remote:1", "tok123")
     out = c._rpc("ping", {"hello": 1})
     assert out == {"ok": True, "echo": "ping"}
 
@@ -166,7 +166,28 @@ def test_client_rpc_sends_correct_envelope_and_parses_response(monkeypatch):
     assert sent["token"] == "tok123"
     assert sent["payload"] == {"hello": 1}
     assert sent["id"]  # non-empty
-    assert holder["url"] == "ws://remote:1"
+    assert holder["url"] == "wss://remote:1"
+    assert holder["kwargs"]["ssl"].check_hostname
+
+
+@pytest.mark.parametrize("url", ["ws://mac.local:18789", "ws://192.0.2.10:18789", "ws://localhost:18789"])
+def test_remote_plaintext_is_refused_before_registration_or_rpc(tmp_path, url):
+    from google_meet_plugin.node.client import NodeClient
+    from google_meet_plugin.node.registry import NodeRegistry
+
+    path = tmp_path / "nodes.json"
+    with pytest.raises(ValueError, match="requires wss"):
+        NodeRegistry(path).add("mac", url, "tok")
+    assert not path.exists()
+    with pytest.raises(ValueError, match="requires wss"):
+        NodeClient(url, "tok").ping()
+
+
+def test_node_server_rejects_plaintext_wildcard():
+    from google_meet_plugin.node.server import NodeServer
+
+    with pytest.raises(ValueError, match="requires TLS"):
+        NodeServer(host="0.0.0.0")
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +207,7 @@ def test_cli_approve_list_remove(capsys):
 
     p = _build_parser()
 
-    args = p.parse_args(["approve", "mac", "ws://mac:1", "tok"])
+    args = p.parse_args(["approve", "mac", "wss://mac:1", "tok"])
     rc = args.func(args)
     assert rc == 0
     assert NodeRegistry().get("mac") is not None
@@ -196,7 +217,7 @@ def test_cli_approve_list_remove(capsys):
     assert rc == 0
     out = capsys.readouterr().out
     assert "mac" in out
-    assert "ws://mac:1" in out
+    assert "wss://mac:1" in out
 
     args = p.parse_args(["remove", "mac"])
     rc = args.func(args)

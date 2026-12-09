@@ -1,6 +1,6 @@
 """Remote 'node host': run the Meet bot on a different machine than the gateway.
 
-    gateway (Linux)  ── ws://mac.local:18789 ──▶  node server (Mac) → process_manager → meet_bot
+    gateway (Linux)  ── wss://mac.local:18789 ──▶  node server (Mac) → process_manager → meet_bot
 
 Why: Google sign-in + Chrome profile live on the user's laptop; running the bot there reuses
 that profile without shipping credentials. NodeClient (gateway RPC), NodeServer (hosts the
