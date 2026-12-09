@@ -1,4 +1,4 @@
-"""hermes-camofox: the Camofox anti-detection browser (camofox-browser REST server) for elnox agent.
+"""Camofox: the Camofox anti-detection browser (camofox-browser REST server) for elnox agent.
 
 Formerly built into hermes-agent core (``tools/browser_camofox.py`` and the Camofox branches of the
 built-in browser tools). What a migrated install relies on is unchanged: the ``browser_*`` tool names

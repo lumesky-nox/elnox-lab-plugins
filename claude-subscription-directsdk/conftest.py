@@ -1,7 +1,7 @@
 """Test bootstrap and shared fixture.
 
 The standalone plugin imports elnox core (`providers`, `agent`) from a checkout: set
-``ELNOX_AGENT_REPO`` to your hermes-agent clone (default ``~/elnox``).
+``ELNOX_AGENT_REPO`` to your elnox clone (default ``~/elnox``).
 
 ``profile`` loads this repo exactly as `elnox plugins install` leaves it —
 ``$ELNOX_HOME/plugins/<name>/`` with ``kind: model-provider`` — through core's provider discovery.
@@ -29,7 +29,7 @@ collect_ignore = ["__init__.py", "directsdk.py", "directsdk_setup.py", "admissio
 def profile(tmp_path, monkeypatch):
     import providers
 
-    home = tmp_path / "hermes-home"
+    home = tmp_path / "elnox-home"
     installed = home / "plugins" / PLUGIN_NAME
     shutil.copytree(REPO_ROOT, installed, ignore=shutil.ignore_patterns(".git", "tests", "evals", "__pycache__"))
     monkeypatch.setenv("ELNOX_HOME", str(home))

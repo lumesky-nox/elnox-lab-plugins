@@ -80,7 +80,7 @@ def _git(args, cwd=None, timeout=CLONE_TIMEOUT_S):
         proc = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=timeout, creationflags=flags)
     except FileNotFoundError:
-        raise CloneError('Git is not installed on the computer running Hermes.') from None
+        raise CloneError('Git is not installed on the computer running elnox.') from None
     except subprocess.TimeoutExpired:
         raise CloneError(f'Git did not finish within {timeout // 60} minutes.') from None
     return proc.returncode, proc.stdout.decode('utf-8', 'replace'), proc.stderr.decode('utf-8', 'replace')

@@ -1,4 +1,4 @@
-"""Test bootstrap: put the hermes-agent checkout on ``sys.path`` (for ``elnox_state`` /
+"""Test bootstrap: put the elnox checkout on ``sys.path`` (for ``elnox_state`` /
 ``tools.memory_tool`` / FastAPI) and expose the plugin's modules by path.
 
 Set ``ELNOX_AGENT_REPO`` to point at a checkout; defaults to ``~/elnox``.
@@ -52,7 +52,7 @@ def plugin_api():
 @pytest.fixture
 def elnox_home(tmp_path, monkeypatch):
     """Isolated ELNOX_HOME so the plugin never reads the developer's real state.db / memories."""
-    home = tmp_path / "hermes-home"
+    home = tmp_path / "elnox-home"
     home.mkdir()
     monkeypatch.setenv("ELNOX_HOME", str(home))
     return home

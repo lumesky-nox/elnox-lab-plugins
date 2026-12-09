@@ -34,10 +34,8 @@ Layout of the argv (later mounts overlay earlier ones):
    mount point under a sealed HOME could not be made
 7. the sensitive overlays for hidden paths outside HOME: a tmpfs over a
    directory and an empty file over a file that exists on the host.
-   ELNOX_HOME is hidden as a whole, and so is the default HOME/.hermes
-   when ELNOX_HOME points elsewhere (a profile under
-   HOME/.hermes/profiles, or any other directory), so a profile's sandbox
-   cannot read the default home's credentials
+   ELNOX_HOME, the default elnox root and any stock Hermes home are
+   hidden as a whole so a profile's sandbox cannot read another home's credentials
 8. a tmpfs over the sandbox dir when no hidden path covers it, and over
    each second view of it through an operator bind, so a sandbox sees no
    other environment's state (read-only after step 10);
@@ -136,7 +134,7 @@ SENSITIVE_HOME_PATHS: tuple[str, ...] = bubblewrap_home.DENIED_HOME_PATHS
 # The default elnox home under the real HOME (the Linux default of
 # elnox_constants.get_elnox_home). It joins the hidden set beside the
 # resolved ELNOX_HOME so a relocated ELNOX_HOME (a profile at
-# HOME/.hermes/profiles/<name>, or any other directory) does not leave the
+# HOME/.elnox/profiles/<name>, or any other directory) does not leave the
 # default home's .env and auth.json readable inside the sandbox.
 # Hide an existing Hermes installation as well as the elnox default root.
 LEGACY_STOCK_HOME_NAME = ".hermes"
@@ -384,12 +382,11 @@ def operator_hidden_paths(home: str, items: Iterable[str]) -> tuple[str, ...]:
 
 
 def sensitive_paths(home: str, elnox_home: str, extra: Sequence[str] = ()) -> tuple[str, ...]:
-    """Real host paths that must stay hidden: the HOME set, ELNOX_HOME and HOME/.hermes.
+    """Collect the private HOME paths, active elnox home and both default roots.
 
-    The default HOME/.hermes rides along with the resolved ELNOX_HOME so a
-    relocated ELNOX_HOME (a profile at HOME/.hermes/profiles/<name>) does
-    not leave the default home readable; when the two are the same
-    directory it is listed once. A missing HOME/.hermes stays in the set
+    The default elnox root and any stock Hermes home are protected even when
+    ELNOX_HOME points to a named profile or another installation directory.
+    A missing default directory stays in the set
     and emits no mount (sensitive_overlay_args skips absent paths). *extra*
     is the operator's own hidden paths (operator_hidden_paths).
 
@@ -577,7 +574,7 @@ def python_env_roots() -> tuple[str, ...]:
 
 
 def elnox_homes(home: str, elnox_home: str) -> tuple[str, ...]:
-    """Real paths of ELNOX_HOME and the default HOME/.hermes, the elnox homes the overlays hide whole."""
+    """The real paths the overlays hide: the active home and both default roots."""
     paths = (os.path.abspath(os.path.expanduser(elnox_home)), *_default_home_paths(home))
     return tuple(dict.fromkeys(os.path.realpath(p) for p in paths))
 
@@ -1747,10 +1744,10 @@ class BubblewrapEnvironment(LocalEnvironment):
         Only the plain directory
         ELNOX_HOME/home is exempt from the lies-under test: it sits under
         ELNOX_HOME, and under the standard profile layout under the hidden
-        default HOME/.hermes as well, and binding it back is the
+        default HOME/.elnox as well, and binding it back is the
         designed carve-out. A symlinked profile home must resolve outside
         every hidden path: a link to another directory under ELNOX_HOME,
-        another profile at HOME/.hermes/profiles/<name> in the default
+        another profile at HOME/.elnox/profiles/<name> in the default
         layout included, is a second view of the hidden tree and is
         refused. A link to a clean
         directory outside every hidden path stays allowed.
@@ -1773,7 +1770,7 @@ class BubblewrapEnvironment(LocalEnvironment):
                 f"it resolves to {profile_home}, which {relation}, a path the backend "
                 "hides: the bind would show it again. Make ELNOX_HOME/home a plain "
                 "directory, or a link to a directory outside every hidden path (HOME's "
-                "hidden dotfiles, the default HOME/.hermes and all of ELNOX_HOME), or "
+                "hidden dotfiles, the default elnox and stock homes and all of ELNOX_HOME), or "
                 "set terminal.home_mode to auto or real."
             )
 

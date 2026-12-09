@@ -2,7 +2,7 @@
 or cross-platform delivery (``deliver``/``deliver_mode`` per entity/domain).
 
 Requires aiohttp, HASS_TOKEN (Long-Lived Access Token) and HASS_URL (default http://homeassistant.local:8123).
-Lives in the standalone ``hermes-homeassistant`` plugin (moved out of hermes-agent core); registration
+Lives in the standalone ``homeassistant`` plugin (moved out of hermes-agent core); registration
 lives in the package ``__init__``.
 """
 

@@ -50,7 +50,7 @@ class BindGuard:
 
     *secret*: credential stores (the HOME denylist and the paths the file
     safety policy refuses); never bound.
-    *elnox_homes*: ELNOX_HOME and the default HOME/.hermes, hidden as a
+    *elnox_homes*: the active elnox home and default elnox and stock homes, hidden as a
     whole; a bind resolving inside one is refused unless it lies under a
     public root the caller names (the Python environment elnox runs from,
     the scratch directory itself).

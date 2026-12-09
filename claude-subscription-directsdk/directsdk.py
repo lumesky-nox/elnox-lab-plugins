@@ -1127,7 +1127,7 @@ class Client:
             stream.close()
 
     def _run(self, request, kwargs, body, manifest, names, system, frames):
-        elnox_names = {native: hermes for hermes, native in names.items()}
+        elnox_names = {native: elnox for elnox, native in names.items()}
         p = None
         reader = None
         err_drain = None

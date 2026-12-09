@@ -23,7 +23,7 @@ _AUTOMATED_SOURCES = ("cron", "webhook", "msgraph_webhook")
 _CONVERSATION_ROLES = frozenset({"user", "assistant", "tool"})
 _TRANSCRIPT_PAGE_SIZE = 4
 _PROFILE_ID_FALLBACK_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-_RESERVED_PROFILE_NAMES = frozenset({"hermes", "default", "test", "tmp", "root", "sudo"})
+_RESERVED_PROFILE_NAMES = frozenset({"elnox", "default", "test", "tmp", "root", "sudo"})
 
 
 def is_silent(text):

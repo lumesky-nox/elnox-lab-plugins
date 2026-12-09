@@ -614,7 +614,7 @@ def _reap_probes():
 def _probe(argv, *, input, env, timeout, prefix):
     """stdout of one zero-inference CLI probe run in its own scratch cwd; the child never outlives the call.
 
-    A daemon thread can still be inside a probe when the interpreter exits (`hermes status` refreshes the
+    A daemon thread can still be inside a probe when the interpreter exits (`elnox status` refreshes the
     model catalog on one). The scratch dir's finalizer then ran while the child held it as its cwd, which
     on Windows is a WinError 32 traceback, a leaked dir and a running claude.exe (C#146288). So the child is
     killed and waited for before the dir goes, on every path; at exit a reaper does the same first.

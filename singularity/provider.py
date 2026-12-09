@@ -47,7 +47,7 @@ def configured_image() -> str:
 
 
 def as_apptainer_ref(image: str) -> str:
-    """A bare registry reference (``python:3.11``, ``nousresearch/hermes-sandbox:desktop``) becomes
+    """A bare registry reference (``python:3.11``, ``registry.example.org/agent/sandbox:desktop``) becomes
     ``docker://<ref>``; anything with a scheme (``docker://``, ``library://``, ``oras://``), a ``.sif``
     file or an existing path (sandbox directory) is used as given."""
     if "://" in image or image.endswith(".sif") or Path(image).exists():

@@ -35,7 +35,7 @@ _PROFILE_CHOICES = (
 
 def _sandbox():
     # sandbox.py imports ``resource`` and LocalEnvironment; load it only when the backend is used,
-    # since plugin discovery imports this file on every ``hermes`` invocation.
+    # since plugin discovery imports this file on every ``elnox`` invocation.
     from . import sandbox
 
     return sandbox

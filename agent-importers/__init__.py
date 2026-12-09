@@ -1,7 +1,7 @@
 """agent-importers — ``elnox import-agent`` (and ``elnox claw``) for elnox agent.
 
 Imports another agent's setup (instructions, permission rules, MCP servers, skills, memories) into
-the active Hermes profile, preview first. Formerly built into hermes-agent core
+the active elnox profile, preview first. Formerly built into hermes-agent core
 (``elnox_cli/agent_import.py`` and, for OpenClaw, ``elnox_cli/claw.py`` plus the
 ``openclaw-migration`` optional skill); the command spellings, their flags and the per-profile sync
 manifest (``ELNOX_HOME/import-sync.json``) are unchanged.

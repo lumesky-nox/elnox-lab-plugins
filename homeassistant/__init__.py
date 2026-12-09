@@ -1,4 +1,4 @@
-"""hermes-homeassistant — Home Assistant gateway platform + smart-home tools for elnox agent.
+"""Home Assistant — Home Assistant gateway platform + smart-home tools for elnox agent.
 
 Formerly built into hermes-agent core (``plugins/platforms/homeassistant`` and
 ``tools/homeassistant_tool.py``). Everything a migrated install relies on is unchanged: platform name

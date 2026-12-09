@@ -57,7 +57,7 @@ def _secret(name, default=""):
 
 
 def _gate(name):
-    """A gate variable, per profile when profiles share the gateway; the environment on older Hermes."""
+    """A gate variable, per profile when profiles share the gateway; the environment on older elnox releases."""
     try:
         from gateway.platforms._shared import platform_gate_env
     except ImportError:

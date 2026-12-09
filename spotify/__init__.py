@@ -1,4 +1,4 @@
-"""hermes-spotify — Spotify playback, search, playlists and library tools for elnox agent.
+"""Spotify — Spotify playback, search, playlists and library tools for elnox agent.
 
 Formerly built into hermes-agent core (``plugins/spotify`` + ``elnox_cli/auth_spotify.py``). What a
 migrated install relies on is unchanged: toolset ``spotify``, the seven ``spotify_*`` tool names and

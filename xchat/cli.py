@@ -284,7 +284,7 @@ def _account_label(user_id: str) -> str:
 
 
 def _allow_self(user_id: str) -> None:
-    """Add the account itself to XCHAT_ALLOWED_USERS so its self-chat reaches Hermes."""
+    """Add the account itself to XCHAT_ALLOWED_USERS so its self-chat reaches elnox."""
     current = [u.strip() for u in _get_env("XCHAT_ALLOWED_USERS").split(",") if u.strip()]
     if user_id in current:
         return
