@@ -1,5 +1,7 @@
 # Plugin compatibility and independence
 
+The [native identity migration](native-identity-migration.md) supersedes the historical Hermes naming and now requires an explicit Singularity image.
+
 Source review began from plugins `debd819a3ef167556dcd6bc3d90fc4a7203a0fe9` on `main` and application `ce9d6d62c382b4db636e78a97170c9e8e352b1be` on `elnox-development`. Both remote branch tips matched before work began. See the [import baseline](rebranding-record.md), [original inventory](source-inventory.tsv), [rebrand ledger](rebranding-ledger.tsv), and [manifest inventory](manifest-review.tsv).
 
 The reviewed compatibility checkpoints were published to their original branches before the final cleanup, at `c85a6f4917c759f8fbef7762f923c5d5a3b7f86c` for plugins and `7abe65381c5049dec8bb5273fd6842bf37e9dd00` for the application. The [final dependency audit](final-dependency-audit.md) records coverage for all 28 plugins, the remaining dependencies, and the later plugin-only changes. Use it for current Phase 4 prerequisites and risk notes.
@@ -49,13 +51,13 @@ terminal:
   singularity_image: /path/to/qualified/sandbox-desktop.sif
 ```
 
-Replace the sample path after approving the artifact. An approved private OCI digest can also be supplied through the same setting. Its registry credentials are scoped by `SINGULARITY_REGISTRY_HOST` as described in the [plugin configuration](../../singularity/README.md#scratch-and-registry-credentials). The no-override default remains `docker://nousresearch/hermes-sandbox:desktop`, the upstream image. Test shell tools and Python/Node, overlays, read-only binds, resource limits, the headed browser and computer-use stack. On this host, sandbox desktop streams require a trusted profile using `plugins.isolation: in_process`. Host-isolated plugins cannot hand the stream to the application's desktop. That existing boundary stays in force.
+Replace the sample path after approving the artifact. An approved private OCI digest can also be supplied through the same setting. Its registry credentials are scoped by `SINGULARITY_REGISTRY_HOST` as described in the [plugin configuration](../../singularity/README.md#scratch-and-registry-credentials). The migration retired the implicit upstream image for this plugin. An unconfigured profile refuses Singularity startup. Test shell tools and Python/Node, overlays, read-only binds, resource limits, the headed browser and computer-use stack. On this host, sandbox desktop streams require a trusted profile using `plugins.isolation: in_process`. Host-isolated plugins cannot hand the stream to the application's desktop. That existing boundary stays in force.
 
 ## Remaining dependencies and risks
 
 - Google must approve the exact OAuth client, granted scope and per-user-quota endpoint. A locally configured flag records operator approval and cannot confer access. Gemini API-key authentication is separate.
 - Mobile push and wake need the target iOS/Android client, matching signing and notification entitlements, and a compatible operator-managed relay. Legacy Desktop sidecars now use the host's redacted human-input observer for approval, clarify and sudo notifications that open the chat. They still lack the gateway's answerable request IDs and the equivalent secret/vault prompt hook.
-- An operator-owned compatible Singularity image has yet to be built and validated. The current default can still depend on the upstream image's availability.
+- An operator-owned compatible Singularity image has yet to be built and validated. Configure an approved image before starting the plugin.
 - Claude child filtering uses the current host policy and scoped credential catalog. Re-authentication, scoped secret hydration and host-private interfaces still need runtime verification. The existing Claude Code subscription and vendor behavior are external to elnox.
 - Spotify's Nous-hosted documentation URL is informational. Nous attribution, stored protocol labels, existing env keys owned by plugins, original source records and the `com.nousresearch.elnox` loader key remain.
 
