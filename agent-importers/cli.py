@@ -211,7 +211,7 @@ def add_openclaw_migrate_flags(parser, *, defaults: bool) -> None:
         "--no-backup", action="store_true",
         help="OpenClaw: skip the pre-migration zip snapshot of the elnox home (by default one "
              "restore-point archive is written to its backups/ dir before apply; restorable with "
-             "'hermes import').")
+             "'elnox import').")
     parser.add_argument(
         "--workspace-target", help="OpenClaw: absolute path to copy workspace instructions into")
     parser.add_argument(
@@ -514,7 +514,7 @@ def _print_routine_next_steps(report: dict[str, Any], product: str,
     """Grok and OpenBot imports are one-off (not sync sources); say how to switch the routines over.
 
     ``profile`` names the profile the jobs landed in when that is not the one running the import:
-    ``hermes cron resume`` acts on the *caller's* cron store, so a hint without the selector fails
+    ``elnox cron resume`` acts on the *caller's* cron store, so a hint without the selector fails
     as printed (#265).
     """
     from elnox_cli.cli_output import print_info
@@ -532,7 +532,7 @@ def _print_routine_next_steps(report: dict[str, Any], product: str,
         selector = f"-p {profile} " if profile else (
             profile_cli_selector() if _is_named_profile(get_elnox_home()) else "")
         for item in paused:
-            print_info(f"  hermes {selector}cron resume {item.get('job_id')}    # {item.get('destination')}")
+            print_info(f"  elnox {selector}cron resume {item.get('job_id')}    # {item.get('destination')}")
     if jobs:
         for item in jobs:
             deliver = str(item.get("deliver") or "local")
@@ -546,7 +546,7 @@ def _print_routine_next_steps(report: dict[str, Any], product: str,
             for item in local:
                 print_info(f"  {item.get('destination')}: results land in "
                            f"{output / str(item.get('job_id') or '<id>')}/ — "
-                           f"to have them sent somewhere: hermes cron edit {item.get('job_id')} "
+                           f"to have them sent somewhere: elnox cron edit {item.get('job_id')} "
                            f"--deliver <platform>")
 
 

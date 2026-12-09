@@ -160,6 +160,21 @@ def test_provider_keys_skipped_warning_when_secrets_disabled(tmp_path):
     report = migrator.build_report()
     assert any("--migrate-secrets" in w for w in report["warnings"])
 
+
+def test_gateway_archive_redacts_unmapped_credentials(tmp_path):
+    mod = _load()
+    migrator = _make_minimal_migrator(
+        mod, tmp_path, execute=True, migrate_secrets=True, output_dir=tmp_path / "report",
+    )
+    gateway = {"port": 18789, "auth": {"token": "test-source-gateway-token"}}
+
+    migrator.migrate_gateway_config({"gateway": gateway})
+
+    archive = json.loads((migrator.archive_dir / "gateway-config.json").read_text(encoding="utf-8"))
+    assert archive == {"port": 18789, "auth": mod.REDACTED_MIGRATION_VALUE}
+    assert gateway["auth"]["token"] == "test-source-gateway-token"
+    assert not (migrator.target_root / ".env").exists()
+
 # ───────────────────────────────────────────────────────────────────────
 # Blocked-by-earlier-conflict sequencing
 # ───────────────────────────────────────────────────────────────────────

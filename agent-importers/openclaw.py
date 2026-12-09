@@ -374,7 +374,7 @@ def _preview_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespa
 def _apply_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespace) -> None:
     """Take a pre-migration backup (unless --no-backup), execute, and print the report. The backup
     shares the pre-update backup's implementation (exclusions, SQLite safe-copy, zip) so it is
-    restorable with `hermes import`: one restore point before any mutation, pruned to the last 5."""
+    restorable with `elnox import`: one restore point before any mutation, pruned to the last 5."""
     backup_archive: Optional[Path] = None
     if not opts.no_backup:
         try:
@@ -385,7 +385,7 @@ def _apply_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespace
                 print()
                 print_success(f"Pre-migration backup: {backup_archive} "
                               f"({_format_size(backup_archive.stat().st_size)})")
-                print_info(f"Restore with: hermes import {backup_archive.name}")
+                print_info(f"Restore with: elnox import {backup_archive.name}")
             else:
                 print()
                 print_warning("Pre-migration backup was not created (nothing to back up, the write "
@@ -402,7 +402,7 @@ def _apply_migration(run_migrator: Callable[[bool], dict], opts: SimpleNamespace
         _error_block(f"Migration failed: {e}", debug="OpenClaw migration error")
         if backup_archive:
             _info(f"A pre-migration backup is available at: {backup_archive}",
-                  f"Restore with: hermes import {backup_archive.name}")
+                  f"Restore with: elnox import {backup_archive.name}")
         return
     _print_migration_report(report, dry_run=False, compact_skipped=opts.from_setup)
 

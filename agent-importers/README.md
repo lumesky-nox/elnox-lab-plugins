@@ -70,11 +70,13 @@ These flags only apply to OpenClaw; passing them with another agent prints an er
 
 **Secrets.** Secrets migration is a separate, explicit step: a run without `--migrate-secrets` reports detected API keys and bot tokens as skipped and tells you how to add them. Even with it, only secrets with a clean elnox destination are imported; other auth blobs are reported as skipped.
 
-**Before it writes.** It warns when OpenClaw is still running, or when this profile's elnox gateway is connected to messaging platforms (Telegram, Discord and Slack allow one session per bot token). Non-interactive runs stop after the preview unless you pass `--yes`. Before applying, it writes one restore-point zip of the elnox home to its `backups/` directory (`pre-migration-<timestamp>.zip`, the last 5 kept); restore it with `hermes import <archive>`. The OpenClaw directory itself is never modified.
+**Before it writes.** It warns when OpenClaw is still running, or when this profile's elnox gateway is connected to messaging platforms (Telegram, Discord and Slack allow one session per bot token). Non-interactive runs stop after the preview unless you pass `--yes`. Before applying, it writes one restore-point zip of the elnox home to its `backups/` directory (`pre-migration-<timestamp>.zip`, the last 5 kept); restore it with `elnox import <archive>`. The OpenClaw directory itself is never modified.
 
 **Cleanup.** `elnox claw cleanup` (alias `clean`; `--source`, `--dry-run`, `-y`) lists each OpenClaw directory's workspaces and state files and renames the directory to `<name>.pre-migration` (date-stamped if that exists). Nothing is deleted; rename it back to undo. While OpenClaw is still running it asks before archiving (a non-interactive session without `--yes` aborts), since the running service would recreate an empty directory.
 
 **What maps where, in short:** `SOUL.md` → the profile's `SOUL.md`; `MEMORY.md`, `USER.md` and daily memory files → memory entries; command approvals → `command_allowlist`; skills from the workspace, `~/.openclaw/skills`, `~/.agents/skills` → `skills/openclaw-imports/`; default model, custom providers, agent behaviour, MCP servers, TTS and messaging settings → `config.yaml` / `.env` (OpenClaw's workspace folder becomes `terminal.cwd`, unless it is inside the OpenClaw directory); docs with no elnox equivalent are archived in the migration report directory. The full mapping is in the [Migrate from OpenClaw guide](https://hermes-agent.nousresearch.com/docs/guides/migrate-from-openclaw).
+
+The archived OpenClaw gateway configuration redacts gateway credentials. Configure the elnox gateway separately, including when you use `--migrate-secrets` for supported credentials.
 
 **The skill.** The plugin ships the `openclaw-migration` skill (`agent-importers:openclaw-migration`): ask elnox to migrate from OpenClaw and it runs a guided dry run, asks about conflicts, workspace instructions and secrets, then executes the same migration script (`skills/openclaw-migration/scripts/openclaw_to_elnox.py`).
 
@@ -110,14 +112,14 @@ routine schedules, skills or memory locally, which is why the Bot still exports 
 | Other connected apps | Listed in the report; their logins stay in Grok Bot |
 
 Routines arrive paused because the Grok copy keeps running until you turn it off; two live copies
-would do the work twice. Turn the routine off in Grok Bot, then `hermes cron resume <id>` (the import
+would do the work twice. Turn the routine off in Grok Bot, then `elnox cron resume <id>` (the import
 prints each id). `--activate-routines` creates them running instead. Cron output stays in elnox
-until you pick a destination: `hermes cron edit <id> --deliver telegram` (or discord, slack, ...).
+until you pick a destination: `elnox cron edit <id> --deliver telegram` (or discord, slack, ...).
 
 Several Bots in one export are offered a profile each (recommended). Each Bot then gets its own
 profile, made with `elnox profile create <name> --clone` — cloned from the current one, so it can
 chat straight away — with its role in that profile's `SOUL.md` and only its own routines; the printed
-`hermes cron resume` lines carry `-p <profile>`, so they work pasted from anywhere. Answering no, or
+`elnox cron resume` lines carry `-p <profile>`, so they work pasted from anywhere. Answering no, or
 running non-interactively (`-y`), imports them all into the current profile instead: only the first
 role can reach `SOUL.md` and the rest become memory entries of the same agent. `--bot` picks Bots
 explicitly and always imports into the current profile.
@@ -150,7 +152,7 @@ folder, opened read-only, so OpenBot can stay running) and each agent's workspac
 | MCP servers | `mcp_servers` in `config.yaml`, secret-looking env vars and headers stripped and listed |
 
 Chats, provider accounts, channels and the browser profile are not imported. OpenBot keeps running
-its routines until you turn them off, so turn each off there, then `hermes cron resume <id>`.
+its routines until you turn them off, so turn each off there, then `elnox cron resume <id>`.
 
 ## What maps where (Claude Code, Codex CLI, Cursor)
 

@@ -132,7 +132,7 @@ MIGRATION_OPTION_METADATA: dict[str, dict[str, str]] = {
     },
     "cron-jobs": {
         "label": "Cron / scheduled tasks",
-        "description": "Import cron job definitions. Archive for manual recreation via 'hermes cron'.",
+        "description": "Import cron job definitions. Archive for manual recreation via 'elnox cron'.",
     },
     "hooks-config": {
         "label": "Hooks and webhooks",
@@ -545,7 +545,7 @@ def backup_existing(path: Path, backup_root: Path) -> Optional[Path]:
 # read as self-referential to the new agent identity.
 #
 # Case-preserving: ``OpenClaw`` → ``elnox`` (prose), but lowercase matches
-# like ``openclaw`` → ``hermes`` (so filesystem paths like ``~/.openclaw``
+# like ``openclaw`` → ``elnox`` (so filesystem paths like ``~/.openclaw``
 # become ``~/.elnox`` — the default elnox home — not the broken ``~/.Hermes``).
 _REBRAND_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r'\bOpen[\s-]?Claw\b', re.IGNORECASE), 'elnox'),
@@ -558,7 +558,7 @@ def _case_preserving_replacement(replacement: str):
     """Return a re.sub replacement fn that lowercases the result when the
     matched text was all-lowercase.
 
-    Keeps ``OpenClaw`` → ``elnox`` but maps ``openclaw`` → ``hermes`` so a
+    Keeps ``OpenClaw`` → ``elnox`` but maps ``openclaw`` → ``elnox`` so a
     filesystem path like ``~/.openclaw/config.yaml`` rewrites to
     ``<elnox-home>/config.yaml`` (the real elnox home) instead of the broken
     ``~/.Hermes/config.yaml``.
@@ -2448,7 +2448,7 @@ class Migrator:
                 dest = self.archive_dir / "cron-config.json"
                 dest.write_text(json.dumps(cron, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                 self.record("cron-jobs", "openclaw.json cron.*", str(dest), "archived",
-                            "Cron config archived. Use 'hermes cron' to recreate jobs manually.")
+                            "Cron config archived. Use 'elnox cron' to recreate jobs manually.")
             else:
                 self.record("cron-jobs", "openclaw.json cron.*", "archive/cron-config.json",
                             "archived", "Would archive cron config")
@@ -2622,18 +2622,14 @@ class Migrator:
             self.record("gateway-config", None, None, "skipped", "No gateway configuration found")
             return
 
-        # Archive the full gateway config (complex, many settings)
+        # The OpenClaw gateway credentials have no elnox destination.
         if self.archive_dir and self.execute:
             self.archive_dir.mkdir(parents=True, exist_ok=True)
             dest = self.archive_dir / "gateway-config.json"
-            dest.write_text(json.dumps(gateway, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            dest.write_text(json.dumps(redact_migration_value(gateway), indent=2, ensure_ascii=False) + "\n",
+                            encoding="utf-8")
         self.record("gateway-config", "openclaw.json gateway.*", "archive/gateway-config.json",
-                    "archived", "Gateway config archived. Use 'elnox gateway' to configure.")
-
-        # Extract gateway auth token to .env if present
-        auth = gateway.get("auth") or {}
-        if auth.get("token") and self.migrate_secrets:
-            self._set_env_var("HERMES_GATEWAY_TOKEN", auth["token"], "gateway.auth.token")
+                    "archived", "Gateway config archived with credentials redacted. Use 'elnox gateway' to configure.")
 
     # ── Session config ────────────────────────────────────────
     def migrate_session_config(self, config: Optional[dict[str, Any]] = None) -> None:
@@ -3094,9 +3090,9 @@ class Migrator:
         ])
 
         if has_cron_config_archive:
-            notes.append("- Run `hermes cron` to recreate scheduled tasks (see archive/cron-config.json)")
+            notes.append("- Run `elnox cron` to recreate scheduled tasks (see archive/cron-config.json)")
         elif has_cron_store_archive:
-            notes.append("- Run `hermes cron` to recreate scheduled tasks (see archived cron-store)")
+            notes.append("- Run `elnox cron` to recreate scheduled tasks (see archived cron-store)")
 
         # Check if skills were imported
         has_skills = any(i.kind == "skills" and i.status == "migrated" for i in self.items)
@@ -3121,7 +3117,7 @@ class Migrator:
                 "WhatsApp uses QR-code pairing, not token-based auth. Your allowlist",
                 "was migrated, but you must re-pair the device by running:",
                 "",
-                "    hermes whatsapp",
+                "    elnox whatsapp",
                 "",
             ])
 
@@ -3314,7 +3310,7 @@ def main() -> int:
         print("    1. Review <elnox-home>/config.yaml")
         print("    2. Run: elnox mcp list")
         if any(i["kind"] == "cron-jobs" and i["status"] == "archived" for i in items):
-            print("    3. Recreate cron jobs: hermes cron")
+            print("    3. Recreate cron jobs: elnox cron")
         if report.get("output_dir"):
             print(f"    → Full report: {report['output_dir']}/MIGRATION_NOTES.md")
     elif not args.execute:
