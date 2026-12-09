@@ -1,6 +1,6 @@
 # Plugin import and rebranding record
 
-[Compatibility engineering and Phase 4 verification](compatibility-record.md) records the fixes made after this baseline.
+This record describes the import snapshot. For subsequent fixes and current Phase 4 requirements, see [compatibility engineering](compatibility-record.md) and the [final dependency audit](final-dependency-audit.md).
 
 ## Revisions and inventory
 

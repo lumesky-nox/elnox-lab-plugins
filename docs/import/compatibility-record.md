@@ -22,6 +22,14 @@ The reviewed compatibility checkpoints were published to their original branches
 
 Existing Git authentication handles the explicit private source. A development install can use a credential helper or an authorized SSH identity and an exact commit available to that identity. The explicit source syntax bypasses bare-name catalog lookup and still uses the host's normal admission and removed-entry checks. For distribution to other users, provide an authenticated release source accessible to each operator or a public release source with reviewed, pinned commits. This phase did not create catalog pins for unavailable local commits or change access to either repository.
 
+For the private Phase 4 candidate, use a directory from [manifest-review.tsv](manifest-review.tsv) and the full reviewed plugin commit as the release pin:
+
+```bash
+elnox --profile "$profile" plugins install "lumesky-nox/elnox-lab-plugins#$plugin_dir" --ref "$plugin_commit"
+```
+
+Here `profile`, `plugin_dir` and `plugin_commit` are operator-supplied values. For authorized SSH use `git@github.com:lumesky-nox/elnox-lab-plugins.git#$plugin_dir` with the same pin. The installer uses the explicit URL for the clone and exact checkout, records the revision and retains admission and removal checks. A clone or ref failure stops the request. Keep credentials in the Git credential helper or SSH agent. Do not put tokens in an install URL. Automatic bare-name installs, including first-time Agent Importers setup, still need an accessible approved catalog pin or a prior explicit install. No catalog feed, public release or access change was prepared.
+
 ## Singularity replacement specification
 
 Use the application's existing `docker/sandbox-desktop.Dockerfile` as the source of the independent replacement. The specification below comes from that source, not an inspection of a published registry image.
@@ -31,10 +39,22 @@ Use the application's existing `docker/sandbox-desktop.Dockerfile` as the source
 - Retain the unprivileged desktop user and its 0700 XDG runtime directory. Validate display startup, browser sandboxing, and host-site bind and resource policies before using the image. The Singularity plugin itself starts rootless containers with its existing bind and overlay policies.
 - Build and verify on each intended architecture in Phase 4, with image digests, package provenance and reproducible SIF inputs recorded by the operator. Use an absolute local SIF in `terminal.singularity_image` for an operator-owned image. An OCI source can be used only after a release source exists and registry access is authorized.
 
+### Phase 4 image configuration
+
+Use the [recipe at application `7abe6538`](https://github.com/lumesky-nox/elnox-lab/blob/7abe65381c5049dec8bb5273fd6842bf37e9dd00/docker/sandbox-desktop.Dockerfile) and its [desktop smoke script](https://github.com/lumesky-nox/elnox-lab/blob/7abe65381c5049dec8bb5273fd6842bf37e9dd00/docker/sandbox-desktop-smoke.sh). The recipe SHA-256 is `0c10d0111db3501acd9c12cd0580545c331f2db62a59232d5378b40a64f1e377`. The existing publishing workflow is scoped to the upstream repository. Use the recipe directly in an owner-controlled builder when authorized, with a reviewed `SANDBOX_BASE` digest for each platform. Record the resolved package and browser versions, the build inputs and OCI digest, then convert that artifact to a SIF and record its SHA-256 and architecture. Test the converted SIF on each target site. No image has been built, pulled or published for this preparation.
+
+```yaml
+terminal:
+  backend: singularity
+  singularity_image: /path/to/qualified/sandbox-desktop.sif
+```
+
+Replace the sample path after approving the artifact. An approved private OCI digest can also be supplied through the same setting. Its registry credentials are scoped by `SINGULARITY_REGISTRY_HOST` as described in the [plugin configuration](../../singularity/README.md#scratch-and-registry-credentials). The no-override default remains `docker://nousresearch/hermes-sandbox:desktop`, the upstream image. Test shell tools and Python/Node, overlays, read-only binds, resource limits, the headed browser and computer-use stack. On this host, sandbox desktop streams require a trusted profile using `plugins.isolation: in_process`. Host-isolated plugins cannot hand the stream to the application's desktop. That existing boundary stays in force.
+
 ## Remaining dependencies and risks
 
 - Google must approve the exact OAuth client, granted scope and per-user-quota endpoint. A locally configured flag records operator approval and cannot confer access. Gemini API-key authentication is separate.
-- Mobile push and wake need the target iOS/Android client, matching signing and notification entitlements, and a compatible operator-managed relay. Current sidecar prompt pushes still lack a documented host hook for all sidecar prompt types. No mobile client, relay, provider registration or sidecar change was added.
+- Mobile push and wake need the target iOS/Android client, matching signing and notification entitlements, and a compatible operator-managed relay. Legacy Desktop sidecars now use the host's redacted human-input observer for approval, clarify and sudo notifications that open the chat. They still lack the gateway's answerable request IDs and the equivalent secret/vault prompt hook.
 - An operator-owned compatible Singularity image has yet to be built and validated. The current default can still depend on the upstream image's availability.
 - Claude child filtering uses the current host policy and scoped credential catalog. Re-authentication, scoped secret hydration and host-private interfaces still need runtime verification. The existing Claude Code subscription and vendor behavior are external to elnox.
 - Spotify's Nous-hosted documentation URL is informational. Nous attribution, stored protocol labels, existing env keys owned by plugins, original source records and the `com.nousresearch.elnox` loader key remain.
@@ -47,7 +67,7 @@ Use the application's existing `docker/sandbox-desktop.Dockerfile` as the source
 4. Exercise fresh and named profile paths, no implicit legacy-home reads or writes, imports with explicit targets, Bubblewrap root masking, Camofox navigation safeguards, platform approval and media handling, Google Meet worker env, Teams transcription, MCP send, and X Chat lock release and reconnect.
 5. Check catalog disk and cache behavior, explicit Git source and SHA with and without private access, and the removal and consent paths. Check that a failed explicit private install never tries the original collection.
 6. Verify mobile pairing, conflicting and incomplete URL/key pairs, redirect containment, cross-profile isolation, encrypted notification and Live Activity content, queue leases and wake delivery using an authorized relay and devices.
-7. Qualify the Singularity override, image failure, overlays, bind mounts, brokered environment, shell, desktop, headed browser and computer-use paths on the intended HPC hosts and SIF variants.
+7. Qualify the Singularity override, owner-only overlays and cleanup, read-only bind mounts, registry-scoped builds, filtered subprocess environment, shell, desktop, headed browser and computer-use paths on the intended HPC hosts and SIF variants.
 
 Static verification covered Git integrity, Python source parsing, manifest comparisons, and the source paths and host names identified above. No plugin/application code, builds, tests, linters, or type checkers ran.
 
