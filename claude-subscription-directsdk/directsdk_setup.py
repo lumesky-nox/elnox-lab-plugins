@@ -98,8 +98,9 @@ def _cli_version(exe, env):
     if key not in _cli_versions:
         try:
             out = subprocess.run([exe, "--version"], capture_output=True, text=True, encoding="utf-8",
-                                 errors="replace", timeout=5, env=env, **no_window_kwargs()).stdout
-        except (OSError, subprocess.SubprocessError):
+                                 errors="replace", timeout=5, env=scrub_hermes_internal_env(dict(env)),
+                                 **no_window_kwargs()).stdout
+        except (OSError, subprocess.SubprocessError, ClaudeChildEnvError):
             return None  # not cached: a transient failure is asked again next time
         match = re.search(r"(\d+)\.(\d+)\.(\d+)", out or "")
         _cli_versions[key] = tuple(int(x) for x in match.groups()) if match else None
@@ -188,50 +189,30 @@ def secret_source_bootstrap_env():
 
 def drop_api_credentials(env):
     """Drop, in place, what Claude Code must not inherit from elnox: API keys and secret-source bootstrap tokens."""
-    for key in (*API_CREDENTIAL_ENV, *secret_source_bootstrap_env()):
-        env.pop(key, None)
+    forbidden = {name.upper() for name in (*API_CREDENTIAL_ENV, *secret_source_bootstrap_env())}
+    for key in list(env):
+        if key.upper() in forbidden:
+            del env[key]
     return env
 
 
-_scrub_unavailable_logged = False
+class ClaudeChildEnvError(RuntimeError):
+    """The host could not construct a safe Claude Code child environment."""
 
 
-def scrub_hermes_internal_env(env, keep=()):
-    """Strip the credential names an elnox subprocess never carries (#514).
-
-    elnox loads the launch profile's ``.env`` into ``os.environ``, and a multiplexed gateway serves
-    every profile from that one process, so any other credential in it - a custom endpoint's
-    ``key_env``, ``HERMES_CUSTOM_*``/``HERMES_PROVIDER_*`` keys, ``GATEWAY_RELAY_*`` auth, Tier-1
-    infrastructure and other-provider credentials - would reach every child this plugin spawns.
-    The child needs none of it: its login, PATH/HOME, proxy and CA settings and the plugin's own
-    flags all pass. The rules are core's spawn policy (``tools/environments/local_env_policy.py``);
-    on a core without that module the environment passes unchanged. ``keep`` names (case-folded)
-    survive the scrub: the setup probe's ``_first_party`` gate reads the inherited backend
-    overrides off the child, so a probe keeps those and the relay replaces the base URL.
-    """
+def scrub_hermes_internal_env(env):
+    """Apply the host's subprocess and active-profile credential policies in place."""
     try:
-        from tools.environments.local_env_policy import (
-            _ALWAYS_STRIP_FOLDED, _HERMES_PROVIDER_ENV_FORCE_PREFIX, _home_declared_key_env,
-            _is_hermes_internal_secret, _is_provider_env_blocklisted, _registry_adapter_secret_env)
-    except ImportError as error:
-        # These names are core internals, not the plugin API: a core rename must not turn the scrub off unseen.
-        global _scrub_unavailable_logged
-        if not _scrub_unavailable_logged:
-            _scrub_unavailable_logged = True
-            _logger.warning("claude-subscription-directsdk: elnox' child-env policy is unavailable (%s); Claude Code "
-                            "children inherit elnox's environment unscrubbed", error)
-        return env
-    kept = frozenset(name.upper() for name in keep)
-    registered = _registry_adapter_secret_env() | _home_declared_key_env()
-    for key in list(env):
-        upper = key.upper()
-        if upper in kept:
-            continue
-        if (upper in _ALWAYS_STRIP_FOLDED
-                or key.startswith(_HERMES_PROVIDER_ENV_FORCE_PREFIX)
-                or _is_hermes_internal_secret(key)
-                or _is_provider_env_blocklisted(key, registered)):
-            del env[key]
+        from terminal_backends.local import elnox_subprocess_env
+        from terminal_backends.local_env_policy import elnox_consumed_credentials
+
+        drop_api_credentials(env)
+        filtered = elnox_subprocess_env(base_env=env)
+        consumed = elnox_consumed_credentials(filtered)
+    except Exception as error:
+        raise ClaudeChildEnvError("elnox could not filter the Claude Code child environment.") from error
+    env.clear()
+    env.update((key, value) for key, value in filtered.items() if key not in consumed)
     return env
 
 
@@ -573,10 +554,8 @@ def _child_env(env, *, flag_fetch=False, login=None):
     """The env for a setup probe. ``flag_fetch`` lifts the quiet flags that block the CLI's feature-flag
     and usage fetches (``FLAG_FETCH_BLOCKERS``), except one the user exported in ``env``. ``login`` is the pooled
     login core handed the caller (else the pool's current row, else the profile's single login)."""
-    child = drop_api_credentials(dict(env))
-    # A setup probe child drops the rest of elnox's internal credential names too (#514), except the
-    # backend overrides: _first_party reads them off the child to keep the probe behind the relay.
-    scrub_hermes_internal_env(child, keep=BACKEND_OVERRIDES + BACKEND_SWITCHES)
+    child = scrub_hermes_internal_env(dict(env))
+    child.pop("ANTHROPIC_BASE_URL", None)
     apply_config_dir(child)
     apply_login(child, login)
     reap_orphaned_refresh_lock(child)
@@ -699,6 +678,8 @@ def setup_status(command=None, env=None, timeout=20):
     try:
         child = _child_env(env)
         resolve_upstream()  # an unusable gateway setting fails setup, and an opted-in one logs where the login goes
+    except ClaudeChildEnvError as error:
+        return {"available": True, "logged_in": False, "plan": "", "detail": str(error), "login_command": None}
     except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError) as error:
         return {"available": True, "logged_in": False, "plan": "", "detail": str(error), "login_command": login_command}
     logged_in, plan, metered = subscription_verdict(read_auth_status(resolved, child, timeout) or {})
@@ -753,7 +734,7 @@ def discover_models(command=None, env=None, timeout=40):
     try:
         child = _child_env(env, flag_fetch=True)
         upstream = resolve_upstream()
-    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError):
+    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError, ClaudeChildEnvError):
         return None
     # The account's own picker (entitlement-gated models such as Mythos, older models it still runs) is
     # native's served catalog, and native serves it only first-party: behind any ANTHROPIC_BASE_URL,
@@ -764,7 +745,7 @@ def discover_models(command=None, env=None, timeout=40):
     # since the request path refuses those environments anyway and the bearer must not leave for them.
     # With an opted-in gateway the relay is the base URL, so the picker is the CLI's generic list; the handshake's
     # own fetches still go to api.anthropic.com, through the configured proxy and CA (egress_env).
-    gate = None if _first_party(child) and not upstream.opted_in else relay(upstream, timeout)
+    gate = None if _first_party(drop_api_credentials(dict(env))) and not upstream.opted_in else relay(upstream, timeout)
     egress_env(child, upstream)
     try:
         if gate is not None:
@@ -865,7 +846,7 @@ def fetch_usage(command=None, env=None, timeout=8, login=None):
     try:
         child = _child_env(env, login=login)
         upstream = resolve_upstream()
-    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError) as error:
+    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError, ClaudeChildEnvError) as error:
         return None, str(error)
     limits, reason = _ask_usage(resolved, child, env, upstream, timeout)
     if limits is not None:

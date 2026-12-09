@@ -1152,17 +1152,18 @@ class Client:
                     mcp = {'mcpServers': {'hermes': {'command': sys.executable, 'args': [str(root / 'inert_mcp.py'), str(root / 'tools.json')]}}}
                 env = _with_login_identity(_with_windows_essentials(dict(self.env if self.env is not None else os.environ)))
                 if self.env is None:
-                    # Explicit env= is a controlled fixture and keeps its login; only elnox's own env is filtered.
                     drop_api_credentials(env)
                     conflicts = [key for key in ('ANTHROPIC_BASE_URL',) if env.get(key)]
                     conflicts += [key for key in ('CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY') if env.get(key, '').lower() not in ('', '0', 'false', 'no', 'off')]
                     if conflicts:
                         raise RequestRejected('OAuth provider refuses conflicting native auth/backend overrides: ' + ', '.join(conflicts))
-                    # The refusal above saw the inherited overrides; the rest of elnox's internal
-                    # credential names never ride along either (#514): the launch profile's custom
-                    # endpoint key_env, HERMES_CUSTOM_*/HERMES_PROVIDER_* keys, GATEWAY_RELAY_* auth,
-                    # Tier-1 infrastructure and other-provider credentials.
-                    scrub_hermes_internal_env(env)
+                # Even an explicitly supplied environment goes through the host policy.
+                # Explicit login and relay settings are selected separately from ambient credentials.
+                explicit_login = env.get("CLAUDE_CODE_OAUTH_TOKEN") if self.env is not None else None
+                explicit_relay = env.get("ANTHROPIC_BASE_URL") if self.env is not None else None
+                scrub_hermes_internal_env(env)
+                if explicit_login:
+                    env["CLAUDE_CODE_OAUTH_TOKEN"] = explicit_login
                 # Fail with the install hint, not a Popen FileNotFoundError, when Claude Code is absent.
                 resolved = resolve_claude(self.command, env)
                 if resolved is None:
@@ -1178,7 +1179,7 @@ class Client:
                 # A refresh lock an earlier native left mid-refresh would fail this request (claude-code#95236).
                 reap_orphaned_refresh_lock(env)
                 # Anthropic or the profile's opted-in gateway; an explicit Client(env=...) fixture may name its own.
-                upstream = (Upstream(env['ANTHROPIC_BASE_URL'], None, None, False) if env.get('ANTHROPIC_BASE_URL')
+                upstream = (Upstream(explicit_relay, None, None, False) if explicit_relay
                             else resolve_upstream())
                 # Wait for a free slot (#329), then check extra usage: calls that ran meanwhile may have crossed the limit.
                 slot = yield from concurrency.acquire(max_concurrent(), request.cancelled, timeout,

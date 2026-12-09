@@ -16,14 +16,12 @@ import uuid
 
 try:
     from .directsdk_setup import (CONFIG_DIR_KEY_PREFIX, CONSOLE_API_KEY_PREFIX, CONSOLE_KEY_HINT, METERED_HINT,
-                                  PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy,
-                                  drop_api_credentials, fetch_usage, pool_login, read_auth_status,
+                                  ClaudeChildEnvError, PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy, fetch_usage, pool_login, read_auth_status,
                                   scrub_hermes_internal_env, subscription_verdict)
     from .extra_usage import usage_percent
 except ImportError:
     from directsdk_setup import (CONFIG_DIR_KEY_PREFIX, CONSOLE_API_KEY_PREFIX, CONSOLE_KEY_HINT, METERED_HINT,
-                                 PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy,
-                                 drop_api_credentials, fetch_usage, pool_login, read_auth_status,
+                                 ClaudeChildEnvError, PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy, fetch_usage, pool_login, read_auth_status,
                                  scrub_hermes_internal_env, subscription_verdict)
     from extra_usage import usage_percent
 
@@ -71,7 +69,10 @@ def login_status(login, command=None, timeout=20):
     resolved = _resolve(command, env)
     if resolved is None:
         return {"known": False, "logged_in": False, "plan": "", "metered": None, "detail": "Claude Code is not installed"}
-    child = apply_traffic_policy(apply_pool_login(scrub_hermes_internal_env(drop_api_credentials(env)), login))
+    try:
+        child = apply_traffic_policy(apply_pool_login(scrub_hermes_internal_env(env), login))
+    except ClaudeChildEnvError as error:
+        return {"known": False, "logged_in": False, "plan": "", "metered": None, "detail": str(error)}
     auth = read_auth_status(resolved, child, timeout)
     if auth is None:
         return {"known": False, "logged_in": False, "plan": "", "metered": None,
