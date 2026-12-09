@@ -80,8 +80,8 @@ nc -z 127.0.0.1 40404 && echo "twozero MCP: READY"
 
 > Migrating from the old manual setup: earlier versions of this skill wrote a
 > `twozero_td` entry into `mcp_servers` (or `elnox mcp install touchdesigner`
-> wrote a `touchdesigner` entry). Remove those from `~/.hermes/config.yaml` so
-> the server isn't loaded twice under two names.
+> wrote a `touchdesigner` entry). Use `elnox config path` to find this profile's
+> configuration and remove any stale entries there to avoid loading the server twice.
 
 ## Environment Notes
 
