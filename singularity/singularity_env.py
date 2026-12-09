@@ -11,7 +11,6 @@ longer ships its own Singularity backend.
 from __future__ import annotations
 
 import atexit
-import glob
 import logging
 import os
 import shutil
@@ -72,7 +71,7 @@ def _ensure_singularity_available() -> str:
 
 
 def _get_sandbox_dir() -> Path:
-    """Host-side root for sandbox storage: ``TERMINAL_SANDBOX_DIR``, else ``{HERMES_HOME}/sandboxes``."""
+    """Host-side root for sandbox storage: ``TERMINAL_SANDBOX_DIR``, else ``{ELNOX_HOME}/sandboxes``."""
     custom = os.getenv("TERMINAL_SANDBOX_DIR")
     path = Path(custom) if custom else get_elnox_home() / "sandboxes"
     path.mkdir(parents=True, exist_ok=True)
@@ -88,7 +87,14 @@ def _get_scratch_dir() -> Path:
         scratch_path = _get_sandbox_dir() / "singularity"
         scratch = Path("/scratch")
         if scratch.exists() and os.access(scratch, os.W_OK):
-            scratch_path = scratch / os.getenv("USER", "hermes") / "hermes-agent"
+            import pwd
+
+            uid = os.getuid()
+            try:
+                user = pwd.getpwuid(uid).pw_name
+            except KeyError:
+                user = str(uid)
+            scratch_path = scratch / user / "elnox-agent"
             scratch_path.mkdir(parents=True, exist_ok=True)
             logger.info("Using /scratch for sandboxes: %s", scratch_path)
     scratch_path.mkdir(parents=True, exist_ok=True)
@@ -102,8 +108,13 @@ def _get_apptainer_cache_dir() -> Path:
     return cache_path
 
 
-def _scratch_paths() -> list[str]:
-    return glob.glob(str(_get_scratch_dir() / "hermes-*"))
+def _overlay_root() -> Path:
+    return _get_scratch_dir() / "elnox-overlays"
+
+
+def _scratch_paths() -> list[Path]:
+    path = _overlay_root()
+    return [path] if not path.is_symlink() and path.is_dir() else []
 
 
 # --- Scratch disk usage: advisory warning before a new instance, cached so the recursive scan does
@@ -129,7 +140,7 @@ def check_disk_usage_warning() -> bool:
     try:
         total_bytes = 0
         for path in _scratch_paths():
-            for f in Path(path).rglob("*"):
+            for f in path.rglob("*"):
                 if f.is_file():
                     try:
                         total_bytes += f.stat().st_size
@@ -264,7 +275,7 @@ class SingularityEnvironment(BaseEnvironment):
             # A raw session-key task_id carries colons etc. unsafe in host path components;
             # the shared sanitizer keeps all backends agreeing on the mapping.
             self._overlay_dir = (
-                _get_scratch_dir() / "hermes-overlays" / f"overlay-{sanitize_task_id_for_path(task_id)}")
+                _overlay_root() / f"overlay-{sanitize_task_id_for_path(task_id)}")
             self._overlay_dir.mkdir(parents=True, exist_ok=True)
 
         self._start_instance()

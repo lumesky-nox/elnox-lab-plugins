@@ -158,15 +158,17 @@ def test_timed_out_sif_build_leaves_no_partial_file_behind(monkeypatch, tmp_path
 
 def test_exit_sweep_removes_scratch_dirs_only(tmp_path):
     scratch = tmp_path / "scratch"
+    (scratch / "elnox-overlays" / "overlay-default").mkdir(parents=True)
     (scratch / "hermes-overlays" / "overlay-default").mkdir(parents=True)
     (scratch / ".apptainer").mkdir()
     singularity_env._sweep_scratch_dirs()
-    assert not (scratch / "hermes-overlays").exists()
+    assert not (scratch / "elnox-overlays").exists()
+    assert (scratch / "hermes-overlays" / "overlay-default").is_dir()
     assert (scratch / ".apptainer").is_dir()
 
 
 def test_disk_warning_counts_scratch_dirs(monkeypatch, tmp_path):
-    overlay = tmp_path / "scratch" / "hermes-overlays"
+    overlay = tmp_path / "scratch" / "elnox-overlays"
     overlay.mkdir(parents=True)
     (overlay / "blob").write_bytes(b"x" * 2048)
     monkeypatch.setitem(singularity_env._disk_usage_cache, "timestamp", float("-inf"))

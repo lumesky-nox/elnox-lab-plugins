@@ -159,7 +159,7 @@ HOST_SOCKET_VARS: tuple[str, ...] = ("SSH_AUTH_SOCK", "GPG_AGENT_INFO", "DBUS_SE
 # public, so a bundle the hidden set would mask is bound back read-only,
 # once bubblewrap_binds.validated_bind_source has checked where it leads.
 CA_BUNDLE_VARS: tuple[str, ...] = (
-    "HERMES_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
+    "ELNOX_CA_BUNDLE", "HERMES_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
     "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "PIP_CERT",
 )
 
