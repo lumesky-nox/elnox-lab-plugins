@@ -21,7 +21,7 @@ Identity / key state (written by ``elnox xchat setup``):
 * ``XCHAT_ACCESS_TOKEN``   OAuth2 user token (dm.read, dm.write, users.read, tweet.read)
 * ``XCHAT_USER_ID``        numeric id of the X account elnox runs as
 * ``XCHAT_SIGNING_KEY_VERSION``  registered public-key version
-* private-key blob at ``~/.hermes/xchat/private_keys.b64`` (mode 600), or
+* private-key blob at ``<elnox-home>/xchat/private_keys.b64`` (mode 600), or
   ``XCHAT_PRIVATE_KEYS_B64`` env override
 
 The E2EE session is one ``chat_xdk.Chat`` instance with ``set_identity`` +
@@ -82,7 +82,7 @@ SENT_IDS_MAX = 500
 # contended writer inside the lock protocol for ~40 s before giving up on it.
 SENT_ID_LOCK_ATTEMPTS = 4
 
-# Cross-process lock for the shared sent-id file (gateway + cron / `hermes send`).
+# Cross-process lock for the shared sent-id file (gateway + cron / `elnox send`).
 try:
     import msvcrt as _msvcrt  # type: ignore
 
@@ -106,6 +106,8 @@ except ImportError:  # pragma: no cover - Unix
 # Group-chat mention wake words — same defaults as the other elnox channels
 # so group gating behaves identically everywhere.
 _DEFAULT_MENTION_PATTERNS = [
+    r"(?<![\w@])@?elnox\s+agent\b[,:\-]?",
+    r"(?<![\w@])@?elnox\b[,:\-]?",
     r"(?<![\w@])@?hermes\s+agent\b[,:\-]?",
     r"(?<![\w@])@?hermes\b[,:\-]?",
 ]
@@ -218,7 +220,7 @@ def _load_sent_ids() -> List[str]:
 def _remember_sent(message_id: str) -> None:
     """Record a message id this account sent through elnox.
 
-    The gateway and out-of-process senders (cron, ``hermes send``) share this file, so in the
+    The gateway and out-of-process senders (cron, ``elnox send``) share this file, so in the
     self-chat the poll loop can tell elnox's own messages from ones the owner typed. Ids are the
     SDK-generated message UUIDs, which the decrypted event carries back as ``id``.
 
@@ -443,10 +445,10 @@ class XChatAdapter(BasePlatformAdapter):
         # (their envelope ids differ): False while dispatching, True once delivered.
         self._message_claims: Dict[str, bool] = {}
         self._running = False
-        self._lock_acquired = False
+        self._lock_identity: Optional[str] = None
 
         # Per-conversation cursors + dedup. Cursors persist across restarts
-        # (~/.hermes/xchat/cursors.json) — they are the primary duplicate /
+        # (<elnox-home>/xchat/cursors.json) — they are the primary duplicate /
         # backlog guard; the in-memory dedup set is only a same-session
         # safety net (echo suppression of our own sends).
         self._conversations: Set[str] = set(self._pinned_conversations)
@@ -513,7 +515,7 @@ class XChatAdapter(BasePlatformAdapter):
         key_blob = _read_key_blob()
         if not key_blob:
             logger.warning(
-                "[xchat] no private-key blob found (~/.hermes/xchat/private_keys.b64 "
+                "[xchat] no private-key blob found (<elnox-home>/xchat/private_keys.b64 "
                 "or XCHAT_PRIVATE_KEYS_B64) — run `elnox xchat setup`"
             )
             return False
@@ -523,13 +525,15 @@ class XChatAdapter(BasePlatformAdapter):
         try:
             from gateway.status import acquire_scoped_lock
 
-            ok, holder = acquire_scoped_lock("xchat", self._access_token[:16])
+            identity = self._access_token[:16]
+            ok, holder = acquire_scoped_lock("xchat", identity)
             if not ok:
                 logger.error("[xchat] credential already in use by another gateway: %s", holder)
                 return False
-            self._lock_acquired = True
+            self._lock_identity = identity
         except Exception:
-            logger.debug("[xchat] scoped lock unavailable; continuing", exc_info=True)
+            logger.warning("[xchat] scoped lock unavailable; refusing to connect", exc_info=True)
+            return False
 
         self._api = XChatApi(
             self._access_token,
@@ -596,17 +600,19 @@ class XChatAdapter(BasePlatformAdapter):
         logger.info("[xchat] disconnected")
 
     async def _teardown(self) -> None:
-        if self._api is not None:
-            await self._api.aclose()
+        try:
+            if self._api is not None:
+                await self._api.aclose()
+        finally:
             self._api = None
-        if self._lock_acquired:
-            try:
-                from gateway.status_scoped_locks import release_scoped_lock
+            if self._lock_identity is not None:
+                try:
+                    from gateway.status_scoped_locks import release_scoped_lock
 
-                release_scoped_lock("xchat", self._access_token[:16])
-            except Exception:
-                pass
-            self._lock_acquired = False
+                    release_scoped_lock("xchat", self._lock_identity)
+                except Exception:
+                    logger.warning("[xchat] could not release scoped lock", exc_info=True)
+                self._lock_identity = None
 
     async def _persist_rotated_tokens(self, access_token: str, refresh_token: str) -> None:
         """X rotates the refresh token on every renewal — persist both to .env."""
@@ -1043,7 +1049,7 @@ class XChatAdapter(BasePlatformAdapter):
         message_id = str(event.get("id") or "")
         if message_id in self._sent_ids:
             return False
-        # Cron / `hermes send` deliveries come from other processes: re-read their record.
+        # Cron / `elnox send` deliveries come from other processes: re-read their record.
         self._sent_ids = set(_load_sent_ids())
         return bool(message_id) and message_id not in self._sent_ids
 
@@ -1361,7 +1367,7 @@ class XChatAdapter(BasePlatformAdapter):
                     "No verified conversation key for this conversation yet. "
                     "The key cache seeds from inbound events — reply flows "
                     "always have it. To message a brand-new user, use "
-                    "`hermes send xchat:<user-id>` (it performs the key "
+                    "`elnox send xchat:<user-id>` (it performs the key "
                     "handshake automatically)."
                 ),
             )
@@ -1777,7 +1783,7 @@ _TARGET_RE = re.compile(r"^(?:\d{1,19}|\d{1,19}[-:]\d{1,19}|g\d{1,19})$")
 
 
 def _parse_target_ref(target_ref: str):
-    """``hermes send xchat:<id>``: a user id, a 1:1 conversation (``A-B`` / ``A:B``) or a group (``g…``)."""
+    """``elnox send xchat:<id>``: a user id, a 1:1 conversation (``A-B`` / ``A:B``) or a group (``g…``)."""
     ref = str(target_ref).strip()
     return (ref.replace(":", "-"), None) if _TARGET_RE.match(ref) else None
 
@@ -1852,7 +1858,7 @@ def register(ctx) -> None:
 
     from . import cli as _cli
 
-    # Newer cores parse `hermes send xchat:<conversation id>` through the plugin; older ones lack the field.
+    # Newer cores parse `elnox send xchat:<conversation id>` through the plugin; older ones lack the field.
     optional = {"parse_target_ref_fn": _parse_target_ref}
     known = {f.name for f in dataclasses.fields(PlatformEntry)}
     ctx.register_platform(

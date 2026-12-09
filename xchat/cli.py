@@ -9,7 +9,7 @@ Subcommands:
 
 Key registration is a rare, rate-limited write (only a few per 24h per
 account). ``setup`` is safe to re-run: the private-key blob and the
-registration payload are persisted to ``~/.hermes/xchat/`` BEFORE any
+registration payload are persisted to ``<elnox-home>/xchat/`` BEFORE any
 network call, so an interrupted run resumes the same identity instead of
 minting a new one and burning the daily budget.
 """

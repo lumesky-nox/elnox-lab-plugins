@@ -43,9 +43,9 @@ elnox xchat setup
 
 The wizard:
 
-1. Stores the OAuth2 access token (and optional refresh token + client id) in `~/.hermes/.env`.
+1. Stores the OAuth2 access token (and optional refresh token + client id) in `<elnox-home>/.env`.
 2. Shows which account elnox will run as (`@handle (id)`, from `GET /2/users/me`) and adds that account to `XCHAT_ALLOWED_USERS` so your self-chat works.
-3. Generates the E2EE identity + signing keypairs with the Chat XDK, saves the private-key blob to `~/.hermes/xchat/private_keys.b64` (mode 600), and registers the public keys with the X API.
+3. Generates the E2EE identity + signing keypairs with the Chat XDK, saves the private-key blob to `<elnox-home>/xchat/private_keys.b64` (mode 600), and registers the public keys with the X API.
 
 Key registration is **rate limited to a few writes per 24 hours** per account. The setup is resume-safe: the key blob and registration payload are persisted *before* any network call, so an interrupted or rate-limited run resumes the same identity instead of minting a new one.
 
@@ -80,12 +80,12 @@ elnox xchat status
 
 ## How it works
 
-- **Inbound** — the conversation list (with each one's newest event id) is read at startup and then at most every `max(600 s, 20 poll intervals)`, because X meters it against a separate 1,000-calls-per-24h allowance; a list read skips conversations with nothing newer than the bot's **persistent per-conversation cursor** (`~/.hermes/xchat/cursors.json`). Between list reads every known conversation (persisted in `~/.hermes/xchat/conversations.json`) is read directly each poll cycle, and the cycle stretches past `XCHAT_POLL_INTERVAL` as conversations accumulate so those reads stay inside the events allowance (10,000/24h). A throttled list degrades to the known conversations instead of stopping inbound; a conversation opened by someone new is picked up on the next list read. For a conversation that already existed when the gateway first started, it batch-decrypts the backlog (`decrypt_events`) to seed the SDK's verified conversation-key cache **without replying to old messages**; a conversation someone opens while the gateway is running is answered from its first message; after that every new event (including bursts larger than one page, and messages that arrived while the gateway was down) is processed exactly once. `KeyChange` events (conversation-key rotations) are verified and folded into the key cache automatically; message **edits** are treated as new messages.
+- **Inbound** — the conversation list (with each one's newest event id) is read at startup and then at most every `max(600 s, 20 poll intervals)`, because X meters it against a separate 1,000-calls-per-24h allowance; a list read skips conversations with nothing newer than the bot's **persistent per-conversation cursor** (`<elnox-home>/xchat/cursors.json`). Between list reads every known conversation (persisted in `<elnox-home>/xchat/conversations.json`) is read directly each poll cycle, and the cycle stretches past `XCHAT_POLL_INTERVAL` as conversations accumulate so those reads stay inside the events allowance (10,000/24h). A throttled list degrades to the known conversations instead of stopping inbound; a conversation opened by someone new is picked up on the next list read. For a conversation that already existed when the gateway first started, it batch-decrypts the backlog (`decrypt_events`) to seed the SDK's verified conversation-key cache **without replying to old messages**; a conversation someone opens while the gateway is running is answered from its first message; after that every new event (including bursts larger than one page, and messages that arrived while the gateway was down) is processed exactly once. `KeyChange` events (conversation-key rotations) are verified and folded into the key cache automatically; message **edits** are treated as new messages.
 - **Live stream (optional)** — with `XCHAT_BEARER_TOKEN` set, the adapter also holds one `GET /2/activity/stream` connection (authenticated with the app Bearer token) and makes sure the account has a `chat.received` activity subscription (created with the user token, scope `dm.read`). Messages are pushed as they arrive, with the same ciphertext the events endpoint returns, so they go through the same decrypt, KeyChange and allowlist path. The stream can't replay a gap, so polling stays on as the backstop: while the stream is connected the poll runs once per discovery cadence (default 10 min) and reads events only for conversations the list shows past the cursor. Whenever the stream drops it reconnects with backoff (5 s up to 5 min), and the poll goes back to its normal cadence until it is back. A 401/403 (no Activity API access for the app) turns the stream off for that run and leaves polling as it is. The two intakes are deduplicated on the signed message id, so a message is answered once. X bills each `chat.received` delivery at $0.01, the same rate as a DM event read ([pricing](https://docs.x.com/x-api/getting-started/pricing)).
 - **Outbound** — replies are encrypted and signed locally (`encrypt_message` with the session identity), then POSTed as ciphertext. Replies to a specific message use the native threaded-reply event when the target is in the adapter's recent-event cache; inbound threaded replies reach the agent with the quoted message.
 - **Media** — both directions are fully encrypted. Inbound attachments are downloaded, decrypted with the conversation key for the *event's* key version, and cached locally so vision/file tools can read them. The download is read under the gateway's inbound-media cap (`gateway.max_inbound_media_bytes`) as it streams, so an oversized attachment is refused while it is read rather than after it has been held in memory. Outbound `MEDIA:<path>` files (images, voice notes, videos, documents) are encrypted with the latest conversation key, uploaded through the 3-step chat-media flow, and attached by `media_hash_key` (requires the `media.write` scope).
 - **Senders** — each new sender's public keys are fetched once and pushed into the XDK's signing-key store so their message signatures verify. A new `KeyChange` also re-fetches the conversation participants' keys (deduplicated by version): the rotation is exactly when another device registered a new identity, and a known participant would otherwise never contribute the version its KeyChange is signed with (#173).
-- **New conversations** — standalone sends (`hermes send xchat:<user-id>`, cron delivery) to a bare numeric user id perform the conversation-key handshake automatically: both parties' key bindings are verified, a fresh conversation key is wrapped for each participant, and the key change is POSTed before the first message.
+- **New conversations** — standalone sends (`elnox send xchat:<user-id>`, cron delivery) to a bare numeric user id perform the conversation-key handshake automatically: both parties' key bindings are verified, a fresh conversation key is wrapped for each participant, and the key change is POSTed before the first message.
 - **Identity** — user ids are numeric X user ids; conversation ids look like `123-456` (1:1) or `g123…` (group).
 
 ## Authorization
@@ -111,7 +111,7 @@ Group chats (`g…` conversation ids) work out of the box. To keep the bot quiet
 XCHAT_REQUIRE_MENTION=true
 ```
 
-The default wake words are `hermes` / `hermes agent`; override with `XCHAT_MENTION_PATTERNS`. DMs are never gated.
+The default wake words are `elnox` and `elnox agent`, with `hermes` and `hermes agent` retained as aliases. Override them with `XCHAT_MENTION_PATTERNS`. DMs are never gated.
 
 ## Using X Chat with cron jobs
 
@@ -127,7 +127,7 @@ cronjob(
 Or target a conversation directly:
 
 ```bash
-hermes send xchat:<conversation-id> "Done!"
+elnox send xchat:<conversation-id> "Done!"
 ```
 
 Standalone delivery opens an ephemeral E2EE session, seeds the conversation key from the conversation's backlog, encrypts, and sends — no running gateway required.
