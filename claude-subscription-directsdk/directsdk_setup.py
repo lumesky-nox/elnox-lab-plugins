@@ -188,10 +188,11 @@ def secret_source_bootstrap_env():
 
 
 def drop_api_credentials(env):
-    """Drop, in place, what Claude Code must not inherit from elnox: API keys and secret-source bootstrap tokens."""
+    """Remove Anthropic API credentials, vault bootstrap tokens and legacy Hermes environment values."""
     forbidden = {name.upper() for name in (*API_CREDENTIAL_ENV, *secret_source_bootstrap_env())}
     for key in list(env):
-        if key.upper() in forbidden:
+        name = key.upper()
+        if name in forbidden or name.startswith(("HERMES_", "_HERMES_")):
             del env[key]
     return env
 
@@ -393,7 +394,7 @@ def _serves_launch_profile():
 
 
 # Set by core's restart-safe cron worker (cron/scheduler.py) while it runs a job.
-_CRON_WORKER_ENV = "_HERMES_CRON_EXTERNAL_WORKER"
+_CRON_WORKER_ENV = "_ELNOX_CRON_EXTERNAL_WORKER"
 
 
 def _in_cron_worker():

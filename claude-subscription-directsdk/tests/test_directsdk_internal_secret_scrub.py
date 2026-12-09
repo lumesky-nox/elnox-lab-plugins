@@ -4,10 +4,8 @@ elnox loads the launch profile's ``.env`` into its process, and a multiplexed ga
 profile from it: any other credential in that environment - a custom endpoint's ``key_env``,
 ``HERMES_CUSTOM_*`` keys, ``GATEWAY_RELAY_*`` auth, Tier-1 infrastructure tokens, other providers'
 keys - would reach every child this plugin spawns. The turn and setup spawn paths scrub with core's
-subprocess rules (``tools/environments/local_env_policy.py``); only an explicit ``Client(env=...)``
-fixture keeps its values. Each test reads the environment the fake CLI actually received.
+subprocess rules. Both inherited and explicitly supplied environments use that policy. Each test reads the environment the fake CLI actually received.
 """
-import logging
 import sys
 
 import pytest
@@ -73,21 +71,23 @@ def test_hermes_internal_secrets_never_reach_the_child(profile, tmp_path, monkey
         assert _picked(env, KEPT) == KEPT  # proxy settings and unrelated values still pass
 
 
-def test_an_explicit_env_keeps_its_values(profile, tmp_path):
-    """Client(env=...) is a controlled fixture (the offline evals log native in with a fixture key)."""
+def test_explicit_env_scrubs_credentials(profile, tmp_path):
     env = _turn_env(profile, tmp_path, **_merged())
-    assert _picked(env, _merged()) == _merged()
+    assert not set(SECRETS).intersection(env)
+    assert _picked(env, KEPT) == KEPT
 
 
-def test_without_the_core_policy_module_the_env_passes_through(monkeypatch, caplog):
-    """A core without the spawn-policy module keeps today's behavior instead of failing the spawn."""
+def test_without_the_host_policy_setup_refuses_to_launch(monkeypatch):
     import directsdk_setup
 
-    monkeypatch.setitem(sys.modules, "tools.environments.local_env_policy", None)
-    monkeypatch.setattr(directsdk_setup, "_scrub_unavailable_logged", False)
-    env = dict(HERMES_CUSTOM_X_API_KEY="hx", OPENAI_API_KEY="oak", KEEP="1")
-    with caplog.at_level(logging.WARNING):
-        assert directsdk_setup.scrub_hermes_internal_env(env) == env
-        assert directsdk_setup.scrub_hermes_internal_env(dict(env)) == env
-    # Fail-open, but said once: a core rename must not silently turn the scrub off.
-    assert sum("child-env policy is unavailable" in r.getMessage() for r in caplog.records) == 1
+    monkeypatch.setitem(sys.modules, "terminal_backends.local", None)
+    monkeypatch.setattr(directsdk_setup, "_resolve", lambda *args: ["claude"])
+
+    def unexpected_spawn(*args, **kwargs):
+        pytest.fail("Claude Code must not start without the host credential policy")
+
+    monkeypatch.setattr(directsdk_setup.subprocess, "run", unexpected_spawn)
+    result = directsdk_setup.setup_status()
+    assert not result["logged_in"]
+    assert result["login_command"] is None
+    assert "could not filter" in result["detail"]

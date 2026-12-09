@@ -4,7 +4,7 @@ The standalone plugin imports elnox core (`providers`, `agent`) from a checkout:
 ``HERMES_AGENT_REPO`` to your hermes-agent clone (default ``~/.hermes/hermes-agent``).
 
 ``profile`` loads this repo exactly as `elnox plugins install` leaves it —
-``$HERMES_HOME/plugins/<name>/`` with ``kind: model-provider`` — through core's provider discovery.
+``$ELNOX_HOME/plugins/<name>/`` with ``kind: model-provider`` — through core's provider discovery.
 """
 import os
 import shutil
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-HERMES_AGENT_REPO = Path(os.environ.get("HERMES_AGENT_REPO") or Path.home() / ".hermes" / "hermes-agent").expanduser()
+HERMES_AGENT_REPO = Path(os.environ.get("HERMES_AGENT_REPO") or Path.home() / ".elnox" / "elnox-agent").expanduser()
 REPO_ROOT = Path(__file__).resolve().parent
 PLUGIN_NAME = "claude-subscription-directsdk-experimental"
 for path in (str(HERMES_AGENT_REPO), str(REPO_ROOT)):
@@ -32,12 +32,12 @@ def profile(tmp_path, monkeypatch):
     home = tmp_path / "hermes-home"
     installed = home / "plugins" / PLUGIN_NAME
     shutil.copytree(REPO_ROOT, installed, ignore=shutil.ignore_patterns(".git", "tests", "evals", "__pycache__"))
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     (home / "config.yaml").write_text("plugins:\n  enabled: []\n", encoding="utf-8")
     # A machine with Claude Code installed must not leak it into offline tests.
     monkeypatch.setenv("CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND", str(tmp_path / "no-such-claude"))
     for name in tuple(sys.modules):
-        if name.startswith("_hermes_user_provider_"):
+        if name.startswith("_elnox_user_provider_"):
             monkeypatch.delitem(sys.modules, name)
     monkeypatch.setattr(providers, "_REGISTRY", {})
     monkeypatch.setattr(providers, "_ALIASES", {})

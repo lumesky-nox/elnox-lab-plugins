@@ -34,7 +34,7 @@ try:
         CONSOLE_KEY_HINT, ClaudeCodeLoggedOut, INSTALL_HINT, LOGGED_OUT_HINT, _resolve as resolve_claude,
         apply_config_dir, apply_login, apply_pool_login, is_console_api_key, pool_login,
         apply_traffic_policy, check_extra_usage, drop_api_credentials, egress_env, max_concurrent, observe_rate_limit,
-        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_hermes_internal_env, Upstream)
+        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_hermes_internal_env, Upstream, _upstream_url)
 except ImportError:
     import concurrency
     from model_catalog import accepts_thinking_disable, names_foreign_model, native_model, supports_adaptive_thinking
@@ -43,7 +43,7 @@ except ImportError:
         CONSOLE_KEY_HINT, ClaudeCodeLoggedOut, INSTALL_HINT, LOGGED_OUT_HINT, _resolve as resolve_claude,
         apply_config_dir, apply_login, apply_pool_login, is_console_api_key, pool_login,
         apply_traffic_policy, check_extra_usage, drop_api_credentials, egress_env, max_concurrent, observe_rate_limit,
-        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_hermes_internal_env, Upstream)
+        reap_orphaned_refresh_lock, relay, resolve_upstream, scrub_hermes_internal_env, Upstream, _upstream_url)
 
 
 logger = logging.getLogger(__name__)
@@ -1179,7 +1179,7 @@ class Client:
                 # A refresh lock an earlier native left mid-refresh would fail this request (claude-code#95236).
                 reap_orphaned_refresh_lock(env)
                 # Anthropic or the profile's opted-in gateway; an explicit Client(env=...) fixture may name its own.
-                upstream = (Upstream(explicit_relay, None, None, False) if explicit_relay
+                upstream = (Upstream(_upstream_url(explicit_relay), None, None, False) if explicit_relay
                             else resolve_upstream())
                 # Wait for a free slot (#329), then check extra usage: calls that ran meanwhile may have crossed the limit.
                 slot = yield from concurrency.acquire(max_concurrent(), request.cancelled, timeout,
