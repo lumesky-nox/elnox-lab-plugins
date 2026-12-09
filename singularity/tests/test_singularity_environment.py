@@ -2,12 +2,13 @@
 and the exec prefix Bot Desktop / computer_use / the browser use to follow the terminal inside."""
 
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from singularity_plugin import singularity_env
-from tools.environments.path_utils import sanitize_task_id_for_path
+from terminal_backends.path_utils import sanitize_task_id_for_path
 
 
 @pytest.fixture
@@ -17,11 +18,10 @@ def started(monkeypatch, tmp_path):
     monkeypatch.setattr(singularity_env, "_ensure_singularity_available", lambda: "/usr/bin/apptainer")
     monkeypatch.setattr(singularity_env, "_get_or_build_sif",
                         lambda image, executable="apptainer": str(tmp_path / "image.sif"))
-    monkeypatch.setattr(singularity_env, "_register_exit_sweep", lambda: None)
     monkeypatch.setattr(singularity_env, "run_capture",
                         lambda cmd, **kw: calls.append(cmd) or SimpleNamespace(returncode=0, stderr=""))
     monkeypatch.setattr(singularity_env.SingularityEnvironment, "init_session", lambda self: None)
-    import tools.credential_files as cf
+    import terminal_backends.credential_files as cf
     monkeypatch.setattr(cf, "get_credential_file_mounts",
                         lambda: [{"host_path": "/h/creds.json", "container_path": "/root/.hermes/creds.json"}])
     monkeypatch.setattr(cf, "get_skills_directory_mount",
@@ -36,7 +36,7 @@ def started(monkeypatch, tmp_path):
 def test_persistent_instance_is_hardened_limited_and_mounts_read_only(started):
     env, calls = started(cpu=2, memory=4096, persistent_filesystem=True, task_id="default")
     start = calls[0]
-    assert start[:5] == ["/usr/bin/apptainer", "instance", "start", "--containall", "--no-home"]
+    assert start[:6] == ["/usr/bin/apptainer", "instance", "start", "--containall", "--no-home", "--cleanenv"]
     assert start[start.index("--overlay") + 1] == str(env._overlay_dir)
     assert "--writable-tmpfs" not in start
     assert "/h/creds.json:/root/.hermes/creds.json:ro" in start
@@ -64,11 +64,13 @@ def test_failed_start_raises_with_stderr(monkeypatch, started):
 def test_commands_and_exec_prefix_run_inside_the_instance(monkeypatch, started):
     env, _ = started()
     spawned = []
-    monkeypatch.setattr(singularity_env, "_popen_bash", lambda cmd, stdin_data=None: spawned.append(cmd))
+    monkeypatch.setattr(singularity_env, "_popen_bash", lambda cmd, stdin_data=None, **kw: spawned.append(cmd))
     env._run_bash("echo hi")
-    assert spawned[0] == ["/usr/bin/apptainer", "exec", f"instance://{env.instance_id}", "bash", "-c", "echo hi"]
-    assert env.exec_prefix(user="root", interactive=False) == [
-        "/usr/bin/apptainer", "exec", f"instance://{env.instance_id}"]
+    inner = ["/usr/bin/apptainer", "exec", "--cleanenv", f"instance://{env.instance_id}"]
+    assert spawned[0] == [*inner, "bash", "-c", "echo hi"]
+    prefix = env.exec_prefix(user="root", interactive=False)
+    assert prefix[:2] == ["/usr/bin/env", "-i"]
+    assert prefix[-4:] == inner
 
 
 def test_cleanup_stops_the_instance_and_exec_prefix_goes_away(started):
@@ -89,9 +91,12 @@ def test_overlay_dir_sanitizes_colon_in_task_id(started):
 
 
 def test_overlay_dir_keeps_safe_task_ids_verbatim(started, tmp_path):
-    """Overlays created while the backend lived in core must keep resolving to the same directory."""
+    """A task reuses its overlay within the same profile and process."""
     env, _ = started(persistent_filesystem=True, task_id="default")
-    assert env._overlay_dir == tmp_path / "scratch" / "hermes-overlays" / "overlay-default"
+    replacement, _ = started(persistent_filesystem=True, task_id="default")
+    assert env._overlay_dir == replacement._overlay_dir
+    assert env._overlay_dir.name == "overlay-default"
+    assert env._overlay_dir.parent.parent == tmp_path / "scratch" / "elnox-overlays"
 
 
 def test_distinct_session_keys_get_distinct_overlay_dirs(started):
@@ -100,17 +105,19 @@ def test_distinct_session_keys_get_distinct_overlay_dirs(started):
     assert len(names) == 2, f"overlay dirs collided: {names}"
 
 
-def test_sif_is_built_once_from_a_docker_url_and_reused(monkeypatch, tmp_path):
+def test_sif_is_built_once_from_a_docker_url_and_reused(monkeypatch):
     builds = []
 
     def fake_run(cmd, **kw):
         builds.append(cmd)
-        open(cmd[2], "w").close()
+        Path(cmd[2]).write_bytes(b"complete")
         return SimpleNamespace(returncode=0, stderr="")
     monkeypatch.setattr(singularity_env, "run_capture", fake_run)
     first = singularity_env._get_or_build_sif("docker://python:3.12", "apptainer")
     second = singularity_env._get_or_build_sif("docker://python:3.12", "apptainer")
-    assert first == second == str(tmp_path / "scratch" / ".apptainer" / "python-3.12.sif")
+    assert first == second
+    assert Path(first).parent == singularity_env._get_apptainer_cache_dir()
+    assert Path(first).read_bytes() == b"complete"
     assert len(builds) == 1 and builds[0][:2] == ["apptainer", "build"]
 
 
@@ -120,9 +127,9 @@ def test_failed_sif_build_falls_back_to_the_docker_url(monkeypatch):
     assert singularity_env._get_or_build_sif("docker://python:3.12") == "docker://python:3.12"
 
 
-def test_failed_sif_build_leaves_no_partial_file_behind(monkeypatch, tmp_path):
+def test_failed_sif_build_leaves_no_partial_file_behind(monkeypatch):
     """A truncated SIF used to be cached forever: exists() read as "already built"."""
-    sif_path = tmp_path / "scratch" / ".apptainer" / "python-3.12.sif"
+    cache = singularity_env._get_apptainer_cache_dir()
 
     def failing_build(cmd, **kw):
         open(cmd[2], "w").close()  # apptainer wrote a partial file, then failed
@@ -130,22 +137,21 @@ def test_failed_sif_build_leaves_no_partial_file_behind(monkeypatch, tmp_path):
 
     monkeypatch.setattr(singularity_env, "run_capture", failing_build)
     assert singularity_env._get_or_build_sif("docker://python:3.12") == "docker://python:3.12"
-    assert not sif_path.exists(), "a failed build must not leave a cache hit behind"
+    assert not list(cache.glob("*.sif")), "a failed build must not leave a cache hit behind"
 
     rebuilt = []
 
     def succeeding_build(cmd, **kw):
         rebuilt.append(cmd)
-        open(cmd[2], "w").close()
+        Path(cmd[2]).write_bytes(b"complete")
         return SimpleNamespace(returncode=0, stderr="")
 
     monkeypatch.setattr(singularity_env, "run_capture", succeeding_build)
-    assert singularity_env._get_or_build_sif("docker://python:3.12") == str(sif_path)
+    assert Path(singularity_env._get_or_build_sif("docker://python:3.12")).read_bytes() == b"complete"
     assert len(rebuilt) == 1, "the retry must actually rebuild instead of reusing the partial file"
 
 
-def test_timed_out_sif_build_leaves_no_partial_file_behind(monkeypatch, tmp_path):
-    sif_path = tmp_path / "scratch" / ".apptainer" / "python-3.12.sif"
+def test_timed_out_sif_build_leaves_no_partial_file_behind(monkeypatch):
 
     def timing_out_build(cmd, **kw):
         open(cmd[2], "w").close()
@@ -153,27 +159,52 @@ def test_timed_out_sif_build_leaves_no_partial_file_behind(monkeypatch, tmp_path
 
     monkeypatch.setattr(singularity_env, "run_capture", timing_out_build)
     assert singularity_env._get_or_build_sif("docker://python:3.12") == "docker://python:3.12"
-    assert not sif_path.exists()
+    assert not list(singularity_env._get_apptainer_cache_dir().glob("*.sif"))
 
 
-def test_exit_sweep_removes_scratch_dirs_only(tmp_path):
-    scratch = tmp_path / "scratch"
-    (scratch / "elnox-overlays" / "overlay-default").mkdir(parents=True)
-    (scratch / "hermes-overlays" / "overlay-default").mkdir(parents=True)
-    (scratch / ".apptainer").mkdir()
-    singularity_env._sweep_scratch_dirs()
-    assert not (scratch / "elnox-overlays").exists()
-    assert (scratch / "hermes-overlays" / "overlay-default").is_dir()
-    assert (scratch / ".apptainer").is_dir()
+def test_exit_cleanup_is_limited_to_one_profile_and_process(monkeypatch, tmp_path):
+    callbacks = []
+    monkeypatch.setattr(singularity_env.atexit, "register", lambda callback, *args: callbacks.append((callback, args)))
+    owned = singularity_env._overlay_root()
+    foreign = owned.parent / "another-process"
+    foreign.mkdir()
+    other_home = tmp_path / "other-profile"
+    other_home.mkdir()
+    monkeypatch.setattr(singularity_env, "get_elnox_home", lambda: other_home)
+    other_profile = singularity_env._overlay_root()
+    callback, args = callbacks[0]
+    callback(*args)
+    assert not owned.exists()
+    assert foreign.is_dir() and other_profile.is_dir()
 
 
-def test_disk_warning_counts_scratch_dirs(monkeypatch, tmp_path):
-    overlay = tmp_path / "scratch" / "elnox-overlays"
-    overlay.mkdir(parents=True)
+def test_disk_warning_counts_scratch_dirs(monkeypatch):
+    overlay = singularity_env._overlay_root()
     (overlay / "blob").write_bytes(b"x" * 2048)
-    monkeypatch.setitem(singularity_env._disk_usage_cache, "timestamp", float("-inf"))
+    singularity_env._disk_usage_cache.clear()
     monkeypatch.setenv("TERMINAL_DISK_WARNING_GB", "0.000001")
     assert singularity_env.check_disk_usage_warning() is True
-    monkeypatch.setitem(singularity_env._disk_usage_cache, "timestamp", float("-inf"))
+    singularity_env._disk_usage_cache.clear()
     monkeypatch.setenv("TERMINAL_DISK_WARNING_GB", "500")
     assert singularity_env.check_disk_usage_warning() is False
+
+
+def test_build_credentials_only_reach_the_matching_registry(monkeypatch):
+    monkeypatch.setenv("SINGULARITY_REGISTRY_HOST", "private.example")
+    monkeypatch.setenv("APPTAINER_DOCKER_USERNAME", "reviewer")
+    monkeypatch.setenv("APPTAINER_DOCKER_PASSWORD", "fixture-registry-password")
+    monkeypatch.setenv("OPENAI_API_KEY", "unrelated-fixture-key")
+    seen = []
+
+    def fail(cmd, **kwargs):
+        seen.append(kwargs["env"])
+        return SimpleNamespace(returncode=1, stderr="denied")
+
+    monkeypatch.setattr(singularity_env, "run_capture", fail)
+    with pytest.raises(RuntimeError, match="Authenticated Singularity image build failed"):
+        singularity_env._get_or_build_sif("docker://private.example/repo:1")
+    assert seen[0]["APPTAINER_DOCKER_PASSWORD"] == "fixture-registry-password"
+    assert "OPENAI_API_KEY" not in seen[0]
+    assert singularity_env._get_or_build_sif("docker://public.example/repo:1") == "docker://public.example/repo:1"
+    assert "APPTAINER_DOCKER_PASSWORD" not in seen[1]
+    assert "APPTAINER_DOCKER_PASSWORD" not in singularity_env._apptainer_env()

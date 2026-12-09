@@ -35,13 +35,14 @@ _load_plugin_package()
 
 
 @pytest.fixture(autouse=True)
-def _hermes_home(tmp_path, monkeypatch):
+def _elnox_home(tmp_path, monkeypatch):
     """Every test gets its own profile home and scratch dir, never the real ones."""
-    home = tmp_path / "hermes"
+    home = tmp_path / "elnox"
     home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     for var in ("TERMINAL_SINGULARITY_IMAGE", "TERMINAL_SCRATCH_DIR", "TERMINAL_SANDBOX_DIR",
-                "APPTAINER_CACHEDIR", "TERMINAL_DISK_WARNING_GB"):
+                "APPTAINER_CACHEDIR", "SINGULARITY_CACHEDIR", "SINGULARITY_REGISTRY_HOST",
+                "TERMINAL_DISK_WARNING_GB"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("TERMINAL_SCRATCH_DIR", str(tmp_path / "scratch"))
     return home

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -20,6 +21,15 @@ def find_singularity_executable() -> Optional[str]:
     return next((exe for exe in ("apptainer", "singularity") if shutil.which(exe)), None)
 
 
+def apptainer_host_env() -> dict[str, str]:
+    from terminal_backends.local import elnox_subprocess_env
+
+    keys = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TERM",
+            "SSL_CERT_FILE", "SSL_CERT_DIR")
+    filtered = elnox_subprocess_env(base_env={key: os.environ[key] for key in keys if key in os.environ})
+    return {key: filtered[key] for key in keys if key in filtered}
+
+
 def _terminal_config() -> dict:
     from elnox_cli.config import load_config_readonly
     terminal = load_config_readonly().get("terminal")
@@ -27,14 +37,14 @@ def _terminal_config() -> dict:
 
 
 def _default_image() -> str:
-    # Core's default sandbox image, as a docker:// reference Apptainer builds a SIF from.
+    # Shared upstream image until an operator configures a qualified elnox image.
     from elnox_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
     return f"docker://{DEFAULT_SANDBOX_IMAGE}"
 
 
 def configured_image() -> str:
     """``terminal.singularity_image`` from config.yaml, else ``TERMINAL_SINGULARITY_IMAGE`` (env or the
-    profile's ``.env``), else elnox' default sandbox image. config.yaml wins over the env var, as it did
+    profile's ``.env``), else the shared upstream sandbox image. config.yaml wins over the env var, as it did
     while core bridged the key."""
     value = _terminal_config().get("singularity_image")
     if value is None or not str(value).strip():
@@ -95,7 +105,7 @@ class SingularityProvider(TerminalEnvironmentProvider):
             return False
         try:
             probe = subprocess.run([exe, "--version"], capture_output=True, timeout=5,
-                                   stdin=subprocess.DEVNULL, check=False)
+                                   stdin=subprocess.DEVNULL, check=False, env=apptainer_host_env())
         except (OSError, subprocess.TimeoutExpired) as exc:
             logger.error("Apptainer/Singularity is installed but `%s --version` failed (%s), "
                          "so the install looks broken", exe, exc)
@@ -114,8 +124,10 @@ class SingularityProvider(TerminalEnvironmentProvider):
     def setup_instructions(self) -> list[str]:
         exe = find_singularity_executable()
         lines = [f"Found {exe}." if exe else f"Singularity/Apptainer not found in PATH! Install: {_INSTALL_URL}"]
-        lines.append(f"Image: {configured_image()} (change it with "
-                     "`elnox config set terminal.singularity_image <image>`).")
+        image = as_apptainer_ref(configured_image())
+        origin = " (upstream default)" if image == _default_image() else ""
+        lines.append(f"Image: {image}{origin}. Set an explicit image with "
+                     "`elnox config set terminal.singularity_image <image>`.")
         return lines
 
     def doctor_checks(self) -> list[tuple[bool, str, str]]:
