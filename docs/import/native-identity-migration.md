@@ -1,5 +1,7 @@
 # Native elnox plugin identities
 
+The [compatibility follow-up](legacy-compatibility-cleanup.md) records the current disposition of the seven retained contracts.
+
 This migration started from [plugins `4f992843`](https://github.com/lumesky-nox/elnox-lab-plugins/tree/4f99284399660bc48b0103df2d63863bb1f3e28b) and [application `7abe6538`](https://github.com/lumesky-nox/elnox-lab/tree/7abe65381c5049dec8bb5273fd6842bf37e9dd00). The import and pre-artwork records describe their original snapshots.
 
 The plugin changes are in [the identity migration](https://github.com/lumesky-nox/elnox-lab-plugins/commit/7e1d52e7b0282f3a292a62ea6dbc58f803277317) and [the message and profile updates](https://github.com/lumesky-nox/elnox-lab-plugins/commit/ffb816a17f8f081d5eaf4aec44982c1e78f1662b). The matching application changes are in [the manifest and loader migration](https://github.com/lumesky-nox/elnox-lab/commit/27aa840ec2436ff8fdfd6f6da7012ad6584fbb5a), [the released-client route](https://github.com/lumesky-nox/elnox-lab/commit/8c945143a4a227938a79849cf5f67dfebe466187) and [the Security fixtures](https://github.com/lumesky-nox/elnox-lab/commit/3503aea2a386b0d4bd9442cf68bc10ef164a7781).

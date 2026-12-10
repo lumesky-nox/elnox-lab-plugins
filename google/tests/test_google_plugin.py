@@ -355,6 +355,47 @@ def test_expired_7day_grant_surfaces_clean_relogin_in_status_and_desktop(tmp_pat
     assert "oauth" not in out.lower()
 
 
+def test_native_sign_out_only_loads_the_google_ai_ultra_pool(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from agent import credential_pool
+
+    auth = load_plugin_module("account_auth")
+    store = Mock()
+    store.list_accounts.return_value = [SimpleNamespace(sub="account")]
+    store.clear_all_accounts.return_value = ["account"]
+    pool = Mock()
+    pool.entries.return_value = [SimpleNamespace(extra={"google_sub": "account"})]
+    load_pool = Mock(return_value=pool)
+    monkeypatch.setattr(credential_pool, "load_pool", load_pool)
+
+    result = auth.sign_out_local(store=store, provider="google-ai-ultra")
+
+    assert result["removed_subs"] == ["account"]
+    assert result["removed_pool_entries"] == 1
+    load_pool.assert_called_once_with("google-ai-ultra")
+    pool.remove_index.assert_called_once_with(1)
+
+
+def test_existing_google_keychain_reference_stays_bound_to_its_profile(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    store_module = load_plugin_module("account_store")
+    monkeypatch.setattr(store_module, "default_store_path", lambda: tmp_path / "google_accounts.json")
+    monkeypatch.setattr(store_module, "inherited_root_store_path", lambda: None)
+    backend = Mock()
+    backend.get_password.return_value = "fixture-token"
+    account_store = store_module.GoogleAccountStore(keychain=backend, auto_detect_keychain=False)
+    account = account_store._keychain_account_name("subject", "refresh-token")
+    prefix = f"{store_module.KEYCHAIN_REF_PREFIX}hermes-agent.google-ai-ultra:"
+
+    assert account_store._keychain_load_secret(prefix + account) == "fixture-token"
+    assert account_store._keychain_load_secret(prefix + "google-account:other:subject:refresh-token") is None
+    backend.get_password.assert_called_once_with("hermes-agent.google-ai-ultra", account)
+    assert account_store._keychain_ref(account).startswith(f"{store_module.KEYCHAIN_REF_PREFIX}elnox.google-ai-ultra:")
+
+
 def test_ai_ultra_is_inactive_until_operator_credentials_are_configured(tmp_path, monkeypatch):
     from elnox_cli.auth_constants import AuthError
 

@@ -446,9 +446,12 @@ def get_session(task_id: Optional[str]) -> dict[str, Any]:
             # this task) so a call in a separate process resolves to the
             # same browser user again. Unkeyed calls keep a random id, so
             # they never collapse onto one shared profile.
-            digest = (uuid.uuid5(uuid.NAMESPACE_URL, f"camofox-task:{get_camofox_state_dir()}:{task_id}").hex[:10]
-                      if task_id else uuid.uuid4().hex[:10])
-            identity = {"user_id": f"hermes_{digest}", "session_key": f"task_{key[1][:16]}"}
+            if task_id:
+                digest = uuid.uuid5(uuid.NAMESPACE_URL, f"camofox-task:{get_camofox_state_dir()}:{task_id}").hex[:10]
+                user_id = f"hermes_{digest}"
+            else:
+                user_id = f"elnox_{uuid.uuid4().hex[:10]}"
+            identity = {"user_id": user_id, "session_key": f"task_{key[1][:16]}"}
             # Adoption only makes sense for a reproducible identity. Its tabs are only ever this
             # task's, so the rebuilt entry always picks up the tab an earlier call opened (#215).
             managed, adopt = False, bool(task_id) and _flag(

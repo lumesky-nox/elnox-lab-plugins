@@ -1101,7 +1101,7 @@ def default_host_cwd() -> str:
 
     The process cwd, as for the local backend, unless it is / or lies under a
     path this backend hides (a gateway started from its checkout under
-    ~/.hermes, say): no command could run there. Then the real home
+    ~/.elnox, say): no command could run there. Then the real home
     directory, which is what the gateway picks for the local backend.
     """
     home = os.path.realpath(get_real_home() or os.path.expanduser("~"))
@@ -1804,7 +1804,7 @@ class BubblewrapEnvironment(LocalEnvironment):
                         f"terminal.cwd {self._initial_cwd} lies under {hidden}, which the "
                         "bubblewrap backend hides inside every sandbox: no command could run "
                         "there. Set terminal.cwd to a project or scratch directory outside "
-                        "ELNOX_HOME and the hidden dotfiles (a checkout under ~/.hermes "
+                        "ELNOX_HOME and the hidden dotfiles (a checkout under ~/.elnox "
                         "needs to be launched from elsewhere or moved)."
                     )
         home = os.path.abspath(self._home).rstrip(os.sep) or os.sep

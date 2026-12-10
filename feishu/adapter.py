@@ -1918,7 +1918,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, FeishuSyntheticEventsMixin, BasePlat
     _EA_CARD_ACTIONS = {"once": "approve_once", "session": "approve_session", "always": "approve_always", "deny": "deny"}
 
     async def _send_exec_approval_prompt(self, prompt: ExecApprovalPrompt) -> SendResult:
-        """Approval-button card; ``hermes_action`` in each button value lets the click callback
+        """Approval-button card; ``elnox_action`` in each button value lets the click callback
         route to ``resolve_gateway_approval()`` and unblock the waiting agent thread."""
         if not self._client:
             return SendResult(success=False, error="Not connected")
@@ -1926,7 +1926,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, FeishuSyntheticEventsMixin, BasePlat
             approval_id = next(self._approval_counter)
             actions = [
                 _card_button(label, style or "default",
-                             {"hermes_action": self._EA_CARD_ACTIONS[choice], "approval_id": approval_id})
+                             {"elnox_action": self._EA_CARD_ACTIONS[choice], "approval_id": approval_id})
                 for label, choice, style in prompt.actions]
             card = _card(f"⚠️ {t('gateway.exec_approval.header')}", "orange", prompt.text, actions=actions)
             return await self._send_interactive_card(
@@ -1973,7 +1973,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, FeishuSyntheticEventsMixin, BasePlat
         default_hint = t("platform.feishu.update_prompt.default_hint", default=default) if default else ""
 
         def _btn(label: str, answer: str, btn_type: str) -> dict:
-            return _card_button(label, btn_type, {"hermes_update_prompt_action": answer, "update_prompt_id": prompt_id})
+            return _card_button(label, btn_type, {"elnox_update_prompt_action": answer, "update_prompt_id": prompt_id})
 
         actions = [_btn(t("platform.feishu.update_prompt.answer_yes"), "y", "primary"),
                    _btn(t("platform.feishu.update_prompt.answer_no"), "n", "danger")]
@@ -2365,9 +2365,13 @@ class FeishuAdapter(FeishuChoiceCardsMixin, FeishuSyntheticEventsMixin, BasePlat
         event = getattr(data, "event", None)
         action = getattr(event, "action", None)
         action_value = getattr(action, "value", {}) or {}
-        for key, handler in self._CARD_ACTION_ROUTES if isinstance(action_value, dict) else ():
-            if action_value.get(key):
-                return getattr(self, handler)(event=event, action_value=action_value, loop=loop)
+        if isinstance(action_value, dict):
+            if self._RETIRED_CARD_ACTIONS.intersection(action_value):
+                # Old built-in cards can still be visible in chat. Discard their clicks.
+                return self._card_response()
+            for key, handler in self._CARD_ACTION_ROUTES:
+                if action_value.get(key):
+                    return getattr(self, handler)(event=event, action_value=action_value, loop=loop)
         self._submit_on_loop(loop, self._handle_card_action_event(data))
         return self._card_response()
 
@@ -2417,7 +2421,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, FeishuSyntheticEventsMixin, BasePlat
         if not state:
             logger.debug("[Feishu] Approval %s already resolved or unknown", approval_id)
             return self._card_response()
-        choice = _APPROVAL_CHOICE_MAP.get(action_value.get("hermes_action"), "deny")
+        choice = _APPROVAL_CHOICE_MAP.get(action_value.get("elnox_action"), "deny")
         checked = validate_card_action(self, event=event, state=state, label="approval", ident=approval_id)
         if checked is None:
             return self._card_response()
@@ -2442,7 +2446,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, FeishuSyntheticEventsMixin, BasePlat
         if not state:
             logger.debug("[Feishu] Update prompt %s already resolved or unknown", prompt_id)
             return self._card_response()
-        answer = str(action_value.get("hermes_update_prompt_action", "") or "").strip().lower()
+        answer = str(action_value.get("elnox_update_prompt_action", "") or "").strip().lower()
         if answer not in {"y", "n"}:
             logger.debug("[Feishu] Card action has invalid update prompt answer=%r", answer)
             return self._card_response()

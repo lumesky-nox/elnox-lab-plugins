@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evals.harness import load_gold, score_records, read_hermes_bundle, validate_case_target, gate, print_result
+from evals.harness import load_gold, score_records, read_sealed_bundle, validate_case_target, gate, print_result
 from elnox_security.compat.codex_import import import_codex_bundle
 
 
@@ -34,7 +34,7 @@ def compare(path):
                         raise ValueError('upstream must be a completed v1 scan')
                     bundle = import_codex_bundle(directory)
                 else:
-                    bundle = read_hermes_bundle(directory)
+                    bundle = read_sealed_bundle(directory)
                     if bundle['scan-manifest.json']['status'] != 'completed': raise ValueError('elnox scan is not completed')
                 validate_case_target(bundle['scan-manifest.json'], by_id[cid])
                 findings = bundle['findings.json']

@@ -34,7 +34,6 @@ except ImportError:  # Windows: no fcntl, lock with msvcrt instead.
 
 logger = logging.getLogger(__name__)
 
-# Legacy data dir name kept so paired installs keep using one push data directory.
 DATA_DIR_NAME = "elnox-mobile-app-connector"
 PAIRING_FILENAME = "pairing.json"
 

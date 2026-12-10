@@ -256,7 +256,7 @@ its nearest existing parent. With your home directory as the working directory, 
 entries of it are writable and nothing else is: the dot entries are read-only or hidden, and no new
 file or directory can be made at the top of the home directory. elnox logs a warning in that case. A working directory of
 `/` is refused, and so is one under the elnox home or a hidden path, since no command could run there.
-When elnox was started from such a place (a gateway launched from its checkout under `.hermes`), the
+When elnox was started from such a place (a gateway launched from its checkout under `.elnox`), the
 backend starts in your home directory instead, as the gateway does for the `local` backend.
 
 Set `terminal.cwd` for every profile that uses this backend, a gateway profile above all: without it

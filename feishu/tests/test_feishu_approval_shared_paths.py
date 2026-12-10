@@ -57,7 +57,7 @@ def _bind_card_sdk(monkeypatch):
 
 
 def _click(adapter, uid, chat_id="oc_1"):
-    data = fx._make_card_action_data({"hermes_action": "approve_once", "approval_id": 1}, chat_id=chat_id, open_id=uid)
+    data = fx._make_card_action_data({"elnox_action": "approve_once", "approval_id": 1}, chat_id=chat_id, open_id=uid)
 
     def submit(coro, _loop):
         asyncio.run(coro)

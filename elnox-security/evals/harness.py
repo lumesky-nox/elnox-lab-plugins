@@ -220,7 +220,7 @@ def model_not_run():
         ('paired-upstream-comparison', 'python scripts/compare-upstream.py --pairs /path/to/paired-bundles/pairs.json')]]
 
 
-def read_hermes_bundle(path):
+def read_sealed_bundle(path):
     from elnox_security.reports import verify_bundle
     checked = verify_bundle(path)
     if not checked['ok']: raise ValueError('bundle verification: ' + '; '.join(checked['problems']))
@@ -265,7 +265,7 @@ def score_bundle_directory(directory, gold=None):
                 path = (directory / raw['bundle']).resolve()
                 if not path.is_relative_to(directory): raise ValueError('bundle path escapes input directory')
                 try:
-                    bundle = read_hermes_bundle(path)
+                    bundle = read_sealed_bundle(path)
                     manifest = bundle['scan-manifest.json']
                     validate_case_target(manifest, cases_by_id[raw['caseId']])
                     if manifest['scanId'] in scan_ids: raise ValueError('reused scan is not an independent run')

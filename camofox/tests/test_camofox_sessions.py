@@ -10,7 +10,16 @@ from camofox_plugin import camofox_tools as t
 
 
 class TestIdentity:
-    def test_ephemeral_sessions_get_random_user_ids(self, camofox):
+    def test_unkeyed_sessions_get_fresh_elnox_ids(self, camofox):
+        first = client.get_session(None)
+        assert client.get_session(None) is first
+        client.drop_session(None)
+        second = client.get_session(None)
+        assert first["user_id"].startswith("elnox_")
+        assert second["user_id"].startswith("elnox_")
+        assert second["user_id"] != first["user_id"]
+
+    def test_keyed_sessions_get_distinct_task_ids(self, camofox):
         a = client.get_session("t1")
         b = client.get_session("t2")
         assert a["user_id"].startswith("hermes_") and a["user_id"] != b["user_id"]

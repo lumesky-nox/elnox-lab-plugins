@@ -65,8 +65,8 @@ DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 604_800  # 7-day consent window
 _TOKEN_HTTP_TIMEOUT_SECONDS = 30.0
 _TERMINAL_REFRESH_ERRORS = frozenset({"invalid_grant", "unauthorized_client"})
 
-# The plugin's own Hermes-prefixed secret env names, declared as the profile's ``secret_env_vars`` so
-# core strips them from spawned subprocesses, including the operator-owned desktop client secret.
+# Keep retired credential names in the host's subprocess denylist in case a profile
+# still exports them. The active desktop OAuth client secret uses the same denylist.
 GOOGLE_PROFILE_SECRET_ENV_VARS: tuple[str, ...] = (
     "HERMES_GOOGLE_OAUTH_ACCESS_TOKEN",
     "HERMES_GOOGLE_OAUTH_REFRESH_TOKEN",
@@ -676,19 +676,14 @@ def _remove_pool_entries(provider: Optional[str], removed_subs: set[str], *, rem
         return 0
     from agent.credential_pool import load_pool
 
-    pool_names = [provider]
-    if provider == "google-ai-ultra":
-        pool_names.append("solstice")
+    pool = load_pool(provider)
+    entries = pool.entries()
     removed_count = 0
-    for pool_name in pool_names:
-        pool = load_pool(pool_name)
-        entries = pool.entries()
-        for index in range(len(entries), 0, -1):
-            entry = entries[index - 1]
-            entry_sub = str((entry.extra or {}).get("google_sub") or "")
-            if remove_all or (entry_sub and entry_sub in removed_subs):
-                pool.remove_index(index)
-                removed_count += 1
+    for index, entry in reversed(list(enumerate(entries, start=1))):
+        entry_sub = str((entry.extra or {}).get("google_sub") or "")
+        if remove_all or (entry_sub and entry_sub in removed_subs):
+            pool.remove_index(index)
+            removed_count += 1
     return removed_count
 
 
