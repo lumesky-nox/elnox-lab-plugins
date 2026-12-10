@@ -53,7 +53,7 @@ if sys.argv[1:3] == ['auth', 'status']:
 """
 
 
-def test_hermes_auth_add_and_status_track_each_logins_health(profile, tmp_path, monkeypatch, capsys):
+def test_elnox_auth_add_and_status_track_each_logins_health(profile, tmp_path, monkeypatch, capsys):
     login_pool = sys.modules[profile.auth_handler.__module__]  # the installed copy core calls, not the flat import
     script = tmp_path / "claude.py"
     script.write_text(FAKE_STATUS, encoding="utf-8")
@@ -81,7 +81,7 @@ def test_hermes_auth_add_and_status_track_each_logins_health(profile, tmp_path, 
     assert {row.label: row.last_status for row in load_pool(PLUGIN_NAME).entries()}["work"] != STATUS_DEAD
 
 
-def test_hermes_auth_add_refuses_what_is_not_a_claude_login(profile, tmp_path):
+def test_elnox_auth_add_refuses_what_is_not_a_claude_login(profile, tmp_path):
     # A Console API key is not a subscription login (it would 401 as CLAUDE_CODE_OAUTH_TOKEN on every request), and a
     # mistyped directory is a typo first: neither becomes a pool row.
     login_pool = sys.modules[profile.auth_handler.__module__]
@@ -117,7 +117,7 @@ def test_an_invalid_login_is_refused_without_echoing_it(profile, tmp_path, value
     assert load_pool(PLUGIN_NAME).entries() == []
 
 
-def test_hermes_auth_status_names_the_login_in_use_and_a_benched_one(profile, tmp_path, monkeypatch, capsys):
+def test_elnox_auth_status_names_the_login_in_use_and_a_benched_one(profile, tmp_path, monkeypatch, capsys):
     login_pool = sys.modules[profile.auth_handler.__module__]
     if not login_pool.pool_supported():
         pytest.skip("core without the external-process pool seam refuses every add")
@@ -148,7 +148,7 @@ def test_hermes_auth_status_names_the_login_in_use_and_a_benched_one(profile, tm
     ({"limits": []}, False),  # names no account-wide window: nothing says the limit reopened
     (None, False),  # get_usage gave no answer
 ], ids=["open", "legacy-open", "weekly-full", "no-windows", "unanswered"])
-def test_hermes_auth_status_lifts_a_bench_whose_plan_limit_reopened_early(profile, tmp_path, monkeypatch, capsys,
+def test_elnox_auth_status_lifts_a_bench_whose_plan_limit_reopened_early(profile, tmp_path, monkeypatch, capsys,
                                                                           usage, lifted):
     """#690: a reset credit or an early reset reopens the account before the bench's reset time; `auth status` asks
     Claude Code's get_usage for each benched directory login and puts it back when every account-wide window has
@@ -196,7 +196,7 @@ def _status_cli(tmp_path, monkeypatch, login_pool, answer):
 
 @pytest.mark.parametrize("answer", [{"loggedIn": True, "authMethod": "api_key", "subscriptionType": None},
                                     {"loggedIn": True, "authMethod": "claude.ai", "apiProvider": "bedrock"}])
-def test_hermes_auth_add_refuses_a_login_that_bills_api_usage(profile, tmp_path, monkeypatch, answer):
+def test_elnox_auth_add_refuses_a_login_that_bills_api_usage(profile, tmp_path, monkeypatch, answer):
     # `claude auth status` says loggedIn for a Console API key or a cloud backend too; a pool row on it would bill
     # every request to the API. Setup refuses that login with this warning, and so does `elnox auth add`.
     login_pool = sys.modules[profile.auth_handler.__module__]
@@ -211,7 +211,7 @@ def test_hermes_auth_add_refuses_a_login_that_bills_api_usage(profile, tmp_path,
 
 
 @pytest.mark.parametrize("cli", ["missing", "garbage"])
-def test_hermes_auth_status_that_cannot_check_a_login_leaves_its_health_alone(profile, tmp_path, monkeypatch, capsys,
+def test_elnox_auth_status_that_cannot_check_a_login_leaves_its_health_alone(profile, tmp_path, monkeypatch, capsys,
                                                                              cli):
     # A missing `claude`, a timeout or output that is not its JSON says nothing about the login: only an explicit
     # "signed out" takes a row out of rotation, or a broken PATH would bench every healthy login.
@@ -262,7 +262,7 @@ def test_usage_with_every_pooled_login_out_never_reports_another_account(profile
 
 
 @pytest.mark.parametrize("cli", ["missing", "garbage"])
-def test_hermes_auth_add_refuses_config_dir_when_billing_status_cannot_be_verified(profile, tmp_path, monkeypatch, cli):
+def test_elnox_auth_add_refuses_config_dir_when_billing_status_cannot_be_verified(profile, tmp_path, monkeypatch, cli):
     # #650: for config-dir rows, when `claude auth status` cannot run or gives no JSON answer, billing was never
     # checked, so `add` refuses to enroll an unverified directory login instead of adding it as selectable.
     login_pool = sys.modules[profile.auth_handler.__module__]
@@ -281,7 +281,7 @@ def test_hermes_auth_add_refuses_config_dir_when_billing_status_cannot_be_verifi
 
 
 @pytest.mark.parametrize("cli", ["missing", "garbage"])
-def test_hermes_auth_add_allows_setup_token_when_auth_status_is_unknown(profile, tmp_path, monkeypatch, capsys, cli):
+def test_elnox_auth_add_allows_setup_token_when_auth_status_is_unknown(profile, tmp_path, monkeypatch, capsys, cli):
     # #650 / review: `sk-ant-oat` setup tokens cannot be validated offline via `claude auth status`, so an absent
     # or unanswered CLI must not block adding a valid token row.
     login_pool = sys.modules[profile.auth_handler.__module__]

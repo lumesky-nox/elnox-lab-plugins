@@ -123,8 +123,12 @@ def register(device_id: str, body: Registration, profile: str | None = None):
 
 
 @router.post("/devices/{device_id}/pending")
-def pending(device_id: str, profile: str | None = None, x_hermes_mobile_device_token: str = Header(default="")):
-    credential = token(x_hermes_mobile_device_token)
+def pending(
+    device_id: str,
+    profile: str | None = None,
+    device_token: str = Header(default="", alias="X-Hermes-Mobile-Device-Token"),
+):
+    credential = token(device_token)
     with errors():
         value = store(profile)
         claimed = value.claim(device_id, credential)
@@ -133,8 +137,14 @@ def pending(device_id: str, profile: str | None = None, x_hermes_mobile_device_t
 
 
 @router.post("/devices/{device_id}/results/{request_id}")
-def complete(device_id: str, request_id: str, body: Completion, profile: str | None = None, x_hermes_mobile_device_token: str = Header(default="")):
-    credential = token(x_hermes_mobile_device_token)
+def complete(
+    device_id: str,
+    request_id: str,
+    body: Completion,
+    profile: str | None = None,
+    device_token: str = Header(default="", alias="X-Hermes-Mobile-Device-Token"),
+):
+    credential = token(device_token)
     with errors():
         value = store(profile)
         completed = value.complete(device_id, credential, request_id, body.lease, body.result)

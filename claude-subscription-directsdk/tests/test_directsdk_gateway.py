@@ -171,14 +171,19 @@ def _spellings(env, name):
     ("upstream_ca_file: [a.pem]", "upstream_ca_file"),
 ])
 def test_a_bad_gateway_setting_refuses_and_never_goes_direct(clean, tmp_path, monkeypatch, raw, named):
+    import directsdk
     import directsdk_setup
     from agent.error_classifier import classify_api_error
     from elnox_cli.config import get_config_path
     get_config_path().write_text(f"plugins:\n  enabled: []\n  entries:\n    {PLUGIN_NAME}:\n      settings:\n"
                                  f"        {raw}\n", encoding="utf-8")
     spawned = []
-    monkeypatch.setattr(directsdk_setup.subprocess, "run", lambda *a, **k: spawned.append(a))
-    monkeypatch.setattr(directsdk_setup.subprocess, "Popen", lambda *a, **k: spawned.append(a))
+    # Observe Claude launches without intercepting subprocesses owned by the host.
+    child_process = SimpleNamespace(**vars(directsdk_setup.subprocess))
+    child_process.run = lambda *a, **k: spawned.append(a)
+    child_process.Popen = child_process.run
+    monkeypatch.setattr(directsdk, "subprocess", child_process)
+    monkeypatch.setattr(directsdk_setup, "subprocess", child_process)
     with pytest.raises(directsdk_setup.ClaudeUpstreamConfigError, match=named) as raised:
         _turn(tmp_path)
     verdict = classify_api_error(raised.value, provider=PLUGIN_NAME, model="sonnet")

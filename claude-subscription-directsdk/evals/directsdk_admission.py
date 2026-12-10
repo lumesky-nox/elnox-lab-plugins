@@ -140,11 +140,11 @@ def run(binary):
                         elif mode in ('tools', 'tool_max'):
                             assert result.choices[0].message.tool_calls[0].function.name == 'read_file'
                         elif mode == 'bad_tool':
-                            # Never run: Hermes re-sends a length reply, and the raw arguments show what was cut.
+                            # Never run: elnox re-sends a length reply, and the raw arguments show what was cut.
                             assert result.choices[0].finish_reason == 'length'
                             assert result.choices[0].message.tool_calls[0].function.arguments == '{"path": fixture.txt}'
                         elif mode == 'unknown_tool':
-                            # Hermes' unknown-tool path answers it; the next request replays that exchange.
+                            # The elnox unknown-tool path answers it; the next request replays that exchange.
                             message = result.choices[0].message.model_dump()
                             assert message['tool_calls'][0]['function']['name'] == 'mcp__fastmail__draft_email'
                             peer.mode = 'final'

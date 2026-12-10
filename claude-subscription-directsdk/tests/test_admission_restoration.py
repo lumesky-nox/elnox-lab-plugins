@@ -417,7 +417,7 @@ def test_nested_cache_marker_on_discarded_native_text_is_rejected():
     "\nSession context: a wording no CLI has shipped yet",
     "\n\nToday's date is 2031-01-01.",
 ])
-def test_restoration_is_anchored_on_hermes_ids_and_content_not_native_wording(annotation):
+def test_restoration_is_anchored_on_elnox_ids_and_content_not_native_wording(annotation):
     native = [{**RESULT, "content": RESULT["content"] + annotation}]
     restored = json.loads(restore_queried_turn(wire(native), [RESULT]))
     assert restored["messages"][-1]["content"] == [RESULT]

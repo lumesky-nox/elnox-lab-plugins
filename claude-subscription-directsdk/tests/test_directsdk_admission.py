@@ -255,7 +255,7 @@ def test_contentless_refusal_is_a_terminal_content_filter(tmp_path, details, ref
 
 
 @pytest.mark.parametrize('text', ['', 'done'])
-def test_a_thinking_only_turn_reaches_hermes_without_reasoning(tmp_path, text):
+def test_a_thinking_only_turn_reaches_elnox_without_reasoning(tmp_path, text):
     """With summarized display, a turn of thinking alone would reach elnox as a reasoning-only `stop`, which elnox
     promotes to the final answer, ending the tool loop mid-task. It arrives with no reasoning, so elnox' empty-response
     recovery nudges the model on; the signed thinking still replays. A turn with text keeps its reasoning."""
@@ -294,7 +294,7 @@ def test_a_thinking_only_turn_reaches_hermes_without_reasoning(tmp_path, text):
         client.close(); peer.shutdown(); thread.join(); peer.server_close()
 
 
-def _hermes_reply(response):
+def _elnox_reply(response):
     """What elnox shows the user for a content_filter response: core's own refusal handler, no fallback configured."""
     from types import SimpleNamespace
     from agent.transports import get_transport
@@ -316,7 +316,7 @@ def _hermes_reply(response):
     return verdict.result['final_response']
 
 
-def _hermes_stream_response(chunks):
+def _elnox_stream_response(chunks):
     """Assemble streamed chunks the way elnox' chat-completions stream loop does (its tool-call accumulator,
     delta.refusal collection and _finish_chat_stream), so the test reads what core would act on."""
     from types import SimpleNamespace
@@ -380,7 +380,7 @@ def test_refusal_after_a_tool_call_reaches_the_user(tmp_path, stream, details, r
             assert last.finish_reason == 'content_filter' and last.delta.refusal == refusal
             assert not any(c.choices[0].delta.tool_calls for c in chunks)  # nothing for elnox to run
             carrier = last.delta.reasoning_details[0]
-            response = _hermes_stream_response(chunks)
+            response = _elnox_stream_response(chunks)
         else:
             response = client.create(**request)
             message = response.choices[0].message
@@ -393,7 +393,7 @@ def test_refusal_after_a_tool_call_reaches_the_user(tmp_path, stream, details, r
         assert [b['type'] for b in native_turn['content']] == ['tool_use'] and native_turn['content'][0]['id'] == 'toolu_1'
         normalized = get_transport('chat_completions').normalize_response(response)
         assert normalized.finish_reason == 'content_filter' and not normalized.tool_calls and normalized.content == refusal
-        shown = _hermes_reply(response)
+        shown = _elnox_reply(response)
         assert shown.endswith('Provider said: ' + refusal)
         assert 'no explanation' not in shown
     finally:

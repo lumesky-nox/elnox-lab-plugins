@@ -65,7 +65,7 @@ def test_a_secret_source_bootstrap_token_never_reaches_the_child(profile, tmp_pa
         assert leaked == [], f"secret-source bootstrap token reached the child: {leaked}"
 
 
-def test_an_explicit_env_keeps_its_api_credential(profile, tmp_path):
-    """`Client(env=...)` is a controlled fixture (the offline evals log native in with a fixture key)."""
+def test_an_explicit_env_also_drops_api_credentials(profile, tmp_path):
+    """The subscription subprocess applies the host credential filter to explicit environments."""
     env = _turn_env(profile, tmp_path, **CREDENTIALS)
-    assert {k: env.get(k) for k in CREDENTIALS} == CREDENTIALS
+    assert CREDENTIALS.keys().isdisjoint(env)

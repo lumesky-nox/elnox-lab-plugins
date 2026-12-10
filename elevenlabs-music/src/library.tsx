@@ -90,10 +90,10 @@ export function MusicLibrary({ ctx, refreshSignal }: { ctx: PluginContext; refre
 
   const where =
     remote === true
-      ? `on ${data?.host ?? 'the remote elnox host'} (remote). Playback and downloads stream through Hermes.`
+      ? `on ${data?.host ?? 'the remote elnox host'} (remote). Playback and downloads stream through elnox.`
       : remote === false
         ? 'on this computer.'
-        : `on ${data?.host ?? 'the elnox host'}, the machine running this profile’s Hermes.`
+        : `on ${data?.host ?? 'the elnox host'}, the machine running this profile’s elnox.`
 
   return (
     <div data-music-library="" style={L.pane as React.CSSProperties}>

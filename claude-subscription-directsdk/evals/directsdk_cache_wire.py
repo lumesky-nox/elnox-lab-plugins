@@ -202,7 +202,7 @@ def run(binary, model):
                 fresh.append(assistant)
                 fresh.extend({"role": "tool", "tool_call_id": call["id"], "content": "ok"} for call in assistant["tool_calls"] or ())
             assert len(set(environments)) == 1, "native environment message changed after the opening request"
-            # A Hermes auxiliary one-shot (a summary: system plus one user turn, no tools) keeps native's system
+            # An elnox auxiliary one-shot (a summary: system plus one user turn, no tools) keeps native's system
             # marks but carries no message mark: nothing replays its turn, so a mark would buy a never-read write.
             peer.tools = False
             single_turn = [{"role": "system", "content": "PUBLIC SUMMARY POLICY\n" * 50},

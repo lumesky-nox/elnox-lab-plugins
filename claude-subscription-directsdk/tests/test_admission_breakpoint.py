@@ -73,7 +73,7 @@ def with_marker(block):
                 {'role': 'user', 'content': [RESULT, with_marker({'type': 'text', 'text': 'Session context: v9 build'})]}],
      (1, 0)),
 ])
-def test_breakpoint_moves_to_the_last_block_hermes_itself_sent(queried, messages, expected):
+def test_breakpoint_moves_to_the_last_block_elnox_itself_sent(queried, messages, expected):
     raw = wire(messages)
     out = pin_message_breakpoint(raw, queried)
     assert marks(out) == [expected]
@@ -125,7 +125,7 @@ def test_original_reminder_in_tool_result_is_preserved():
     assert out['messages'][1]['content'] == [original]
 
 
-def test_parallel_results_and_native_trailing_block_restore_hermes_frame():
+def test_parallel_results_and_native_trailing_block_restore_elnox_frame():
     second = {'type': 'tool_result', 'tool_use_id': 't2', 'content': 'second output'}
     native = [{**RESULT, 'content': RESULT['content'] + '\n<system-reminder>userEmail</system-reminder>'},
               second, {'type': 'text', 'text': 'native session context'}]
@@ -151,7 +151,7 @@ def test_unmatched_plain_user_turn_keeps_native_payload():
     assert restore_queried_turn(raw, [QUESTION]) == raw
 
 
-def test_admission_forwards_hermes_tool_result_without_native_email():
+def test_admission_forwards_elnox_tool_result_without_native_email():
     received = []
 
     class Peer(BaseHTTPRequestHandler):

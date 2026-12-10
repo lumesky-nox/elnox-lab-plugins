@@ -143,8 +143,17 @@ def test_cancelled_waiting_call_returns_without_spawning(natives):
 def test_a_crashed_native_frees_its_slot_for_the_next_call(natives):
     natives.limit(1)
     crashing, queued = natives.client('crash', mode='crash'), natives.client('next', timeout=5)
+
+    def queue_after_crash_starts():
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if any(event['event'] == 'start' and event.get('tag') == 'crash' for event in natives.events()):
+                return queued.create(**query())
+            time.sleep(.01)
+        raise AssertionError('the crashing native never acquired the slot')
+
     results = run_all({'crash': lambda: crashing.create(**query()),
-                       'next': lambda: (time.sleep(.1), queued.create(**query()))[1]})
+                       'next': queue_after_crash_starts})
     assert isinstance(results['crash'], RuntimeError) and 'Claude request cancelled' not in str(results['crash'])
     assert results['next'].choices[0].message.content == 'ok'
     by_tag = {}

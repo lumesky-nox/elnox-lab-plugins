@@ -76,7 +76,7 @@ def test_core_finds_a_cli_that_is_only_in_an_install_prefix(tmp_path, monkeypatc
     (home / "config.yaml").write_text("plugins:\n  enabled: []\n", encoding="utf-8")
     monkeypatch.setenv("ELNOX_HOME", str(home))
     for name in tuple(sys.modules):
-        if name.startswith("_hermes_user_provider_"):
+        if name.startswith("_elnox_user_provider_"):
             monkeypatch.delitem(sys.modules, name)
     monkeypatch.setattr(providers, "_REGISTRY", {})
     monkeypatch.setattr(providers, "_ALIASES", {})
@@ -312,7 +312,7 @@ def test_privacy_flags_shrunk_picker_is_unioned_with_the_pinned_table(profile, t
     assert all(m["upstream_requests"] is None for m in models)
 
 
-def test_hermes_never_budgets_a_discovered_row_past_the_native_window(profile, tmp_path):
+def test_elnox_never_budgets_a_discovered_row_past_the_native_window(profile, tmp_path):
     """Behind the relay native Claude Code runs a plain id within its 200K default and a [1m] id
     within 1M. Left to itself elnox sizes an id by family substring (claude-sonnet-5-9 -> 1M), so a
     plain unpinned row would let a conversation outgrow the window the native client enforces."""

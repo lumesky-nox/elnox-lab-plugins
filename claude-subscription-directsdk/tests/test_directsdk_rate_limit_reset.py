@@ -89,7 +89,7 @@ def test_a_rejected_window_on_another_failure_carries_no_reset(tmp_path):
     assert getattr(error, 'body', None) is None
 
 
-def test_hermes_reads_the_reset_for_its_fallback_bench_and_limit_notice(profile, tmp_path):
+def test_elnox_reads_the_reset_for_its_fallback_bench_and_limit_notice(profile, tmp_path):
     from agent.agent_runtime_helpers import extract_api_error_context
     from agent.error_classifier import FailoverReason, classify_api_error
 

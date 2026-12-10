@@ -4,10 +4,8 @@ description: "Scan code, dependencies, containers, IaC and SBOMs with Snyk via i
 version: 1.0.0
 author: Nous Research
 license: MIT
-metadata:
-  elnox:
-    tags: [snyk, security, sast, sca, dependencies, vulnerabilities, container, iac, sbom, mcp]
-    related_skills: [requesting-code-review, security-guidance]
+tags: [snyk, security, sast, sca, dependencies, vulnerabilities, container, iac, sbom, mcp]
+related_skills: [requesting-code-review, security-guidance]
 ---
 
 # Snyk Security Scan Skill
