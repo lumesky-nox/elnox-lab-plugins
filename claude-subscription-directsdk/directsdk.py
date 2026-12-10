@@ -687,7 +687,8 @@ def _hand_off(process, admission, reader, err_drain, slot):
             finally:
                 for pipe in (process.stdin, process.stdout, process.stderr):
                     if pipe and not pipe.closed:
-                        pipe.close()
+                        with suppress(OSError):
+                            pipe.close()
                 _draining.discard(process)
                 # The answer returned long ago; the slot frees only now that this native has exited.
                 slot.release()

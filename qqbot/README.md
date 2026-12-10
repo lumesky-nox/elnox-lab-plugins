@@ -23,6 +23,7 @@ Requires elnox 0.23.4 or later. The plugin registers the QQ Bot adapter.
 
 Dependencies (`aiohttp`, `httpx`, `qrcode`) are declared in `pyproject.toml`. SILK voice notes need `pilk`
 (the optional `silk` extra); without it a SILK note is transcribed only when QQ's own ASR has text for it.
+Building `pilk` from source on Linux requires Clang. Install FFmpeg for local conversion of other audio formats.
 
 ## Setup
 

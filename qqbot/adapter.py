@@ -1225,9 +1225,13 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
 
     @classmethod
     def _temp_pair(cls, audio_data: bytes, ext: str) -> tuple[str, str]:
-        """Write *audio_data* to a temp ``<x>{ext}`` and return ``(src_path, sibling .wav path)``."""
+        """Use distinct private temporary files for audio input and converted output."""
         src_path = cls._write_temp(audio_data, ext)
-        return src_path, src_path.rsplit(".", 1)[0] + ".wav"
+        try:
+            return src_path, cls._write_temp(b"", ".wav")
+        except OSError:
+            cls._unlink_quiet(src_path)
+            raise
 
     async def _convert_audio_to_wav_file(self, audio_data: bytes, filename: str) -> Optional[str]:
         """Convert audio bytes to a temp .wav: pilk (SILK, which ffmpeg can't decode)
@@ -1237,12 +1241,19 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
             "[%s] STT: audio_data size=%d, ext=%r, first_20_bytes=%r",
             self._log_tag, len(audio_data), ext, audio_data[:20])
         src_path, wav_path = self._temp_pair(audio_data, ext)
-        result = (
-            await self._convert_silk_to_wav(src_path, wav_path)
-            or await self._convert_ffmpeg_to_wav(src_path, wav_path)
-            or await self._convert_raw_to_wav(audio_data, wav_path))
-        self._unlink_quiet(src_path)
-        return result
+        result = None
+        try:
+            if ext == ".silk" or self._looks_like_silk(audio_data):
+                result = await self._convert_silk_to_wav(src_path, wav_path)
+            result = (
+                result
+                or await self._convert_ffmpeg_to_wav(src_path, wav_path)
+                or await self._convert_raw_to_wav(audio_data, wav_path))
+            return result
+        finally:
+            self._unlink_quiet(src_path)
+            if result is None:
+                self._unlink_quiet(wav_path)
 
     _MAGIC_EXTS = (
         (b"#!SILK", ".silk"), (b"\x02!", ".silk"), (b"RIFF", ".wav"), (b"fLaC", ".flac"),
@@ -1259,7 +1270,7 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
         return cls._guess_ext_from_data(data) == ".silk"
 
     async def _convert_silk_to_wav(self, src_path: str, wav_path: str) -> Optional[str]:
-        """Convert to WAV with pilk: as-is first, then copied to .silk (pilk checks the extension)."""
+        """Decode SILK into a privately owned PCM file, then write the WAV."""
         try:
             import pilk
         except ImportError:
@@ -1267,24 +1278,18 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
                            f"{install_hint('silk')}", self._log_tag)
             return None
 
-        silk_path = src_path.rsplit(".", 1)[0] + ".silk"
-        try:
-            for path, label, how in ((src_path, "", "direct"), (silk_path, " (as .silk)", ".silk")):
-                try:
-                    if path == silk_path:
-                        import shutil
+        import tempfile
 
-                        shutil.copy2(src_path, silk_path)
-                    pilk.silk_to_wav(path, wav_path, rate=16000)
-                    if self._wav_ok(wav_path):
-                        logger.debug(
-                            "[%s] pilk converted %s%s to wav (%d bytes)",
-                            self._log_tag, Path(src_path).name, label, Path(wav_path).stat().st_size)
-                        return wav_path
-                except Exception as exc:
-                    logger.debug("[%s] pilk %s conversion failed: %s", self._log_tag, how, exc)
-        finally:
-            self._unlink_quiet(silk_path)
+        try:
+            # pilk's silk_to_wav helper leaves its intermediate PCM file in the system temp directory.
+            with tempfile.TemporaryDirectory() as tmp:
+                pcm_path = Path(tmp) / "voice.pcm"
+                pilk.decode(src_path, str(pcm_path), pcm_rate=16000)
+                pcm = pcm_path.read_bytes()
+                if pcm:
+                    return await self._convert_raw_to_wav(pcm, wav_path)
+        except Exception as exc:
+            logger.debug("[%s] pilk conversion failed: %s", self._log_tag, exc)
         return None
 
     async def _convert_raw_to_wav(self, audio_data: bytes, wav_path: str) -> Optional[str]:
@@ -1306,17 +1311,27 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
     async def _convert_ffmpeg_to_wav(self, src_path: str, wav_path: str) -> Optional[str]:
         try:
             proc = await asyncio.create_subprocess_exec(
-                "ffmpeg", "-y", "-i", src_path, "-ar", "16000", "-ac", "1", wav_path,
+                "ffmpeg", "-loglevel", "error", "-y", "-i", src_path, "-ar", "16000", "-ac", "1", wav_path,
                 stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
-            await asyncio.wait_for(proc.wait(), timeout=30)
-            if proc.returncode != 0:
-                stderr = await proc.stderr.read() if proc.stderr else b""
-                logger.warning(
-                    "[%s] ffmpeg failed for %s: %s",
-                    self._log_tag, Path(src_path).name, stderr[:200].decode(errors="replace"))
-                return None
-        except (TimeoutError, FileNotFoundError) as exc:
+        except FileNotFoundError as exc:
             logger.warning("[%s] ffmpeg conversion error: %s", self._log_tag, exc)
+            return None
+
+        try:
+            _, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
+        except (TimeoutError, asyncio.CancelledError) as exc:
+            with contextlib.suppress(ProcessLookupError):
+                proc.kill()
+            await proc.communicate()
+            if isinstance(exc, asyncio.CancelledError):
+                raise
+            logger.warning("[%s] ffmpeg timed out converting %s", self._log_tag, Path(src_path).name)
+            return None
+
+        if proc.returncode != 0:
+            logger.warning(
+                "[%s] ffmpeg failed for %s: %s",
+                self._log_tag, Path(src_path).name, stderr[:200].decode(errors="replace"))
             return None
 
         if not self._wav_ok(wav_path):
@@ -1393,21 +1408,22 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
         is_silk = ext == ".silk" or self._looks_like_silk(audio_data)
         convert = self._convert_silk_to_wav if is_silk else self._convert_ffmpeg_to_wav
         try:
-            if not await convert(src_path, wav_path):
+            try:
+                converted = await convert(src_path, wav_path)
+            except Exception:
+                return await cache_document_from_bytes_async(audio_data, f"qq_voice{ext}")
+            if not converted:
                 logger.warning("[%s] audio conversion failed for %s (format=%s)", self._log_tag, source_url[:60], ext)
                 return await cache_document_from_bytes_async(audio_data, f"qq_voice{ext}")
-        except Exception:
-            return await cache_document_from_bytes_async(audio_data, f"qq_voice{ext}")
+            try:
+                wav_data = Path(wav_path).read_bytes()
+                return await cache_document_from_bytes_async(wav_data, "qq_voice.wav")
+            except Exception as exc:
+                logger.debug("[%s] Failed to read converted wav: %s", self._log_tag, exc)
+                return None
         finally:
             self._unlink_quiet(src_path)
-
-        try:
-            wav_data = Path(wav_path).read_bytes()
-            os.unlink(wav_path)
-            return await cache_document_from_bytes_async(wav_data, "qq_voice.wav")
-        except Exception as exc:
-            logger.debug("[%s] Failed to read converted wav: %s", self._log_tag, exc)
-            return None
+            self._unlink_quiet(wav_path)
 
     # ── Outbound messaging — REST API ──
 

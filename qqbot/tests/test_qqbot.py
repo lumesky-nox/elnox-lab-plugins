@@ -2,8 +2,12 @@
 
 import asyncio
 import os
+from pathlib import Path
+import sys
+import tempfile
 from types import SimpleNamespace
 from unittest import mock
+import wave
 
 import httpx
 import pytest
@@ -134,6 +138,66 @@ class TestVoiceAttachmentTempCleanup:
 
         adapter._http_client = mock.AsyncMock()
         adapter._http_client.get = mock.AsyncMock(return_value=response)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("extension", [".silk", ".amr"])
+    async def test_silk_decodes_without_removing_or_renaming_the_source(self, tmp_path, monkeypatch, extension):
+        adapter = self._make_adapter()
+        source = tmp_path / f"voice{extension}"
+        source.write_bytes(b"synthetic SILK payload")
+        output = tmp_path / "voice.wav"
+        pcm_locations = []
+        frames = b"\x00\x00" * 32
+
+        def decode(silk, pcm, *, pcm_rate):
+            assert Path(silk) == source
+            assert pcm_rate == 16000
+            pcm_locations.append(Path(pcm))
+            Path(pcm).write_bytes(frames)
+
+        monkeypatch.setitem(sys.modules, "pilk", SimpleNamespace(decode=decode))
+        assert await adapter._convert_silk_to_wav(str(source), str(output)) == str(output)
+        assert source.read_bytes() == b"synthetic SILK payload"
+        assert len(pcm_locations) == 1 and not pcm_locations[0].parent.exists()
+        with wave.open(str(output), "rb") as wav:
+            assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) == (1, 2, 16000)
+            assert wav.readframes(32) == frames
+
+    @pytest.mark.asyncio
+    async def test_cancelling_wav_conversion_reaps_ffmpeg_and_removes_files(self, tmp_path, monkeypatch):
+        adapter = self._make_adapter()
+        monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+        started = asyncio.Event()
+        proc = SimpleNamespace(kill=mock.Mock(), returncode=None)
+
+        async def wait_for_exit():
+            started.set()
+            await asyncio.Future()
+
+        async def communicate():
+            if not proc.kill.called:
+                await wait_for_exit()
+            return None, b""
+
+        proc.wait = mock.AsyncMock(side_effect=wait_for_exit)
+        proc.communicate = mock.AsyncMock(side_effect=communicate)
+        spawn = mock.AsyncMock(return_value=proc)
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+        conversion = asyncio.create_task(adapter._convert_audio_to_wav_file(b"RIFF fixture", "voice.wav"))
+        try:
+            await asyncio.wait_for(started.wait(), timeout=2)
+            args = spawn.await_args.args
+            source, target = Path(args[args.index("-i") + 1]), Path(args[-1])
+            assert source != target
+            assert source.read_bytes() == b"RIFF fixture" and target.is_file()
+        finally:
+            conversion.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await conversion
+
+        proc.kill.assert_called_once_with()
+        assert proc.communicate.await_count == 2
+        assert not list(tmp_path.glob("*.wav"))
 
     def test_temp_wav_cleaned_up_on_stt_failure(self):
         adapter = self._make_adapter(app_id="a", client_secret="b")

@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -108,6 +109,7 @@ def native_case(tmp_path, monkeypatch):
     def observed_spawn(request, *args, **kwargs):
         real = spawn(request, *args, **kwargs)
         state = active
+        state.spawned_at = time.monotonic()
         state.owner = threading.current_thread()
         state.real, state.request, state.admission = real, request, request.admission
         state.process = Process(real, state)
@@ -199,9 +201,9 @@ def native_case(tmp_path, monkeypatch):
 def test_result_returns_before_eof_and_grace_kills_native(native_case, monkeypatch):
     monkeypatch.setattr(directsdk, 'DRAIN_GRACE_S', .5, raising=False)
     with native_case(sleep=True, flood=True) as state:
-        started = time.monotonic()
         chunks = list(state.client.create(**REQUEST, stream=True))
-        assert time.monotonic() - started < 1
+        # Cold host discovery and credential filtering happen before the child exists.
+        assert time.monotonic() - state.spawned_at < 1
         assert chunks[-1].choices[0].finish_reason == 'stop'
         assert chunks[-1].usage.prompt_tokens == 15
         assert chunks[-1].usage.native_cost.total_cost_usd == .25
@@ -380,3 +382,30 @@ def test_atexit_hook_kills_draining_native(native_case):
         wait_for(lambda: state.real.poll() is not None)
         assert state.real.returncode != 0
         wait_for(lambda: state.process not in directsdk._draining)
+
+
+def test_drain_releases_slot_when_pipe_close_fails(monkeypatch):
+    class BrokenPipe(BytesIO):
+        def close(self):
+            super().close()
+            raise BrokenPipeError
+
+    class Process:
+        stdin, stdout, stderr = None, BrokenPipe(), BytesIO()
+
+        def wait(self, timeout):
+            pass
+
+    process = Process()
+    joined = SimpleNamespace(join=lambda **kwargs: None)
+    released = threading.Event()
+    admission_closed = threading.Event()
+    monkeypatch.setattr(directsdk, "_draining", set())
+
+    directsdk._hand_off(process, SimpleNamespace(close=admission_closed.set), joined, joined,
+                        SimpleNamespace(release=released.set))
+
+    assert released.wait(2), "a close error must not strand a concurrency slot"
+    assert admission_closed.is_set()
+    assert process.stderr.closed
+    assert process not in directsdk._draining
