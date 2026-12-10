@@ -40,7 +40,7 @@ def _ensure_platform_registered() -> None:
     from gateway.platform_registry import PlatformEntry, platform_registry
 
     adapter = importlib.import_module(f"{PACKAGE}.adapter")
-    if adapter.core_ships_weixin() or platform_registry.is_registered(adapter.PLATFORM_NAME):
+    if platform_registry.is_registered(adapter.PLATFORM_NAME):
         return
     platform_registry.register(PlatformEntry(source="plugin", **adapter.platform_kwargs()))
 
@@ -64,17 +64,6 @@ class _RepoRootIsNotATestPackage:
         return None
 
 
-def pytest_collection_modifyitems(config, items):
-    """On a core that still bundles Weixin the plugin is inert and core's own adapter class serves the
-    registry, so tests that pin the plugin's registry entry do not apply there."""
-    if not importlib.import_module(f"{PACKAGE}.adapter").core_ships_weixin():
-        return
-    skip = pytest.mark.skip(reason="this elnox core still bundles Weixin; the plugin is inert")
-    for item in items:
-        if item.get_closest_marker("plugin_registry"):
-            item.add_marker(skip)
-
-
 def pytest_configure(config):
     config.addinivalue_line("markers", "plugin_registry: needs the plugin's own registry entry (core without Weixin)")
     if not config.pluginmanager.has_plugin("weixin-repo-root"):
@@ -82,7 +71,7 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
-def _isolated_hermes_home(tmp_path, monkeypatch):
+def _isolated_elnox_home(tmp_path, monkeypatch):
     """Every test gets its own ELNOX_HOME and no inherited WEIXIN_* env (``setenv`` only: patching
     ``get_elnox_home`` leaks into modules first imported during the test)."""
     home = tmp_path / ".elnox-home"

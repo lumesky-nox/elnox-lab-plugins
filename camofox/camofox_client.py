@@ -111,7 +111,7 @@ def get_camofox_state_dir() -> Path:
 
 
 def get_camofox_identity(task_id: Optional[str] = None) -> dict[str, str]:
-    """Stable Hermes-managed identity: the userId is profile-scoped (same Firefox profile across
+    """Stable Camofox identity: the userId is profile-scoped (same Firefox profile across
     restarts), the session key is scoped to the logical browser task. Byte-identical to the
     identity core derived, so a migrated profile keeps its Camofox login state."""
     scope_root = str(get_camofox_state_dir())

@@ -84,7 +84,7 @@ def test_old_host_without_cli_registration(tmp_path):
     assert len(ctx.tools) == 9 and ctx.hooks == {}
 
 
-def test_loads_under_synthetic_hermes_module_name(monkeypatch):
+def test_loads_under_native_plugin_namespace(monkeypatch):
     import importlib.util
     import subprocess
     import sys
@@ -93,7 +93,7 @@ def test_loads_under_synthetic_hermes_module_name(monkeypatch):
     code = textwrap.dedent(f"""
         import importlib.util, sys, types
         sys.path[:] = [p for p in sys.path if p not in ({str(root)!r}, '')]
-        sys.modules['hermes_plugins'] = types.ModuleType('hermes_plugins'); sys.modules['hermes_plugins'].__path__ = []
+        sys.modules['elnox_plugins'] = types.ModuleType('elnox_plugins'); sys.modules['elnox_plugins'].__path__ = []
         spec = importlib.util.spec_from_file_location('elnox_plugins.elnox_security_test', {str(root / '__init__.py')!r},
                                                       submodule_search_locations=[{str(root)!r}])
         mod = importlib.util.module_from_spec(spec); sys.modules[spec.name] = mod; spec.loader.exec_module(mod)

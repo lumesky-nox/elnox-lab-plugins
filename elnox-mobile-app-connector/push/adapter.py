@@ -11,7 +11,6 @@ Private previews require cryptography; the HTTP call uses urllib on a worker thr
 """
 
 import asyncio
-import importlib.util
 import json
 import logging
 import math
@@ -598,7 +597,7 @@ def _build_payload(content, chat_id=None, thread_id=None, metadata=None):
         str(content), re.DOTALL,
     )
     device_result = cron_result if cron_result and re.fullmatch(
-        r"(?:elnox|hermes)-mobile-device-access-[0-9a-f]{32}", cron_result["name"]) else None
+        r"elnox-mobile-device-access-[0-9a-f]{32}", cron_result["name"]) else None
     if cron_result:
         content = cron_result["body"]
     payload = {
@@ -1199,44 +1198,6 @@ def _question_preview(payload):
     return body, metadata
 
 
-def _on_approval_request(*args, **kwargs):
-    """Observer for `pre_approval_request`, on elnox before 0.21.6 only: the
-    agent has stopped and is waiting for a human. Newer elnox reports the
-    approvals a person is actually asked through ``on_human_input_request``.
-
-    Covers the surfaces that do not ask through a server→client request (a
-    messaging platform, the CLI). An app or desktop session's approval goes out
-    as an ``approval`` request right after this hook, and that request carries
-    the id the notification's actions answer, so it notifies from there.
-    """
-    if _HUMAN_INPUT_HOOKS:
-        return
-    fields = _hook_fields(args, kwargs)
-    surface = str(fields.get("surface") or "").strip()
-    # Smart mode fires this observer before its auxiliary LLM decides. An
-    # approval here may never reach a human; if Smart denies, elnox emits a
-    # second request on the real gateway/CLI surface and we notify from that.
-    if surface.lower() == "smart":
-        return
-    _report_activity("attention", str(fields.get("session_id") or ""), True)
-    session_key = str(fields.get("session_key") or "")
-    description = _approval_preview(fields)
-    session_id = str(fields.get("session_id") or "") or _session_env("ELNOX_SESSION_ID")
-    source = _session_env("ELNOX_SESSION_PLATFORM").strip().lower()
-    origin = _origin_metadata({**fields, **({"session_id": session_id} if session_id else {}),
-                               **({"source": source} if source else {})})
-    payload = {
-        "title": "Approval needed",
-        "subtitle": "Waiting on you" if not surface else f"Waiting on you · {surface}",
-        "body": description,
-        "kind": "approval",
-        "hermes": {**origin, "kind": "approval", "session_key": session_key},
-    }
-    if session_id or session_key:
-        payload["thread_id"] = session_id or session_key
-    _deliver_in_background(payload)
-
-
 # Server→client requests a person answers, by JSON-RPC method: the
 # notification kind and title. The others (terminal, preview and window reads,
 # the tour) are answered by a desktop window, never by a person.
@@ -1319,25 +1280,6 @@ def _session_env(name):
         return ""
 
 
-# Whether this elnox reports every wait on a person through
-# ``on_human_input_request`` (0.21.6+): only once a person is asked, never for a
-# Smart-mode decision or an approval that joins one already asked, with the
-# session it waits in and a force-redacted prompt.
-try:
-    _HUMAN_INPUT_HOOKS = importlib.util.find_spec("approval.human_input_hooks") is not None
-except (ImportError, ValueError):
-    _HUMAN_INPUT_HOOKS = False
-
-
-# Whether this elnox reports the prompts its gateway opens for a person
-# (``on_session_prompt`` / ``on_session_prompt_settled``): each approval and
-# question it publishes to a session's viewers and each password, secret and
-# password manager request, once registered where its id answers it.
-try:
-    _SESSION_PROMPT_HOOKS = importlib.util.find_spec("gateway.session_prompt_hooks") is not None
-except (ImportError, ValueError):
-    _SESSION_PROMPT_HOOKS = False
-
 # The gateway's own session key for an app session: agent:<profile or main>:local:dm:<live session id>.
 _LOCAL_SESSION_KEY = re.compile(r"^agent:[^:]+:local:dm:(.+)$")
 # A turn in a gateway session, by every id the gateway may name its session by: the
@@ -1349,16 +1291,8 @@ _open_prompts = {}  # prompt id -> (the hook's session id, the Live Activity's),
 
 
 def _gateway_reports_prompts():
-    """Whether the current turn's session is one whose waits the plugin announces from ``on_session_prompt``.
-
-    That is a gateway app session (session platform ``local``) on an elnox with the session prompt
-    hooks. ``_watch_prompts`` and ``_human_input`` both run in the turn's own context and ask this
-    one question, so exactly one of them announces each wait. The session's platform decides, not
-    ``ELNOX_PLATFORM``, which elnox puts first in ``on_human_input_request``'s ``platform`` and
-    which may name another surface of the same process.
-    """
-    return (_SESSION_PROMPT_HOOKS
-            and _session_env("ELNOX_SESSION_PLATFORM").strip().lower() == "local")
+    """Gateway app sessions report waits through the session prompt hooks."""
+    return _session_env("ELNOX_SESSION_PLATFORM").strip().lower() == "local"
 
 
 def _forget_prompt_watch(watch):
@@ -1391,7 +1325,7 @@ def _watch_prompts(fields):
     Only an app session (platform ``local``) notifies from the prompt: elsewhere the
     person is asked where they already are, and ``on_human_input_request`` notifies.
     """
-    if not _SESSION_PROMPT_HOOKS or _delegated_turn(fields):
+    if _delegated_turn(fields):
         return
     stored = str(fields.get("session_id") or "") or _session_env("ELNOX_SESSION_ID")
     live = _LOCAL_SESSION_KEY.match(_session_env("ELNOX_SESSION_KEY"))
@@ -1670,51 +1604,6 @@ def _deliver_in_background(payload, relay=None):
         _delivery_queue.put_nowait((relay_url, install_key, payload))
 
 
-def _host_supports_hook(hook_name):
-    """Whether the host elnox core advertises *hook_name* in its hook registry.
-
-    Checks ``VALID_HOOKS`` (the live set in ``elnox_cli.plugins``) and
-    ``AVAILABLE_HOOKS`` (alias/forward-compat). Returns ``False`` when
-    ``elnox_cli.plugins`` is unavailable or does not list *hook_name*.
-    """
-    try:
-        from elnox_cli import plugins
-    except Exception:
-        return False
-    for attr in ("VALID_HOOKS", "AVAILABLE_HOOKS"):
-        hooks = getattr(plugins, attr, None)
-        if hooks is not None and not isinstance(hooks, (str, bytes)):
-            try:
-                if hook_name in hooks:
-                    return True
-            except TypeError:
-                continue
-    return False
-
-
-def _tool_start_hook():
-    """Observer hook for tool starts: prefer fail-open ``on_tool_start`` when
-    elnox core exposes it, falling back to ``pre_tool_call`` only on older
-    cores so Live Activity never sits on the fail-closed policy gate."""
-    return "on_tool_start" if _host_supports_hook("on_tool_start") else "pre_tool_call"
-
-
-def _registration_extras():
-    """Registry fields only newer elnox knows: an unknown keyword would refuse the platform."""
-    try:
-        from dataclasses import fields
-
-        from gateway.platform_registry import PlatformEntry
-        known = {field.name for field in fields(PlatformEntry)}
-    except Exception:
-        return {}
-    extras = {}
-    if "env_value_rules" in known:
-        # The dashboard refuses a plain-HTTP relay URL when it is entered.
-        extras["env_value_rules"] = {"ELNOX_MOBILE_PUSH_RELAY_URL": (_relay_url_allowed, RELAY_URL_RULE)}
-    return extras
-
-
 def register(ctx):
     """Plugin entry point — called by the elnox plugin system."""
     global _ctx
@@ -1739,7 +1628,7 @@ def register(ctx):
         # Cron often runs outside the gateway process; without this,
         # `deliver: push` fails there with "No live adapter".
         standalone_sender_fn=_standalone_send,
-        **_registration_extras(),
+        env_value_rules={"ELNOX_MOBILE_PUSH_RELAY_URL": (_relay_url_allowed, RELAY_URL_RULE)},
         # 0: never chunk. One delivery is one push and one saved transcript;
         # the preview is shortened here and in privacy.py, the transcript keeps it all.
         max_message_length=0,
@@ -1750,39 +1639,18 @@ def register(ctx):
         ),
         emoji="📲",
     )
-    if hasattr(ctx, "on_unload"):
-        # Stop watching, and tell the relay this process went idle.
-        ctx.on_unload(_on_unload)
-    # Ping the phone when the agent stops to ask the user something.
-    # Guarded: register_hook shipped after pluggable platforms, and a missing
-    # approval ping must not take the whole platform down with it.
-    if hasattr(ctx, "register_hook"):
-        # Keep registrations identical to the manifest on every supported runtime.
-        # Approvals before elnox 0.21.6, on surfaces that do not ask by
-        # server→client request (messaging platforms, the CLI).
-        ctx.register_hook("pre_approval_request", _on_approval_request)
-        # Turn completion, wherever the agent runs: post_llm_call carries the
-        # final reply, on_session_end whether the turn completed. pre_api_request
-        # starts watching the turn's session for questions to the user.
-        ctx.register_hook("pre_api_request", _on_api_request)
-        ctx.register_hook("post_llm_call", _on_turn_reply)
-        ctx.register_hook("on_session_end", _on_session_end)
-        # What the Live Activity shows of a running turn (activity.py): a
-        # tool in use, a reply streaming, an approval answered.
-        # Prefer fail-open ``on_tool_start`` whenever elnox core exposes it so
-        # Live Activity never rides on the fail-closed ``pre_tool_call`` gate.
-        ctx.register_hook(_tool_start_hook(), _on_tool_start)
-        ctx.register_hook("post_tool_call", _on_tool_end)
-        ctx.register_hook("on_stream_start", _on_stream_start)
-        ctx.register_hook("post_approval_response", _on_approval_response)
-        # Approvals, questions and password prompts a person is asked (elnox
-        # 0.21.6+), except in app and desktop sessions a request watch sees.
-        ctx.register_hook("on_human_input_request", _on_human_input_request)
-        ctx.register_hook("on_human_input_resolved", _on_human_input_resolved)
-        # The prompts a gateway opens for a person, with the id that answers each
-        # (elnox with gateway.session_prompt_hooks): a gateway app session's waits.
-        # Registered only where elnox fires them: an older elnox warns about an
-        # unknown hook at every start, on every home this plugin is installed on.
-        if _SESSION_PROMPT_HOOKS:
-            ctx.register_hook("on_session_prompt", _on_session_prompt)
-            ctx.register_hook("on_session_prompt_settled", _on_session_prompt_settled)
+    ctx.on_unload(_on_unload)
+    ctx.register_hook("pre_api_request", _on_api_request)
+    ctx.register_hook("post_llm_call", _on_turn_reply)
+    ctx.register_hook("on_session_end", _on_session_end)
+    # Live Activity observes approved tool calls outside the policy gate.
+    ctx.register_hook("on_tool_start", _on_tool_start)
+    ctx.register_hook("post_tool_call", _on_tool_end)
+    ctx.register_hook("on_stream_start", _on_stream_start)
+    ctx.register_hook("post_approval_response", _on_approval_response)
+    # Gateway app sessions use prompt IDs the client can answer. Other surfaces
+    # report redacted human input requests through the general input hooks.
+    ctx.register_hook("on_human_input_request", _on_human_input_request)
+    ctx.register_hook("on_human_input_resolved", _on_human_input_resolved)
+    ctx.register_hook("on_session_prompt", _on_session_prompt)
+    ctx.register_hook("on_session_prompt_settled", _on_session_prompt_settled)

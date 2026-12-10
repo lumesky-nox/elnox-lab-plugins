@@ -52,7 +52,6 @@ def test_per_task_override_wins(_elnox_home):
 
 @pytest.mark.parametrize("given, expected", [
     ("python:3.12", "docker://python:3.12"),
-    ("nousresearch/hermes-sandbox:desktop", "docker://nousresearch/hermes-sandbox:desktop"),
     ("docker://python:3.12", "docker://python:3.12"),
     ("library://alpine:latest", "library://alpine:latest"),
     ("/images/tools.sif", "/images/tools.sif"),

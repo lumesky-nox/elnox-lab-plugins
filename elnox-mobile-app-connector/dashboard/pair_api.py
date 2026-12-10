@@ -64,7 +64,7 @@ def home(requested=None):
     root = get_default_elnox_root()
     if requested == "default":
         return root
-    if not PROFILE_ID_RE.match(requested):
+    if not PROFILE_ID_RE.fullmatch(requested):
         raise HTTPException(400, f"Invalid profile name '{requested}'.")
     if not named_profile_is_live(root / "profiles" / requested):
         raise HTTPException(404, f"Profile '{requested}' does not exist.")

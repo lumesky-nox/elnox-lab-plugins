@@ -11,7 +11,7 @@ MOVES = ("delete", "rename")
 
 
 def dead_named_home(root: Path, move: str) -> Path:
-    """Build ``<root>/.hermes/profiles/b``, then delete it (tombstone + rmtree) or rename it to ``c``;
+    """Build ``<root>/.elnox/profiles/b``, then delete it (tombstone + rmtree) or rename it to ``c``;
     return the old ``b`` path, which must stay absent after any write."""
     home = root / ".elnox" / "profiles" / "b"
     home.mkdir(parents=True)

@@ -17,7 +17,7 @@ from push_plugin import load_dashboard_api
 
 
 def load_api():
-    return load_dashboard_api("hermes_mobile_push_dashboard_api")
+    return load_dashboard_api("elnox_mobile_push_dashboard_api")
 
 
 RUNS = {
@@ -153,7 +153,7 @@ def fake_storage(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def api_without_hermes(monkeypatch, fake_storage):
+def api_without_elnox(monkeypatch, fake_storage):
     # No `gateway` package: the plugin falls back to the original sentinel.
     monkeypatch.setitem(sys.modules, "gateway", None)
     monkeypatch.setitem(sys.modules, "gateway.response_filters", None)
@@ -161,7 +161,7 @@ def api_without_hermes(monkeypatch, fake_storage):
 
 
 @pytest.fixture
-def api_with_hermes_rule(monkeypatch, fake_storage):
+def api_with_elnox_rule(monkeypatch, fake_storage):
     filters = types.ModuleType("gateway.response_filters")
     markers = ("[SILENT]", "SILENT", "NO_REPLY", "NO REPLY")
 
@@ -181,42 +181,42 @@ def api_with_hermes_rule(monkeypatch, fake_storage):
     return load_api()
 
 
-def test_hermes_rule_decides_which_automated_runs_were_silent(tmp_path, fake_storage, api_with_hermes_rule):
+def test_elnox_rule_decides_which_automated_runs_were_silent(tmp_path, fake_storage, api_with_elnox_rule):
     fake_storage.seed(tmp_path, RUNS)
     # A marker mid-sentence, a run that stopped on a tool row, a blank trailing assistant row,
     # a webhook that answered and any chat (silence there is not the autonomous rule) are all left out.
-    assert api_with_hermes_rule.push_api.silent_sessions(tmp_path) == ["cron_bills_1", "cron_bills_2", "webhook_1"]
+    assert api_with_elnox_rule.push_api.silent_sessions(tmp_path) == ["cron_bills_1", "cron_bills_2", "webhook_1"]
 
 
-def test_older_hermes_falls_back_to_the_bracketed_sentinel(tmp_path, fake_storage, api_without_hermes):
+def test_older_elnox_falls_back_to_the_bracketed_sentinel(tmp_path, fake_storage, api_without_elnox):
     fake_storage.seed(tmp_path, RUNS)
-    assert api_without_hermes.push_api.silent_sessions(tmp_path) == ["cron_bills_1", "cron_bills_2"]
+    assert api_without_elnox.push_api.silent_sessions(tmp_path) == ["cron_bills_1", "cron_bills_2"]
 
 
-def test_limit_takes_the_newest_runs(tmp_path, fake_storage, api_with_hermes_rule):
+def test_limit_takes_the_newest_runs(tmp_path, fake_storage, api_with_elnox_rule):
     fake_storage.seed(tmp_path, RUNS)
-    assert api_with_hermes_rule.push_api.silent_sessions(tmp_path, limit=1) == ["cron_bills_1"]
+    assert api_with_elnox_rule.push_api.silent_sessions(tmp_path, limit=1) == ["cron_bills_1"]
 
 
-def test_rewound_rows_do_not_count(tmp_path, fake_storage, api_with_hermes_rule):
+def test_rewound_rows_do_not_count(tmp_path, fake_storage, api_with_elnox_rule):
     fake_storage.seed(tmp_path, {
         "cron_x": ("cron", [("user", "Run", True), ("assistant", "[SILENT]", True), ("assistant", "Found it", False)], 1),
     })
-    assert api_with_hermes_rule.push_api.silent_sessions(tmp_path) == ["cron_x"]
+    assert api_with_elnox_rule.push_api.silent_sessions(tmp_path) == ["cron_x"]
 
 
-def test_trailing_system_rows_page_back_to_last_conversation_row(tmp_path, fake_storage, api_with_hermes_rule):
+def test_trailing_system_rows_page_back_to_last_conversation_row(tmp_path, fake_storage, api_with_elnox_rule):
     # Six trailing system rows force a second page (page size = 4) before reaching [SILENT].
     messages = [("user", "Run"), ("assistant", "[SILENT]")] + [("system", f"note {i}") for i in range(6)]
     fake_storage.seed(tmp_path, {"cron_paged": ("cron", messages, 1)})
-    assert api_with_hermes_rule.push_api.silent_sessions(tmp_path) == ["cron_paged"]
+    assert api_with_elnox_rule.push_api.silent_sessions(tmp_path) == ["cron_paged"]
 
 
-def test_missing_store_is_empty(tmp_path, fake_storage, api_with_hermes_rule):
-    assert api_with_hermes_rule.push_api.silent_sessions(tmp_path / "missing") == []
+def test_missing_store_is_empty(tmp_path, fake_storage, api_with_elnox_rule):
+    assert api_with_elnox_rule.push_api.silent_sessions(tmp_path / "missing") == []
 
 
-def test_route_validates_the_profile_and_reads_its_store(tmp_path, monkeypatch, fake_storage, api_with_hermes_rule):
+def test_route_validates_the_profile_and_reads_its_store(tmp_path, monkeypatch, fake_storage, api_with_elnox_rule):
     aria = tmp_path / "profiles" / "aria"
     aria.mkdir(parents=True)
     (aria / "config.yaml").write_text("{}\n")
@@ -225,7 +225,7 @@ def test_route_validates_the_profile_and_reads_its_store(tmp_path, monkeypatch, 
     monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
 
     app = FastAPI()
-    app.include_router(api_with_hermes_rule.router)
+    app.include_router(api_with_elnox_rule.router)
     client = TestClient(app)
     assert client.get("/sessions/silent").json() == {"silent": ["cron_bills_1", "cron_bills_2", "webhook_1"]}
     # A profile with no store yet has no silent runs.
@@ -236,12 +236,12 @@ def test_route_validates_the_profile_and_reads_its_store(tmp_path, monkeypatch, 
 
 
 def test_an_unreadable_store_answers_503_without_store_error_text(
-    tmp_path, monkeypatch, caplog, fake_storage, api_with_hermes_rule,
+    tmp_path, monkeypatch, caplog, fake_storage, api_with_elnox_rule,
 ):
     fake_storage.break_store(tmp_path, _FakePersistenceError("file is not a database"))
     monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
     app = FastAPI()
-    app.include_router(api_with_hermes_rule.router)
+    app.include_router(api_with_elnox_rule.router)
     response = TestClient(app).get("/sessions/silent")
     assert response.status_code == 503
     assert response.json() == {"detail": "The session store could not be read; try again."}

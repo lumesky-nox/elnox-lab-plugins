@@ -17,9 +17,9 @@ PLUGIN_ROOT = TESTS_DIR.parent
 # temporary elnox home would leave tempfile aimed at a directory deleted with that home. Drop a
 # value elnox itself exported (ELNOX_SCRATCH_DIR marks it), then pin the system default so the
 # import-time redirect stays a no-op for the whole run.
-_HERMES_EXPORTED_TMP = os.environ.pop("ELNOX_SCRATCH_DIR", "")
+_ELNOX_EXPORTED_TMP = os.environ.pop("ELNOX_SCRATCH_DIR", "")
 for _key in ("TMPDIR", "TMP", "TEMP"):
-    if _HERMES_EXPORTED_TMP and os.environ.get(_key, "").strip() == _HERMES_EXPORTED_TMP:
+    if _ELNOX_EXPORTED_TMP and os.environ.get(_key, "").strip() == _ELNOX_EXPORTED_TMP:
         del os.environ[_key]
 tempfile.tempdir = None
 os.environ.setdefault("TMPDIR", tempfile.gettempdir())

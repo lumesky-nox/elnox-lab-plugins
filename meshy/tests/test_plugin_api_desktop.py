@@ -24,11 +24,11 @@ _MODELS = ("glb", "gltf", "fbx", "obj", "stl", "usdz", "3mf")
 
 @pytest.fixture
 def api(tmp_path, monkeypatch):
-    home, hermes = tmp_path / "home", tmp_path / "hermes"
-    data = hermes / "plugin-data" / "agent-plugin-meshy"
+    home, elnox = tmp_path / "home", tmp_path / "elnox"
+    data = elnox / "plugin-data" / "agent-plugin-meshy"
     for d in (home, data, tmp_path / "outside"):
         d.mkdir(parents=True)
-    monkeypatch.setenv("ELNOX_HOME", str(hermes))
+    monkeypatch.setenv("ELNOX_HOME", str(elnox))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     monkeypatch.setenv("MESHY_API_KEY", "msy-test-not-a-real-key")
 
@@ -127,7 +127,7 @@ def test_file_serves_new_formats_inside_roots_only(api):
 
 def _electron_multipart(filename: str, data: bytes) -> tuple[bytes, str]:
     """The exact body apps/desktop/electron/main.ts::multipartBody builds for ctx.rest(..., { upload })."""
-    boundary = "----hermes-0123456789abcdef01234567"
+    boundary = "----elnox-0123456789abcdef01234567"
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
             "Content-Type: application/octet-stream\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
     return body, f"multipart/form-data; boundary={boundary}"

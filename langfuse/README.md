@@ -20,7 +20,7 @@ were.
 
 ## Install
 
-From the upstream plugin catalog:
+Install from this repository with the elnox CLI.
 
 ```bash
 elnox plugins install lumesky-nox/elnox-lab-plugins#langfuse

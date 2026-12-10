@@ -38,14 +38,14 @@ ALL_DEVICE_TOOLS = {
 }
 
 
-def _has_hermes_discovery():
+def _has_elnox_discovery():
     try:
         return importlib.util.find_spec("model_tools") is not None
     except Exception:
         return False
 
 
-def _stub_hermes_home(monkeypatch, home):
+def _stub_elnox_home(monkeypatch, home):
     bound = [None]
     constants = types.ModuleType("elnox_constants")
     constants.get_elnox_home = lambda: Path(bound[-1] or home)
@@ -66,11 +66,11 @@ def _stub_hermes_home(monkeypatch, home):
 
 
 def test_all_device_tools_gate_on_paired_device_without_creating_bridge_db(tmp_path, monkeypatch):
-    plugin = load_device_package("hermes_mobile_gating_unit")
-    bridge = sys.modules["hermes_mobile_gating_unit.bridge"]
+    plugin = load_device_package("elnox_mobile_gating_unit")
+    bridge = sys.modules["elnox_mobile_gating_unit.bridge"]
     home = tmp_path / "fresh-home"
     home.mkdir()
-    _stub_hermes_home(monkeypatch, home)
+    _stub_elnox_home(monkeypatch, home)
 
     tools = {}
 
@@ -105,8 +105,8 @@ def test_all_device_tools_gate_on_paired_device_without_creating_bridge_db(tmp_p
 
 
 def test_readonly_device_check_handles_empty_db_and_does_not_block_on_writer(tmp_path):
-    plugin = load_device_package("hermes_mobile_gating_readonly")
-    bridge = sys.modules["hermes_mobile_gating_readonly.bridge"]
+    plugin = load_device_package("elnox_mobile_gating_readonly")
+    bridge = sys.modules["elnox_mobile_gating_readonly.bridge"]
 
     # Missing file -> [] and file is not created.
     missing = tmp_path / "missing" / "bridge.db"
@@ -139,9 +139,9 @@ def test_readonly_device_check_handles_empty_db_and_does_not_block_on_writer(tmp
 
 
 def test_a_briefly_locked_store_keeps_a_paired_phones_tools(tmp_path, monkeypatch):
-    plugin = load_device_package("hermes_mobile_gating_locked")
-    bridge = sys.modules["hermes_mobile_gating_locked.bridge"]
-    _stub_hermes_home(monkeypatch, tmp_path)
+    plugin = load_device_package("elnox_mobile_gating_locked")
+    bridge = sys.modules["elnox_mobile_gating_locked.bridge"]
+    _stub_elnox_home(monkeypatch, tmp_path)
     store = bridge.open_store(tmp_path)
     store.register("phone", "Phone", ["location.read"], TOKEN)
     store_file = bridge.store_path(tmp_path)
@@ -161,9 +161,9 @@ def test_a_briefly_locked_store_keeps_a_paired_phones_tools(tmp_path, monkeypatc
 
 def test_a_device_sharing_nothing_offers_no_tools(tmp_path, monkeypatch):
     """A paired row with empty grants (nothing enabled in Device Access) is not a usable phone."""
-    plugin = load_device_package("hermes_mobile_gating_empty_grants")
-    bridge = sys.modules["hermes_mobile_gating_empty_grants.bridge"]
-    _stub_hermes_home(monkeypatch, tmp_path)
+    plugin = load_device_package("elnox_mobile_gating_empty_grants")
+    bridge = sys.modules["elnox_mobile_gating_empty_grants.bridge"]
+    _stub_elnox_home(monkeypatch, tmp_path)
     store = bridge.open_store(tmp_path)
     store.register("phone", "Phone", [], TOKEN)
     assert plugin.has_paired_device() is False
@@ -173,9 +173,9 @@ def test_a_device_sharing_nothing_offers_no_tools(tmp_path, monkeypatch):
 
 def test_an_unreadable_store_is_not_a_paired_phone(tmp_path, monkeypatch):
     """Only a busy or locked store keeps the tools; any other sqlite error hides them."""
-    plugin = load_device_package("hermes_mobile_gating_unreadable")
-    bridge = sys.modules["hermes_mobile_gating_unreadable.bridge"]
-    _stub_hermes_home(monkeypatch, tmp_path)
+    plugin = load_device_package("elnox_mobile_gating_unreadable")
+    bridge = sys.modules["elnox_mobile_gating_unreadable.bridge"]
+    _stub_elnox_home(monkeypatch, tmp_path)
     store_file = bridge.store_path(tmp_path)
     store_file.parent.mkdir(parents=True)
     foreign = sqlite3.connect(store_file)
@@ -231,8 +231,8 @@ os._exit(0)
 """
 
 
-@pytest.mark.skipif(not _has_hermes_discovery(), reason="needs an elnox checkout on PYTHONPATH")
-def test_hermes_discovery_offers_zero_device_tools_until_a_device_is_paired(tmp_path):
+@pytest.mark.skipif(not _has_elnox_discovery(), reason="needs an elnox checkout on PYTHONPATH")
+def test_elnox_discovery_offers_zero_device_tools_until_a_device_is_paired(tmp_path):
     home = tmp_path / "home"
     home.mkdir(parents=True)
     (home / "config.yaml").write_text(f"plugins:\n  enabled: [{PLUGIN_NAME}]\n")

@@ -2,8 +2,6 @@
 platform hint, the env bridge, the local strings, and the inert guard on cores that still bundle Feishu."""
 
 import importlib
-import logging
-import types
 
 import pytest
 
@@ -26,23 +24,9 @@ class _Ctx:
 
 def _register(monkeypatch):
     register_mod = importlib.import_module("feishu_plugin.register")
-    monkeypatch.setattr(register_mod, "core_ships_feishu", lambda: False)
     ctx = _Ctx()
     register_mod.register(ctx)
     return ctx
-
-
-def _fake_core(monkeypatch, root):
-    register_mod = importlib.import_module("feishu_plugin.register")
-
-    (root / "plugins" / "platforms").mkdir(parents=True, exist_ok=True)
-    (root / "tools").mkdir(exist_ok=True)
-    packages = {
-        "plugins.platforms": types.SimpleNamespace(__path__=[str(root / "plugins" / "platforms")]),
-        "tools": types.SimpleNamespace(__path__=[str(root / "tools")]),
-    }
-    monkeypatch.setattr(register_mod.importlib, "import_module", packages.__getitem__)
-    return register_mod
 
 
 def test_registers_both_toolsets_through_the_plugin_api(monkeypatch):
@@ -145,29 +129,3 @@ def test_every_language_carries_every_key():
 
     assert len(_MESSAGES) == 17
     assert all(set(table) == set(_MESSAGES["en"]) for table in _MESSAGES.values())
-
-
-def test_inert_when_core_still_ships_feishu(monkeypatch, caplog):
-    register_mod = importlib.import_module("feishu_plugin.register")
-
-    monkeypatch.setattr(register_mod, "core_ships_feishu", lambda: True)
-    ctx = _Ctx()
-    with caplog.at_level(logging.DEBUG, logger=register_mod.logger.name):
-        register_mod.register(ctx)
-    assert ctx.kwargs is None and ctx.tools == []
-    assert {r.levelno for r in caplog.records if "stays inactive" in r.getMessage()} == {logging.DEBUG}
-    assert [r.getMessage() for r in caplog.records if "stays inactive" in r.getMessage()] == [
-        "feishu: this elnox core still ships Feishu built in; the plugin stays inactive until core drops it"]
-
-
-@pytest.mark.parametrize("rel", ["plugins/platforms/feishu/__init__.py", "tools/feishu_doc_tool.py"])
-def test_core_ships_feishu_detects_each_bundled_path(tmp_path, monkeypatch, rel):
-    (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_path / rel).write_text("")
-    assert _fake_core(monkeypatch, tmp_path).core_ships_feishu() is True
-
-
-def test_core_ships_feishu_ignores_a_leftover_cache_dir(tmp_path, monkeypatch):
-    """An update that deleted the bundled files can leave ``plugins/platforms/feishu/__pycache__``."""
-    (tmp_path / "plugins" / "platforms" / "feishu" / "__pycache__").mkdir(parents=True)
-    assert _fake_core(monkeypatch, tmp_path).core_ships_feishu() is False

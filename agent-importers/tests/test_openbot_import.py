@@ -110,7 +110,7 @@ def test_openbot_agents_become_paused_cron_jobs_skills_memories_and_mcp(tmp_path
     assert "mcp_servers.notes.env.NOTES_API_KEY" in out and "mcp_servers.remote.headers.Authorization" in out
 
 
-def test_every_openbot_schedule_shape_maps_to_a_hermes_schedule():
+def test_every_openbot_schedule_shape_maps_to_a_elnox_schedule():
     cases = {
         json.dumps({"kind": "hourly", "minute": 15}): "15 * * * *",
         json.dumps({"kind": "daily", "time": "07:05"}): "5 7 * * *",

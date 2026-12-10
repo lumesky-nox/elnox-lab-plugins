@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 from push_plugin import load_device_package
 
-plugin = load_device_package("hermes_mobile_access_refresh")
-bridge = sys.modules["hermes_mobile_access_refresh.bridge"]
-spec = types.SimpleNamespace(name="hermes_mobile_access_refresh")
+plugin = load_device_package("elnox_mobile_access_refresh")
+bridge = sys.modules["elnox_mobile_access_refresh.bridge"]
+spec = types.SimpleNamespace(name="elnox_mobile_access_refresh")
 
 
 @pytest.mark.parametrize("poll", [False, True])

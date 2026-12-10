@@ -1,4 +1,4 @@
-"""Tests for the OpenClaw→Hermes migration hardening features (ported from core's
+"""Tests for the OpenClaw→elnox migration hardening features (ported from core's
 ``tests/skills/test_openclaw_migration_hardening.py``).
 
 Covers the changes in the "claw migrate hardening" PR:
@@ -62,7 +62,7 @@ def test_redact_is_recursive():
 
 def test_redact_preserves_non_secret_keys_and_values():
     mod = _load()
-    input_data = {"name": "hermes", "count": 42, "tags": ["a", "b"]}
+    input_data = {"name": "elnox", "count": 42, "tags": ["a", "b"]}
     out = mod.redact_migration_value(input_data)
     assert out == input_data
 

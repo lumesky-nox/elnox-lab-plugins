@@ -188,8 +188,7 @@ class GoogleAccountProfile(ProviderProfile):
 
 google_ai_ultra = GoogleAccountProfile(
     name="google-ai-ultra",
-    # Silent backward-compatible aliases so existing configs keep resolving without surfacing legacy names.
-    aliases=("google-account", "solstice", "solstice-oauth"),
+    aliases=("google-account",),
     display_name="Google AI Ultra plan",
     description="Sign in with Google (AI Ultra)",
     signup_url=USER_GUIDE_URL,
@@ -218,9 +217,6 @@ google_ai_ultra = GoogleAccountProfile(
     registry_after="router.com",
 )
 
-# Silent compatibility export for package __init__.py.
-solstice = google_ai_ultra
-
 __all__ = [
     "ACCOUNT_CARD",
     "FALLBACK_MODELS",
@@ -233,5 +229,4 @@ __all__ = [
     "GoogleAccountProfile",
     "current_model_id",
     "google_ai_ultra",
-    "solstice",
 ]

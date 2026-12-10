@@ -39,8 +39,8 @@ def test_persistent_instance_is_hardened_limited_and_mounts_read_only(started):
     assert start[:6] == ["/usr/bin/apptainer", "instance", "start", "--containall", "--no-home", "--cleanenv"]
     assert start[start.index("--overlay") + 1] == str(env._overlay_dir)
     assert "--writable-tmpfs" not in start
-    assert "/h/creds.json:/root/.hermes/creds.json:ro" in start
-    assert "/h/skills:/root/.hermes/skills:ro" in start
+    assert "/h/creds.json:/root/.elnox/creds.json:ro" in start
+    assert "/h/skills:/root/.elnox/skills:ro" in start
     assert start[start.index("--memory") + 1] == "4096M"
     assert start[start.index("--cpus") + 1] == "2"
     assert start[-1] == env.instance_id

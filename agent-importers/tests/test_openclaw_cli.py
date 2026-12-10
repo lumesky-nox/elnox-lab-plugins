@@ -1,4 +1,4 @@
-"""OpenClaw migration commands (``hermes import-agent openclaw`` / ``hermes claw``), ported from core's
+"""OpenClaw migration commands (``elnox import-agent openclaw`` / ``elnox claw``), ported from core's
 ``tests/elnox_cli/test_claw.py``."""
 
 import subprocess
@@ -142,7 +142,7 @@ class TestMigrateCommand:
         """The 'full' preset must NOT auto-enable migrate_secrets.
 
         Users have to opt in to secret import explicitly via --migrate-secrets, even under the
-        'full' preset. This mirrors OpenClaw's migrate-hermes posture (two-phase import) and
+        'full' preset. This mirrors OpenClaw's migrate-elnox posture (two-phase import) and
         prevents a 'full' run from silently copying API keys.
         """
         openclaw_dir = tmp_path / ".openclaw"

@@ -34,14 +34,14 @@ def test_plugin_manifest_and_zero_python_dependencies():
 def test_discovery_registers_gemini_and_google_ai_ultra(tmp_path, monkeypatch):
     import providers
 
-    home = tmp_path / "hermes-home"
+    home = tmp_path / "elnox-home"
     installed = home / "plugins" / "google"
     shutil.copytree(PLUGIN_ROOT, installed, ignore=shutil.ignore_patterns("tests", "__pycache__"))
     monkeypatch.setenv("ELNOX_HOME", str(home))
     (home / "config.yaml").write_text("plugins:\n  enabled:\n    - google\n", encoding="utf-8")
 
     for mod_name in tuple(sys.modules):
-        if mod_name.startswith("_hermes_user_provider_"):
+        if mod_name.startswith("_elnox_user_provider_"):
             monkeypatch.delitem(sys.modules, mod_name)
     monkeypatch.setattr(providers, "_REGISTRY", {})
     monkeypatch.setattr(providers, "_ALIASES", {})
@@ -53,7 +53,6 @@ def test_discovery_registers_gemini_and_google_ai_ultra(tmp_path, monkeypatch):
     ultra = providers.get_provider_profile("google-ai-ultra")
     assert gemini is not None and gemini.name == "gemini"
     assert ultra is not None and ultra.name == "google-ai-ultra"
-    assert providers.get_provider_profile("solstice") is ultra
     assert providers.get_provider_profile("google-account") is ultra
 
 

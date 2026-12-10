@@ -10,7 +10,7 @@ the report so you can see what was ruled out and why.
 
 ## Install
 
-You need a host meeting the upstream Hermes version floor of 0.21.5 or later and Python 3.11 or later.
+You need elnox 0.21.5 or later and Python 3.11 or later.
 
 ```sh
 elnox plugins install lumesky-nox/elnox-lab-plugins#elnox-security --enable
@@ -214,7 +214,7 @@ The `/security` chat command supports `status`,
 can allow testing of a running app. The agent's tools can't grant that
 permission.
 
-From a terminal, use `hermes security-review ...` or
+From a terminal, use `elnox security-review ...` or
 `python -m elnox_security ...`. Run either with `--help` to list the
 subcommands. For example:
 

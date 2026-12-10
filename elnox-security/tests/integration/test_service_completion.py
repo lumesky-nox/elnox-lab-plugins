@@ -65,7 +65,7 @@ def test_real_http_grant_budget_and_concurrent_owner_isolation(tmp_path):
         server.shutdown(); server.server_close(); thread.join(timeout=5)
 
 
-def test_config_context_and_importable_hermes_state(tmp_path, monkeypatch):
+def test_config_context_and_importable_elnox_state(tmp_path, monkeypatch):
     import os
     import sys
     import types
@@ -86,7 +86,7 @@ def test_config_context_and_importable_hermes_state(tmp_path, monkeypatch):
         assert resolve_data_dir() == tmp_path / label / 'plugin-data/elnox-security'
 
 
-def test_standalone_data_dir_matches_hermes_plugin_state(tmp_path, monkeypatch):
+def test_standalone_data_dir_matches_elnox_plugin_state(tmp_path, monkeypatch):
     # The standalone CLI must write where agent tools (ctx.state) and the dashboard read.
     import os
     import sys
@@ -96,7 +96,7 @@ def test_standalone_data_dir_matches_hermes_plugin_state(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, 'elnox_cli.plugins_state', None)
     fallback = resolve_data_dir()
     assert fallback == tmp_path / 'plugin-data' / data_namespace()
-    agent = Path(os.environ.get('ELNOX_AGENT_SRC', Path.home() / '.hermes' / 'hermes-agent'))
+    agent = Path(os.environ.get('ELNOX_AGENT_REPO', Path.home() / '.elnox' / 'elnox-agent'))
     if not (agent / 'elnox_cli' / 'plugins_manifest.py').is_file():
         pytest.skip('elnox source not available')
     monkeypatch.syspath_prepend(str(agent))

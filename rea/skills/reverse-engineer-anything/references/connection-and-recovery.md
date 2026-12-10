@@ -70,7 +70,7 @@ deadline. A query that still runs past 1000 seconds times out; explain the
 limit, and offer a native `mcp_servers.rea` entry with a larger `timeout` only
 if the user wants to wait longer.
 
-Distinguish REA's structured `provider_timeout` from a Hermes/client timeout.
+Distinguish REA's structured `provider_timeout` from an elnox client timeout.
 The client deadline must exceed the backend startup deadline so the backend can
 finish and return its result. If a user's same-name `mcp_servers.rea` entry
 replaces the plugin configuration, it must retain the pinned launch command,

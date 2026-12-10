@@ -16,9 +16,7 @@ as the gateway; a sink that already delivered for that meeting is updated (Notio
 > **Tested with stand-ins only.** No real Microsoft 365 tenant, Notion workspace or Linear team has been
 > exercised. See [What the tests cover](#what-the-tests-cover) before relying on a sink or on replay.
 
-**Formerly built into Hermes core.** Upstream migration behavior: `hermes update` (or
-the first start after updating) installs and enables this plugin for every profile that had
-`teams_pipeline` enabled. Config, credentials and the job store stay where they were.
+Originally bundled with Hermes core. Install it explicitly in elnox and enable it for the profiles that use it.
 
 ## Install
 

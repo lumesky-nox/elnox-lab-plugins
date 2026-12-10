@@ -54,7 +54,7 @@ def git_repo(path):
 @pytest.fixture(autouse=True)
 def home_inside_a_repo(tmp_path, monkeypatch):
     """The tempdir fallbacks below run when the profile's home sits inside a git repo (a dotfiles home)."""
-    home = git_repo(tmp_path / "dotfiles") / "hermes-home"
+    home = git_repo(tmp_path / "dotfiles") / "elnox-home"
     home.mkdir()
     monkeypatch.setenv("ELNOX_HOME", str(home))
     return home
@@ -66,7 +66,7 @@ def own_folder(home):
 
 def test_native_runs_in_the_profiles_own_folder_with_no_parent_repo(tmp_path, monkeypatch):
     """#385: native's environment block names its cwd and git state; a tempdir under a repo said `true`."""
-    home = tmp_path / "hermes-home"
+    home = tmp_path / "elnox-home"
     home.mkdir()
     if any(os.path.lexists(p / ".git") for p in (home, *home.parents)):
         pytest.skip("this host's temp root sits inside a git repo")

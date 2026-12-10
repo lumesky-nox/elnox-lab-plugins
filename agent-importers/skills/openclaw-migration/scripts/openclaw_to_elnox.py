@@ -318,7 +318,7 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
-def is_hermes_seeded_soul(text: str) -> bool:
+def is_elnox_seeded_soul(text: str) -> bool:
     """elnox writes its default SOUL.md into every new home, so a fresh install always has one. Still
     holding that default (or an older seed), it carries nothing the user wrote and OpenClaw's persona
     can replace it. Outside elnox (the script run on its own) nothing counts as seeded."""
@@ -546,7 +546,7 @@ def backup_existing(path: Path, backup_root: Path) -> Optional[Path]:
 #
 # Case-preserving: ``OpenClaw`` → ``elnox`` (prose), but lowercase matches
 # like ``openclaw`` → ``elnox`` (so filesystem paths like ``~/.openclaw``
-# become ``~/.elnox`` — the default elnox home — not the broken ``~/.Hermes``).
+# become ``~/.elnox`` — the default elnox home).
 _REBRAND_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r'\bOpen[\s-]?Claw\b', re.IGNORECASE), 'elnox'),
     (re.compile(r'\bClawdBot\b', re.IGNORECASE), 'elnox'),
@@ -560,8 +560,7 @@ def _case_preserving_replacement(replacement: str):
 
     Keeps ``OpenClaw`` → ``elnox`` but maps ``openclaw`` → ``elnox`` so a
     filesystem path like ``~/.openclaw/config.yaml`` rewrites to
-    ``<elnox-home>/config.yaml`` (the real elnox home) instead of the broken
-    ``~/.Hermes/config.yaml``.
+    ``<elnox-home>/config.yaml``.
     """
     def _sub(match: re.Match[str]) -> str:
         matched = match.group(0)
@@ -1315,7 +1314,7 @@ class Migrator:
             return
         destination = self.target_root / "SOUL.md"
         self.copy_file(source, destination, kind="soul", transform=rebrand_text,
-                       replaceable=destination.is_file() and is_hermes_seeded_soul(read_text(destination)))
+                       replaceable=destination.is_file() and is_elnox_seeded_soul(read_text(destination)))
 
     def migrate_workspace_agents(self) -> None:
         source = self.source_candidate(
@@ -1809,10 +1808,10 @@ class Migrator:
             "ZAI_API_KEY": "ZAI_API_KEY",
             "MINIMAX_API_KEY": "MINIMAX_API_KEY",
         }
-        for oc_key, hermes_key in env_key_mapping.items():
+        for oc_key, elnox_key in env_key_mapping.items():
             val = openclaw_env.get(oc_key, "").strip()
-            if val and hermes_key not in secret_additions:
-                secret_additions[hermes_key] = val
+            if val and elnox_key not in secret_additions:
+                secret_additions[elnox_key] = val
 
         # Check the openclaw.json "env" sub-object — some OpenClaw setups
         # store API keys here instead of in a separate .env file.
@@ -1824,10 +1823,10 @@ class Migrator:
             if isinstance(env_vars, dict):
                 sources.append(env_vars)
             for src in sources:
-                for oc_key, hermes_key in env_key_mapping.items():
+                for oc_key, elnox_key in env_key_mapping.items():
                     val = src.get(oc_key)
-                    if isinstance(val, str) and val.strip() and hermes_key not in secret_additions:
-                        secret_additions[hermes_key] = val.strip()
+                    if isinstance(val, str) and val.strip() and elnox_key not in secret_additions:
+                        secret_additions[elnox_key] = val.strip()
 
         # Check per-agent auth-profiles.json for additional credentials
         auth_profiles_path = self.source_root / "agents" / "main" / "agent" / "auth-profiles.json"
@@ -2785,16 +2784,16 @@ class Migrator:
         if discord_cfg:
             elnox_cfg_path = self.target_root / "config.yaml"
             elnox_cfg = load_yaml_file(elnox_cfg_path)
-            discord_hermes = elnox_cfg.get("discord") or {}
+            discord_elnox = elnox_cfg.get("discord") or {}
             changed = False
             if "requireMention" in discord_cfg:
-                discord_hermes["require_mention"] = discord_cfg["requireMention"]
+                discord_elnox["require_mention"] = discord_cfg["requireMention"]
                 changed = True
             if discord_cfg.get("autoThread") is not None:
-                discord_hermes["auto_thread"] = discord_cfg["autoThread"]
+                discord_elnox["auto_thread"] = discord_cfg["autoThread"]
                 changed = True
             if changed and self.execute:
-                elnox_cfg["discord"] = discord_hermes
+                elnox_cfg["discord"] = discord_elnox
                 dump_yaml_file(elnox_cfg_path, elnox_cfg)
 
         # Archive complex channel configs (group settings, thread bindings, etc.)
@@ -2827,19 +2826,19 @@ class Migrator:
 
         elnox_cfg_path = self.target_root / "config.yaml"
         elnox_cfg = load_yaml_file(elnox_cfg_path)
-        browser_hermes = elnox_cfg.get("browser") or {}
+        browser_elnox = elnox_cfg.get("browser") or {}
         changed = False
 
         # Map fields that have elnox equivalents
         if browser.get("cdpUrl"):
-            browser_hermes["cdp_url"] = browser["cdpUrl"]
+            browser_elnox["cdp_url"] = browser["cdpUrl"]
             changed = True
         if browser.get("headless") is not None:
-            browser_hermes["headless"] = browser["headless"]
+            browser_elnox["headless"] = browser["headless"]
             changed = True
 
         if changed:
-            elnox_cfg["browser"] = browser_hermes
+            elnox_cfg["browser"] = browser_elnox
             if self.execute:
                 self.maybe_backup(elnox_cfg_path)
                 dump_yaml_file(elnox_cfg_path, elnox_cfg)
@@ -2917,13 +2916,13 @@ class Migrator:
         mode = (exec_approvals.get("mode") if isinstance(exec_approvals, dict) else None) or approvals.get("mode") or approvals.get("defaultMode")
         if mode:
             mode_map = {"auto": "off", "always": "manual", "smart": "smart", "manual": "manual"}
-            hermes_mode = mode_map.get(mode, "manual")
-            elnox_cfg.setdefault("approvals", {})["mode"] = hermes_mode
+            elnox_mode = mode_map.get(mode, "manual")
+            elnox_cfg.setdefault("approvals", {})["mode"] = elnox_mode
             if self.execute:
                 self.maybe_backup(elnox_cfg_path)
                 dump_yaml_file(elnox_cfg_path, elnox_cfg)
             self.record("approvals-config", "openclaw.json approvals.mode",
-                        "config.yaml approvals.mode", "migrated", f"Mapped '{mode}' -> '{hermes_mode}'")
+                        "config.yaml approvals.mode", "migrated", f"Mapped '{mode}' -> '{elnox_mode}'")
 
         # Archive full approvals config
         if len(approvals) > 1 and self.archive_dir:

@@ -1005,15 +1005,10 @@ def _expired_pool_session_label(provider: str) -> Optional[str]:
     return None
 
 
-def _has_legacy_pilot_credentials(provider: str, account_store: GoogleAccountStore) -> bool:
-    """Detect legacy pilot rows (``credential_pool['solstice']`` or non-DPoP rows in *provider*)."""
+def _has_credentials_without_dpop(provider: str, account_store: GoogleAccountStore) -> bool:
+    """Detect rows for the active provider that cannot complete direct OAuth."""
     from agent.credential_pool import load_pool
 
-    try:
-        if load_pool("solstice").entries():
-            return True
-    except (ImportError, OSError, RuntimeError, ValueError):
-        logger.debug("Skipping legacy solstice pool check", exc_info=True)
     try:
         entries = load_pool(provider).entries()
     except (ImportError, OSError, RuntimeError, ValueError):
@@ -1116,9 +1111,9 @@ def google_auth_handler(
                         "(Google sign-in grants expire after 7 days). "
                         "Run `elnox auth add google-ai-ultra` to sign in again."
                     )
-                elif _has_legacy_pilot_credentials(provider, account_store):
+                elif _has_credentials_without_dpop(provider, account_store):
                     print(
-                        f"{provider}: legacy pilot session detected (missing device DPoP key). "
+                        f"{provider}: sign-in requires a new device DPoP key. "
                         "Run `elnox auth add google-ai-ultra` to sign in again with your Google AI Ultra plan."
                     )
                 else:
@@ -1332,34 +1327,3 @@ def google_disconnect_account(
         return disconnect_google_account(sub=sub, store=account_store, provider=provider, http_post=http_post)
 
     return disconnect
-
-
-# ── Backward-compatible shims for existing callers during transition ───────────────────────────────
-
-def discover_client() -> dict[str, str]:
-    """Return the direct Google Desktop OAuth client config (replaces legacy portal brokerage)."""
-    return {
-        "client_id": desktop_client_id(),
-        "authorize_url": GOOGLE_AUTHORIZE_URL,
-        "scope": " ".join(GOOGLE_OAUTH_SCOPES),
-    }
-
-
-def broker_token_request(grant: Mapping[str, str]) -> Mapping[str, Any]:
-    """Backward-compatible ``OAuthPKCEConfig.token_request`` entrypoint routed to direct DPoP OAuth."""
-    grant_type = grant.get("grant_type")
-    if grant_type == "authorization_code":
-        result = exchange_authorization_code(
-            code=grant["code"],
-            code_verifier=grant["code_verifier"],
-            redirect_uri=grant["redirect_uri"],
-            expected_nonce=grant.get("nonce") or None,
-        )
-        return {**result, "refresh_token": result["pool_refresh_token"]}
-    if grant_type == "refresh_token":
-        result = refresh_access_token(
-            refresh_token=grant.get("refresh_token"),
-            sub=grant.get("sub") or None,
-        )
-        return {**result, "refresh_token": result["pool_refresh_token"]}
-    raise _err(f"Unsupported OAuth grant_type: {grant_type!r}", "unsupported_grant_type")

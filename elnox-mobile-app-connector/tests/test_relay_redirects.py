@@ -123,7 +123,7 @@ def test_an_activity_report_never_takes_the_install_key_through_a_redirect(redir
 
 def test_a_device_wake_never_takes_the_install_key_through_a_redirect(monkeypatch, redirecting_relay, opener_mode):
     relay, elsewhere = redirecting_relay
-    plugin = load_device_package("hermes_mobile_redirect_wake_plugin")
+    plugin = load_device_package("elnox_mobile_redirect_wake_plugin")
     settings = plugin._pairing.RelaySettings(relay_url=relay.url, raw_relay_url=relay.url, install_key=INSTALL_KEY,
                                              url_refused=False, source="environment", env_has_url=True,
                                              env_has_key=True)
@@ -135,7 +135,7 @@ def test_a_device_wake_never_takes_the_install_key_through_a_redirect(monkeypatc
         assert answer.startswith("Background refresh unavailable")
 
 
-def test_a_relay_answering_directly_still_works_without_hermes(monkeypatch, no_proxy):
+def test_a_relay_answering_directly_still_works_without_elnox(monkeypatch, no_proxy):
     monkeypatch.setitem(sys.modules, "elnox_cli.urllib_security", None)
     relay = _Server(lambda path: (200, {}))
     try:
@@ -149,7 +149,7 @@ def test_a_relay_answering_directly_still_works_without_hermes(monkeypatch, no_p
         relay.close()
 
 
-def test_hermes_credentialed_opener_is_used_when_present(monkeypatch):
+def test_elnox_credentialed_opener_is_used_when_present(monkeypatch):
     activity = load_activity()
     calls = []
     fake = type(sys)("elnox_cli.urllib_security")

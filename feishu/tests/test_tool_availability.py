@@ -45,7 +45,6 @@ def model_tool_names(monkeypatch, tmp_path):
     monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "default"))
     (tmp_path / "default").mkdir()
     register_mod = importlib.import_module("feishu_plugin.register")
-    monkeypatch.setattr(register_mod, "core_ships_feishu", lambda: False)
     for name in FEISHU_TOOLS:
         registry.deregister(name)
     register_mod.register(_RegistryCtx(registry))
@@ -137,7 +136,7 @@ def test_configured_home_offers_the_tools_on_feishu_only(monkeypatch, tmp_path):
     monkeypatch.setenv("ELNOX_HOME", str(home))
     # The suite runs against a core without Feishu (see conftest), whichever version string it carries.
     floor = yaml.safe_load((home / "plugins" / "feishu" / "plugin.yaml").read_text(encoding="utf-8"))["requires_elnox"]
-    monkeypatch.setattr("elnox_cli.plugins_manifest.running_hermes_version", lambda: floor.lstrip(">="))
+    monkeypatch.setattr("elnox_cli.plugins_manifest.running_elnox_version", lambda: floor.lstrip(">="))
     monkeypatch.setenv("FEISHU_APP_ID", "cli_a")
     monkeypatch.setenv("FEISHU_APP_SECRET", "s3cret")
     discover_plugins()

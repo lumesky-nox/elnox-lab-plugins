@@ -168,7 +168,7 @@ def stats(path: str | None = None) -> dict:
 
 # ---------------------------------------------------------------- decimation
 
-KEEP_LOOSE = "hermes_source_loose"
+KEEP_LOOSE = "elnox_source_loose"
 
 
 def mark_source_loose(me) -> None:
@@ -231,7 +231,7 @@ def decimate_to(budget: int, allow_skinned: bool = False, allow_shape_keys: bool
     ratio = budget / before
     mods = []
     for o in meshes:
-        m = o.modifiers.new("HermesDecimate", "DECIMATE")
+        m = o.modifiers.new("elnoxDecimate", "DECIMATE")
         m.decimate_type = "COLLAPSE"
         m.use_collapse_triangulate = True
         m.ratio = ratio

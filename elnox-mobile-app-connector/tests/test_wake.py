@@ -7,13 +7,14 @@ from pathlib import Path
 import pytest
 from push_plugin import load_device_package
 
-plugin = load_device_package("hermes_mobile_wake_plugin")
+plugin = load_device_package("elnox_mobile_wake_plugin")
 
 SECRETS = {"ELNOX_MOBILE_PUSH_RELAY_URL": "https://relay.example/", "ELNOX_MOBILE_PUSH_INSTALL_KEY": "install-key"}
 
 
 def scope(monkeypatch, secrets):
     module = types.ModuleType("agent.secret_scope")
+    module.UnscopedSecretError = type("UnscopedSecretError", (RuntimeError,), {})
     module.get_secret = lambda name, default=None: secrets.get(name, default)
     monkeypatch.setitem(sys.modules, "agent", types.ModuleType("agent"))
     monkeypatch.setitem(sys.modules, "agent.secret_scope", module)

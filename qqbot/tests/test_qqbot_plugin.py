@@ -21,7 +21,6 @@ def test_register_shape(monkeypatch):
     from qqbot_plugin import register
 
     # ``qqbot_plugin.register`` the attribute is the entry function; the module is in sys.modules.
-    monkeypatch.setattr(importlib.import_module("qqbot_plugin.register"), "core_ships_qqbot", lambda: False)
     from qqbot_plugin.adapter import QQAdapter, check_qq_requirements
     from qqbot_plugin.register import setup_qqbot, standalone_send
 

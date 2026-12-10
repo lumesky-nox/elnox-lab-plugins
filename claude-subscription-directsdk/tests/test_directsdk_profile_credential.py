@@ -27,7 +27,7 @@ REQUEST = dict(model="sonnet", messages=[{"role": "user", "content": "go"}],
                                                         "parameters": {"type": "object", "properties": {}}}}])
 
 
-SERVED_HOME = os.path.join(os.sep, "hermes-test", "profiles", "served")
+SERVED_HOME = os.path.join(os.sep, "elnox-test", "profiles", "served")
 
 
 @contextmanager
@@ -428,12 +428,12 @@ def test_a_managed_true_isolates(profile, tmp_path, monkeypatch):
     import directsdk_setup
     from elnox_cli import managed_scope
     managed = _profile_home(tmp_path, "managed", isolate_profile_logins=True)
-    monkeypatch.setenv("HERMES_MANAGED_DIR", str(managed))
+    monkeypatch.setenv("ELNOX_MANAGED_DIR", str(managed))
     managed_scope.invalidate_managed_cache()
     try:
         assert directsdk_setup.isolate_profile_logins() is True
     finally:
-        monkeypatch.delenv("HERMES_MANAGED_DIR")
+        monkeypatch.delenv("ELNOX_MANAGED_DIR")
         managed_scope.invalidate_managed_cache()
 
 
@@ -530,7 +530,7 @@ def test_the_launch_exemption_never_applies_inside_cores_cron_worker(profile, mo
     with multiplexed({}, home=stamp):
         assert _apply({"UNRELATED": "kept"}) == {"UNRELATED": "kept"}
     if worker == "env-marker":
-        monkeypatch.setenv("_HERMES_CRON_EXTERNAL_WORKER", "exec-1")
+        monkeypatch.setenv("_ELNOX_CRON_EXTERNAL_WORKER", "exec-1")
     else:
         monkeypatch.setitem(sys.modules, "__main__", SimpleNamespace(__spec__=SimpleNamespace(name="cron.scheduler")))
     with multiplexed({}, home=stamp), pytest.raises(directsdk_setup.ClaudeCodeLoggedOut):

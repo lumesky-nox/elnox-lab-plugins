@@ -26,7 +26,7 @@ elnox plugins install lumesky-nox/elnox-lab-plugins#xchat
 ```
 
 The install asks once before preparing the plugin's Python dependencies: `chatxdk` (X's official
-Chat XDK, a native E2EE binding, pinned to `0.4.1`) and `httpx`. Needs a host meeting the upstream Hermes version floor of `0.21.5` or newer.
+Chat XDK, a native E2EE binding, pinned to `0.4.1`) and `httpx`. Needs elnox `0.21.5` or newer.
 
 Then run `elnox xchat setup` for a guided walk-through, or pick **X Chat** in `elnox gateway setup`.
 

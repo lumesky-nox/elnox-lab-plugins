@@ -56,7 +56,7 @@ def traced(tmp_path, monkeypatch):
     """Plugin wired to a recording client; returns (module, roots, propagated, children, home)."""
     home = tmp_path / "elnox"
     (home / "profiles" / "arkana").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(tmp_path))  # so ELNOX_HOME (tmp/hermes) is ~/.hermes
+    monkeypatch.setenv("HOME", str(tmp_path))  # so ELNOX_HOME (tmp/elnox) is ~/.elnox
     for name in ("ELNOX_PROFILE", "ELNOX_PROFILE_NAME", "OTEL_SERVICE_NAME"):
         monkeypatch.delenv(name, raising=False)
     sys.modules.pop("langfuse_plugin", None)

@@ -70,11 +70,11 @@ def test_pasted_export_becomes_paused_cron_jobs_skills_memories_and_soul(tmp_pat
     notes = (home / "grok-bot-import" / "account-health-event-routines.md").read_text(encoding="utf-8")
     assert "Reproduce the ticket in staging" in notes
     assert "https://mcp.linear.app/mcp" in (home / "config.yaml").read_text(encoding="utf-8")
-    assert "hermes cron resume" in capsys.readouterr().out
+    assert "elnox cron resume" in capsys.readouterr().out
 
 
 def test_the_resume_hint_is_pasteable_from_a_named_profile(tmp_path, monkeypatch, capsys):
-    """Importing into a named profile prints `hermes cron resume` with that profile's `-p` selector,
+    """Importing into a named profile prints `elnox cron resume` with that profile's `-p` selector,
     so the hint works when pasted anywhere (#265); the default profile keeps the bare form."""
     home = tmp_path / ".elnox" / "profiles" / "scout"
     home.mkdir(parents=True)  # `elnox profile create scout` ran first, as the issue's repro does
@@ -90,7 +90,7 @@ def test_the_resume_hint_is_pasteable_from_a_named_profile(tmp_path, monkeypatch
 
     _run(["grok-bot", "--source", str(reply), "-y"])
     out = capsys.readouterr().out
-    assert "elnox -p scout cron resume" in out and "hermes cron resume" not in out.replace(
+    assert "elnox -p scout cron resume" in out and "elnox cron resume" not in out.replace(
         "elnox -p scout cron resume", "")
 
 
@@ -219,7 +219,7 @@ def test_bot_profiles_are_created_through_the_public_cli(tmp_path, monkeypatch):
     for name in ("create_profile", "profile_exists", "get_profile_dir", "validate_profile_name"):
         monkeypatch.setattr(profiles_mod, name, _private, raising=False)
     home = tmp_path / ".elnox"
-    (home / "SOUL.md").write_text("You are Hermes.\n", encoding="utf-8")
+    (home / "SOUL.md").write_text("You are elnox.\n", encoding="utf-8")
     export = {"format": "grok-bot-export", "version": 1, "bots": [
         {"name": "Ava", "instructions": "You are Ava."},
         {"name": "Scout", "instructions": "You are Scout."},

@@ -60,7 +60,7 @@ def scratch(request, host_dir, monkeypatch):
 
     home = host_dir / "home"
     (home / "project").mkdir(parents=True)
-    elnox_home = home / ".elnox" if request.param == "under-home" else host_dir / "hermes"
+    elnox_home = home / ".elnox" if request.param == "under-home" else host_dir / "elnox"
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("ELNOX_REAL_HOME", raising=False)
     monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
@@ -80,7 +80,7 @@ def _tmpdir(env: BubblewrapEnvironment) -> Path:
     return Path(env.execute('printf %s "$TMPDIR"')["output"].strip())
 
 
-def test_a_sandbox_writes_to_the_scratch_path_hermes_names(scratch):
+def test_a_sandbox_writes_to_the_scratch_path_elnox_names(scratch):
     """The path in the system prompt and $TMPDIR are one place, writable, and the sandbox's own."""
     home, shared = scratch
     shared = shared.resolve()
@@ -192,7 +192,7 @@ def test_a_sandbox_sees_only_its_own_state_under_the_sandbox_dir(scratch, host_d
     assert not (sbx / "planted").exists()
 
 
-def test_a_chat_attachment_staged_in_the_hermes_home_is_readable_not_writable(scratch):
+def test_a_chat_attachment_staged_in_the_elnox_home_is_readable_not_writable(scratch):
     """file.attach stages into ELNOX_HOME/attachments and the prompt names that host path (#430)."""
     from elnox_constants import get_elnox_home
     from tools.file_operations import ShellFileOperations
@@ -219,7 +219,7 @@ def test_a_chat_attachment_staged_in_the_hermes_home_is_readable_not_writable(sc
     assert SECRET not in env_file
 
 
-def test_a_staging_dir_linked_into_the_rest_of_the_hermes_home_is_not_bound(scratch):
+def test_a_staging_dir_linked_into_the_rest_of_the_elnox_home_is_not_bound(scratch):
     """A link from ELNOX_HOME/attachments to another hidden part of the home must not show that part."""
     from elnox_constants import get_elnox_home
 

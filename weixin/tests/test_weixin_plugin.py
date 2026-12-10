@@ -898,7 +898,6 @@ class TestWeixinVoiceGatewayHandoff:
 def test_register_declares_weixin_platform_entry(monkeypatch):
     """Weixin ships as a platform plugin: register() wires the adapter, setup, and the
     out-of-process sender that core used to hard-code (_BUILTIN_ADAPTERS / _send_weixin / _setup_weixin)."""
-    monkeypatch.setattr(weixin, "core_ships_weixin", lambda: False)
     captured = {}
 
     class _Ctx:
@@ -928,7 +927,7 @@ def test_is_connected_requires_account_and_token(monkeypatch):
 
 
 def _dead_named_home(root, move):
-    """``<root>/.hermes/profiles/b`` after ``profile delete`` (tombstone + rmtree) or ``rename`` to ``c``
+    """``<root>/.elnox/profiles/b`` after ``profile delete`` (tombstone + rmtree) or ``rename`` to ``c``
     (core's tests/fixtures/dead_profile_home.py; core's test tree is not importable from a plugin)."""
     import shutil
     from elnox_constants import mark_named_profile_deleted

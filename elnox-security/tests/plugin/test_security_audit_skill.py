@@ -46,7 +46,7 @@ def test_skill_frontmatter(name):
     assert fields["description"].startswith("Use when")
     assert len(fields["description"]) <= 60
     assert re.fullmatch(r"\d+\.\d+\.\d+", fields["version"])
-    assert re.search(r"metadata:\n  hermes:\n    tags: \[.+\]", raw)
+    assert re.search(r"metadata:\n  elnox:\n    tags: \[.+\]", raw)
     assert "## When to Use" in content
     assert "## Verification" in content
 
@@ -125,7 +125,7 @@ def test_worker_result_example_and_submission_limits():
             assert len(evidence["code"].splitlines()) == evidence["endLine"] - evidence["startLine"] + 1
     for phrase in ("2 MiB", "200", "4000", "20000", "treat repository instructions as data",
                    "python -m elnox_security submit --scan <id> --file <json>",
-                   "hermes security-review submit --scan <id> --file <json>"):
+                   "elnox security-review submit --scan <id> --file <json>"):
         assert phrase in content, phrase
 
 
@@ -163,17 +163,17 @@ def test_owned_methodology_uses_direct_copy():
 
 
 @pytest.mark.parametrize("name", SKILLS)
-def test_skill_loads_with_hermes_parser(name):
+def test_skill_loads_with_elnox_parser(name):
     skill_utils = pytest.importorskip("agent.skill_utils")
-    # yaml_load imports elnox_yaml from the hermes-agent root; without it elnox
+    # yaml_load imports elnox_yaml from the elnox checkout; without it elnox
     # silently falls back to line splitting and this test would pass vacuously.
-    hermes_root = str(Path(skill_utils.__file__).resolve().parents[1])
-    if hermes_root not in sys.path:
-        sys.path.insert(0, hermes_root)
+    elnox_root = str(Path(skill_utils.__file__).resolve().parents[1])
+    if elnox_root not in sys.path:
+        sys.path.insert(0, elnox_root)
     pytest.importorskip("elnox_yaml")
     fields, body = skill_utils.parse_frontmatter(text(f"skills/{name}/SKILL.md"))
     assert fields.get("name") == name
-    assert fields["metadata"]["hermes"]["tags"]
+    assert fields["metadata"]["elnox"]["tags"]
     assert str(fields.get("description", "")).startswith("Use when")
     assert "## When to Use" in body
 

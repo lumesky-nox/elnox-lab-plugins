@@ -15,7 +15,7 @@ users want.
 
 ## Install
 
-From the upstream plugin catalog: elnox desktop → **Capabilities → Plugins**, search **accent-picker**, install. Or from a terminal:
+Install from this repository with the elnox CLI.
 
 ```bash
 elnox plugins install lumesky-nox/elnox-lab-plugins#accent-picker

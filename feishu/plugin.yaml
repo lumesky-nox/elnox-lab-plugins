@@ -2,9 +2,6 @@ name: feishu
 label: Feishu / Lark
 kind: platform
 version: 2.0.1
-# Oldest upstream Hermes tested: 0.23.4 (stable and canary). While core still bundles Feishu the plugin registers nothing
-# (register.core_ships_feishu); core's adapter and feishu_* tools keep serving, and the plugin takes over once
-# core drops them.
 requires_elnox: ">=0.23.4"
 description: >
   Feishu / Lark gateway adapter for elnox agent. Connects to Feishu (China) or Lark

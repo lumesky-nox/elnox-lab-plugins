@@ -51,8 +51,7 @@ class GatewayPromptTestCase(unittest.TestCase):
         for name, value in {"_deliver_in_background": lambda payload, relay=None: self.sent.append((payload, relay)),
                             "_report_activity": lambda *args: self.reported.append(args),
                             # The Live Activity's own reporter posts to the relay; not under test here.
-                            "_activity_begin": lambda fields: None,
-                            "_HUMAN_INPUT_HOOKS": True, "_SESSION_PROMPT_HOOKS": True}.items():
+                            "_activity_begin": lambda fields: None}.items():
             patcher = patch.object(self.adapter, name, value, create=True)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -234,12 +233,6 @@ class SessionLookupTests(GatewayPromptTestCase):
         self.prompt("approval", "appr-1", APPROVAL, session_id=LIVE)
         self.assertEqual(self.sent[0][0]["hermes"]["session_id"], LIVE)
 
-    def test_without_the_prompt_hooks_a_turn_is_not_noted(self):
-        self.adapter._SESSION_PROMPT_HOOKS = False
-        self.turn()
-        self.adapter._SESSION_PROMPT_HOOKS = True
-        self.prompt("approval", "appr-1", APPROVAL, session_id=LIVE)
-        self.assertEqual(self.sent[0][0]["hermes"]["session_id"], LIVE)
 
     def test_a_stale_turn_is_forgotten(self):
         self.turn()
@@ -406,16 +399,6 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.prompt("sudo", "srq-sudo0000000", {"command": "sudo make install"})
         self.assertEqual([(p["kind"], p["hermes"]["request_id"]) for p, _ in self.sent],
                          [("approval", "appr-1"), ("clarify", "clar-1"), ("sudo", "srq-sudo0000000")])
-        # On an elnox without the prompt hooks the human-input hook notifies, exactly as before.
-        self.sent.clear()
-        self.reported.clear()
-        self.adapter._SESSION_PROMPT_HOOKS = False
-        for kind in ["approval", "clarify", "sudo"]:
-            self.human_input(kind)
-        self.assertEqual([p["kind"] for p, _ in self.sent], ["approval", "clarify", "sudo"])
-        self.assertEqual([p["hermes"].get("request_id") for p, _ in self.sent], [None] * 3)
-        self.assertEqual(self.reported, [("attention", STORED, True), ("attention", STORED, False)] * 3)
-
     def test_messaging_and_cli_waits_keep_the_human_input_hook(self):
         self.env["ELNOX_SESSION_PLATFORM"] = "telegram"
         self.env["ELNOX_SESSION_KEY"] = "agent:main:telegram:dm:42"
@@ -451,7 +434,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
             self.prompt("approval", "appr-tg", APPROVAL, session_id="tg-root")
         self.assertEqual((self.sent, self.reported), ([], []))
 
-    def hermes_platform(self):
+    def elnox_platform(self):
         """``on_human_input_request``'s ``platform`` as elnox derives it (``tools/human_input_hooks.py``
         ``_identity``): the process's ``ELNOX_PLATFORM`` first, then the session's platform and source."""
         return (os.getenv("ELNOX_PLATFORM") or self.env.get("ELNOX_SESSION_PLATFORM")
@@ -463,7 +446,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
                 self.sent.clear()
                 self.reported.clear()
                 self.turn()
-                self.human_input("approval", platform=self.hermes_platform())
+                self.human_input("approval", platform=self.elnox_platform())
                 self.prompt("approval", f"appr-{process}", APPROVAL)
                 self.assertEqual([(p["kind"], p["hermes"].get("request_id")) for p, _ in self.sent],
                                  [("approval", f"appr-{process}")])
@@ -474,7 +457,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.env["ELNOX_SESSION_KEY"] = "agent:main:telegram:dm:42"
         with patch.dict(os.environ, {"ELNOX_PLATFORM": "local"}):
             self.turn("tg-1", platform="telegram")
-            self.human_input("approval", platform=self.hermes_platform(), session_id="tg-1")
+            self.human_input("approval", platform=self.elnox_platform(), session_id="tg-1")
             self.prompt("approval", "appr-tg", APPROVAL, session_id="tg-1")
         self.assertEqual([(p["kind"], p["hermes"].get("request_id"), p["thread_id"]) for p, _ in self.sent],
                          [("approval", None, "tg-1")])
@@ -491,21 +474,6 @@ class SessionOwnershipTests(GatewayPromptTestCase):
             self.assertIn(hook, self.hooks)
             self.assertIn(hook, manifest["provides_hooks"])
 
-
-
-class CapabilityTests(unittest.TestCase):
-    def test_the_prompt_hooks_are_detected_by_the_gateway_module(self):
-        import importlib.machinery
-        hooks = types.ModuleType("gateway.session_prompt_hooks")
-        hooks.__spec__ = importlib.machinery.ModuleSpec("gateway.session_prompt_hooks", None)
-        with tempfile.TemporaryDirectory() as home:
-            # Whichever elnox is importable here: present, then absent (None in sys.modules: not importable).
-            with patch.dict(sys.modules, {"gateway.session_prompt_hooks": hooks}):
-                adapter, _ = load_push_adapter(Path(home))
-            self.assertIs(getattr(adapter, "_SESSION_PROMPT_HOOKS", None), True)
-            with patch.dict(sys.modules, {"gateway.session_prompt_hooks": None}):
-                adapter, _ = load_push_adapter(Path(home))
-            self.assertIs(getattr(adapter, "_SESSION_PROMPT_HOOKS", None), False)
 
 
 if __name__ == "__main__":

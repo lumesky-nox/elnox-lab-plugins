@@ -426,9 +426,9 @@ class TestDefaultDenyAll:
 
     def test_allowlist_takes_top_level_names_under_all(self, home, caplog):
         path_env = os.path.join(home, "work", "proj", ".venv", "bin")
-        items = ("server", "~/hermes", " bin ", ".zz-extra", "server/sub", ".ssh")
+        items = ("server", "~/elnox", " bin ", ".zz-extra", "server/sub", ".ssh")
         allowed = _allowlist(home, path_env, items, default_deny=DENY_ALL)
-        assert set(allowed) == {*ALLOWED_HOME_ENTRIES, "work", "server", "hermes", "bin", ".zz-extra"}
+        assert set(allowed) == {*ALLOWED_HOME_ENTRIES, "work", "server", "elnox", "bin", ".zz-extra"}
         assert "server/sub" in caplog.text and "home_default_deny" not in caplog.text
 
     def test_layout_under_all_binds_only_allowlisted_entries(self, home):

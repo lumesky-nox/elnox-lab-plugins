@@ -8,7 +8,6 @@ platforms: [linux, macos, windows]
 metadata:
   elnox:
     tags: [Migration, OpenClaw, elnox, Memory, Persona, Import]
-    related_skills: [hermes-agent]
 ---
 
 # OpenClaw -> elnox Migration
@@ -38,7 +37,7 @@ It uses `scripts/openclaw_to_elnox.py` to:
 - import `SOUL.md` into the elnox home directory as `SOUL.md`
 - transform OpenClaw `MEMORY.md` and `USER.md` into elnox memory entries
 - merge OpenClaw command approval patterns into elnox `command_allowlist`
-- migrate Hermes-compatible messaging settings such as `TELEGRAM_ALLOWED_USERS`, and map OpenClaw's workspace folder to elnox' `terminal.cwd` in `config.yaml`
+- migrate elnox messaging settings such as `TELEGRAM_ALLOWED_USERS`, and map OpenClaw's workspace folder to elnox' `terminal.cwd` in `config.yaml`
 - copy OpenClaw skills into `<elnox-home>/skills/openclaw-imports/`
 - optionally copy the OpenClaw workspace instructions file into a chosen elnox workspace
 - mirror compatible workspace assets such as `workspace/tts/` into `<elnox-home>/tts/`

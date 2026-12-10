@@ -51,7 +51,7 @@ def _bwrap_usable() -> bool:
 BWRAP_USABLE = _bwrap_usable()
 
 
-def _is_hermes_scratch_prune(argv) -> bool:
+def _is_elnox_scratch_prune(argv) -> bool:
     """elnox itself starts its hourly scratch-directory prune as a detached Python child, from
     whichever process is first past the hour. That is elnox housekeeping on the host, not a
     command this backend runs for the agent."""
@@ -306,9 +306,9 @@ class TestEverySpawnIsWrapped:
         # The probe, the login bootstrap and the three commands: the probe
         # is bwrap alone, every other spawn is the prlimit limits and then
         # the sandbox prefix.
-        housekeeping = [argv for argv in recorded if _is_hermes_scratch_prune(argv)]
+        housekeeping = [argv for argv in recorded if _is_elnox_scratch_prune(argv)]
         assert len(housekeeping) <= 1, housekeeping
-        recorded = [argv for argv in recorded if not _is_hermes_scratch_prune(argv)]
+        recorded = [argv for argv in recorded if not _is_elnox_scratch_prune(argv)]
         assert len(recorded) >= 5
         assert env._bwrap_path == shutil.which("bwrap")
         assert env._prlimit_path == shutil.which("prlimit")

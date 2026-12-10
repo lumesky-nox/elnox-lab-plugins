@@ -24,7 +24,7 @@ and enables this plugin for you and your login keeps working. The one change is 
 
 ## Install
 
-From the upstream plugin catalog:
+Install from this repository with the elnox CLI.
 
 ```bash
 elnox plugins install lumesky-nox/elnox-lab-plugins#spotify

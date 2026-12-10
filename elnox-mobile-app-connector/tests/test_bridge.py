@@ -30,7 +30,7 @@ def test_request_survives_restart_and_stays_in_its_profiles_store(tmp_path):
         other.result(request["id"])
 
 
-def test_the_store_is_private_and_takes_its_journal_mode_from_hermes(tmp_path, monkeypatch):
+def test_the_store_is_private_and_takes_its_journal_mode_from_elnox(tmp_path, monkeypatch):
     # elnox decides whether a database may use WAL (not on SQLite builds with the WAL-reset
     # bug or on network filesystems); the store asks it instead of setting WAL itself.
     labels = []

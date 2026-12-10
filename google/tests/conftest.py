@@ -16,7 +16,7 @@ ELNOX_AGENT_REPO = Path(
 if ELNOX_AGENT_REPO.is_dir() and str(ELNOX_AGENT_REPO) not in sys.path:
     sys.path.insert(0, str(ELNOX_AGENT_REPO))
 
-_PKG_NAME = "hermes_google_plugin_testpkg"
+_PKG_NAME = "elnox_google_plugin_testpkg"
 
 
 def load_plugin_module(submodule: str = ""):

@@ -1277,7 +1277,7 @@ export function PausedNotice({ onContinue }) {
     jsx(Icon, { name: 'alert' }),
     jsxs('span', { children: [
       'This scan could not continue on its own. Automatic continue is off, or its chat is closed. To turn it on, run ',
-      jsx('code', { children: AUTO_CONTINUE_SETTING }), ' and restart Hermes.'
+      jsx('code', { children: AUTO_CONTINUE_SETTING }), ' and restart elnox.'
     ] }),
     onContinue ? jsx('button', { type: 'button', className: 'hs-link', onClick: onContinue, children: 'Continue' }) : null
   ] })

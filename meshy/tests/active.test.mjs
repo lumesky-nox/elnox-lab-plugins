@@ -142,7 +142,7 @@ test('a create made with response_format "json" is watched like a markdown one',
 test('a refused key stops polling until the next Meshy call', async () => {
   const r = rig()
   r.setReply(() => {
-    throw new Error("Error invoking remote method 'hermes:api': Error: 403: {\"detail\":\"Meshy refused the request: ip_not_authorized\"}")
+    throw new Error("Error invoking remote method 'elnox:api': Error: 403: {\"detail\":\"Meshy refused the request: ip_not_authorized\"}")
   })
   r.emit('tool.start', { tool_id: 's1', name: 'mcp_meshy_meshy_get_task_status', args: { task_id: ID, task_type: 'text-to-3d' } })
   await r.advance(60_000)

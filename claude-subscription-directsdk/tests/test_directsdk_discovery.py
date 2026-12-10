@@ -61,7 +61,7 @@ def test_missing_claude_is_reported_on_every_path(profile, tmp_path, caplog, no_
     # is absent, so the provider stays selectable and `elnox model` can explain what is missing.
     import providers
     module_name = type(profile).__module__
-    assert module_name.startswith("_hermes_user_provider_")
+    assert module_name.startswith("_elnox_user_provider_")
     del sys.modules[module_name]
     with caplog.at_level(logging.WARNING):
         providers._import_plugin_dir(Path(os.environ["ELNOX_HOME"]) / "plugins" / PLUGIN_NAME, "user")

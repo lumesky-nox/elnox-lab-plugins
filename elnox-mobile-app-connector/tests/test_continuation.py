@@ -126,13 +126,14 @@ def test_missing_cron_seam_does_not_raise_or_schedule_and_logs_once_at_debug(mon
 
 
 def test_pending_tool_result_without_cron_seam_omits_followup_and_does_not_defer(monkeypatch, tmp_path):
-    plugin = load_device_package("hermes_mobile_missing_cron_seam_tool")
-    bridge = sys.modules["hermes_mobile_missing_cron_seam_tool.bridge"]
-    continuation = sys.modules["hermes_mobile_missing_cron_seam_tool.continuation"]
+    plugin = load_device_package("elnox_mobile_missing_cron_seam_tool")
+    bridge = sys.modules["elnox_mobile_missing_cron_seam_tool.bridge"]
+    continuation = sys.modules["elnox_mobile_missing_cron_seam_tool.continuation"]
     continuation._seam_missing_logged = False
 
     monkeypatch.setitem(sys.modules, "cron.plugin_api", None)
     secrets_mod = types.ModuleType("agent.secret_scope")
+    secrets_mod.UnscopedSecretError = type("UnscopedSecretError", (RuntimeError,), {})
     secrets_mod.get_secret = lambda name, default=None: {
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://relay.example",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": "install-key",
@@ -165,7 +166,7 @@ def test_pending_tool_result_without_cron_seam_omits_followup_and_does_not_defer
     assert store.reply_due(result["id"]) is None
 
 
-@pytest.mark.skipif(not _has_cron_plugin_api(), reason="needs hermes-agent PR 159657")
+@pytest.mark.skipif(not _has_cron_plugin_api(), reason="requires the native elnox session or cron API")
 def test_real_cron_plugin_api_schedules_once_and_maps_errors(tmp_path):
     continuation = load_device_module("device_continuation_real_seam", "continuation.py")
     home = tmp_path / "profile-home"

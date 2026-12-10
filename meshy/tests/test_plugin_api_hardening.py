@@ -24,11 +24,11 @@ _TASK = "01a157b8-7317-7551-abc5-f99fe8c1236c"
 
 @pytest.fixture
 def api(tmp_path, monkeypatch):
-    home, hermes = tmp_path / "home", tmp_path / "hermes"
-    data = hermes / "plugin-data" / "agent-plugin-meshy"
+    home, elnox = tmp_path / "home", tmp_path / "elnox"
+    data = elnox / "plugin-data" / "agent-plugin-meshy"
     for d in (home, data, tmp_path / "outside"):
         d.mkdir(parents=True)
-    monkeypatch.setenv("ELNOX_HOME", str(hermes))
+    monkeypatch.setenv("ELNOX_HOME", str(elnox))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     monkeypatch.setenv("MESHY_API_KEY", "msy-test-not-a-real-key")
 
@@ -109,7 +109,7 @@ def test_local_disk_failures_are_reported_not_raised(api, monkeypatch):
     assert err.value.status_code == 500 and "could not write" in err.value.detail
 
     import sqlite3
-    with sqlite3.connect(api.tmp / "hermes" / "state.db") as db:
+    with sqlite3.connect(api.tmp / "elnox" / "state.db") as db:
         db.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY)")
         db.execute("INSERT INTO sessions VALUES ('s')")
     api._prov_path().mkdir()  # provenance.json is a folder: the write fails
@@ -164,7 +164,7 @@ def test_image_set_refuses_linked_folders_and_files(api, monkeypatch):
 
 def _sessions(api) -> None:
     import sqlite3
-    with sqlite3.connect(api.tmp / "hermes" / "state.db") as db:
+    with sqlite3.connect(api.tmp / "elnox" / "state.db") as db:
         db.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY)")
         db.execute("INSERT OR IGNORE INTO sessions VALUES ('s')")
 

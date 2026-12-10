@@ -1,4 +1,4 @@
-"""Tests for the langfuse plugin (formerly bundled with Hermes as observability/langfuse)."""
+"""Tests for the langfuse plugin (formerly bundled with elnox as observability/langfuse)."""
 from __future__ import annotations
 
 import importlib

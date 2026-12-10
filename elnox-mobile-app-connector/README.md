@@ -8,7 +8,7 @@ Connector for paired mobile apps: push notifications (with encrypted previews an
 elnox plugins disable elnox-mobile-app-connector
 ```
 
-Requires a host meeting the upstream Hermes version floor of 0.23.6 or later (`requires_elnox` in `plugin.yaml`), which provides every seam it uses — the published storage interface, `gateway.session_prompt_hooks` (`on_session_prompt` / `on_session_prompt_settled`), `ctx.turn_origin()`, `cron.plugin_api` and `elnox_cli.urllib_security.open_credentialed_url`. Features that use plugin seams newer than the running elnox stay off until elnox is updated.
+Requires elnox 0.23.6 or later (`requires_elnox` in `plugin.yaml`), which provides every seam it uses — the published storage interface, `gateway.session_prompt_hooks` (`on_session_prompt` / `on_session_prompt_settled`), `ctx.turn_origin()`, `cron.plugin_api` and `elnox_cli.urllib_security.open_credentialed_url`. Features that use plugin seams newer than the running elnox stay off until elnox is updated.
 
 ### Upgrading an existing elnox installation
 

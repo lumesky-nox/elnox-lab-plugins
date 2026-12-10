@@ -97,7 +97,7 @@ def _refusals(caplog) -> list[str]:
     return [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING and "not binding" in r.getMessage()]
 
 
-def test_ca_bundle_in_the_hermes_python_env_is_bound_and_readable(home, monkeypatch, caplog):
+def test_ca_bundle_in_the_elnox_python_env_is_bound_and_readable(home, monkeypatch, caplog):
     """The trust anchors elnox runs with come back read-only; the rest of the elnox home stays hidden."""
     monkeypatch.setenv("SSL_CERT_FILE", str(_bundle(home)))
     caplog.set_level(logging.WARNING)
@@ -135,7 +135,7 @@ def test_ca_variable_resolving_into_a_hidden_path_is_skipped(home, monkeypatch, 
     assert any("SSL_CERT_FILE" in message for message in _refusals(caplog))
 
 
-def test_ca_directory_variable_naming_the_hermes_home_is_skipped(home, monkeypatch, caplog):
+def test_ca_directory_variable_naming_the_elnox_home_is_skipped(home, monkeypatch, caplog):
     monkeypatch.setenv("SSL_CERT_DIR", str(home / ".elnox"))
     caplog.set_level(logging.WARNING)
     env = _env(home)

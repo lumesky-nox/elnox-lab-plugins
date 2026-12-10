@@ -43,8 +43,8 @@ def _bwrap_probe_passed(monkeypatch):
     monkeypatch.setattr(bubblewrap, "_probed_bwrap_path", shutil.which("bwrap") or "/usr/bin/bwrap")
     monkeypatch.setattr(bubblewrap, "_process_limit_scoped", True)
 
-MARKER = "HERMES-SECRET-MARKER"
-VISIBLE = "HERMES-VISIBLE-MARKER"
+MARKER = "ELNOX-SECRET-MARKER"
+VISIBLE = "ELNOX-VISIBLE-MARKER"
 # The entries of the sensitive set that are files; every other entry is a directory.
 FILE_ENTRIES = frozenset({".npmrc", ".pypirc", ".netrc", ".env"})
 DIR_ENTRIES = tuple(rel for rel in SENSITIVE_HOME_PATHS if rel not in FILE_ENTRIES)
@@ -180,10 +180,10 @@ def paths(tmp_path):
 @pytest.fixture
 def elnox_home(host_dir, monkeypatch):
     """A fake ELNOX_HOME the sandbox can see, holding marker files."""
-    hh = host_dir / "hermes"
+    hh = host_dir / "elnox"
     hh.mkdir()
     (hh / "config.yaml").write_text(f"# {MARKER}\n")
-    (hh / ".env").write_text(f"HERMES_MARKER={MARKER}\n")
+    (hh / ".env").write_text(f"ELNOX_MARKER={MARKER}\n")
     monkeypatch.setenv("ELNOX_HOME", str(hh))
     # No TERMINAL_SANDBOX_DIR: the state dir lands in ELNOX_HOME/sandboxes,
     # the one entry allowed to show through the overlay.
@@ -218,7 +218,7 @@ class TestOverlayArgs:
         # ELNOX_HOME does not exist here, so the HOME set is the whole set.
         assert len(mounts) == len(SENSITIVE_HOME_PATHS)
 
-    def test_hermes_home_gets_tmpfs_after_the_home_set(self, paths):
+    def test_elnox_home_gets_tmpfs_after_the_home_set(self, paths):
         home = Path(paths["home"])
         (home / ".ssh").mkdir()
         Path(paths["elnox_home"]).mkdir(parents=True)
@@ -501,7 +501,7 @@ class TestSymlinkedBindDestIntegration:
 
 
 @needs_bwrap
-class TestHermesHomeIntegration:
+class TestElnoxHomeIntegration:
     def test_hidden_and_lists_only_the_state_and_scratch_dirs(self, work_dir, elnox_home):
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
@@ -522,10 +522,10 @@ class TestHermesHomeIntegration:
         finally:
             env.cleanup()
         assert (elnox_home / "config.yaml").read_text() == f"# {MARKER}\n"
-        assert (elnox_home / ".env").read_text() == f"HERMES_MARKER={MARKER}\n"
+        assert (elnox_home / ".env").read_text() == f"ELNOX_MARKER={MARKER}\n"
 
-    def test_default_home_is_hidden_when_hermes_home_is_relocated(self, work_dir, elnox_home, fake_home):
-        # With ELNOX_HOME elsewhere, HOME/.hermes (the default home, with
+    def test_default_home_is_hidden_when_elnox_home_is_relocated(self, work_dir, elnox_home, fake_home):
+        # With ELNOX_HOME elsewhere, HOME/.elnox (the default home, with
         # its .env and auth.json) is hidden as well; a live test read both
         # files from inside before this.
         default_home = fake_home / ".elnox"
@@ -597,7 +597,7 @@ class TestHomeModeCarveOut:
         profile_home.mkdir(parents=True)
         (Path(paths["home"]) / ".ssh").mkdir()
         mounts = _mounts(build_bwrap_args(BubblewrapConfig(home_mode=mode), **paths))
-        # ELNOX_HOME is HOME/.hermes here: the HOME layout hides it, and
+        # ELNOX_HOME is HOME/.elnox here: the HOME layout hides it, and
         # the profile home and the state dir are bound inside the layout,
         # before HOME is sealed.
         i_layout = mounts.index(("--tmpfs", paths["home"]))
@@ -632,7 +632,7 @@ class TestHomeModeIntegration:
         ph.mkdir()
         return ph
 
-    def test_home_mode_profile_home_writable_and_rest_of_hermes_home_hidden(self, work_dir, elnox_home, profile_home, monkeypatch):
+    def test_home_mode_profile_home_writable_and_rest_of_elnox_home_hidden(self, work_dir, elnox_home, profile_home, monkeypatch):
         monkeypatch.setenv("TERMINAL_HOME_MODE", "profile")
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
@@ -687,7 +687,7 @@ class TestHomeModeIntegration:
 
     @pytest.fixture
     def profile_layout(self, fake_home, monkeypatch):
-        """The standard profile layout: ELNOX_HOME at HOME/.hermes/profiles/<name>.
+        """The standard profile layout: ELNOX_HOME at HOME/.elnox/profiles/<name>.
 
         No TERMINAL_SANDBOX_DIR: the state dir lands in ELNOX_HOME/sandboxes,
         two overlays deep (HOME/.hermes, then ELNOX_HOME inside it).
@@ -1102,7 +1102,7 @@ class TestCoveredDefaultDenyDirIntegration:
 
 
 @needs_bwrap
-class TestHideUnderHermesHomeIntegration:
+class TestHideUnderElnoxHomeIntegration:
     """A hide entry under ELNOX_HOME where the backend binds a directory back
     on top of the ELNOX_HOME overlay."""
 

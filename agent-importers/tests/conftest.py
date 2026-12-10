@@ -41,7 +41,7 @@ def _isolated_home(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setenv("ELNOX_HOME", str(tmp_path / ".elnox"))
     (tmp_path / ".elnox").mkdir()
-    # Importing elnox_cli.config seeds the profile home (SOUL.md, dirs). A real `hermes` process has
+    # Importing elnox_cli.config seeds the profile home (SOUL.md, dirs). A real `elnox` process has
     # done that before any plugin command runs; doing it here keeps the dry-run snapshots honest.
     importlib.import_module("elnox_cli.config")
 

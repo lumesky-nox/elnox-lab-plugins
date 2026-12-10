@@ -4,7 +4,6 @@ suppresses pairing, /update allowed) and the inert guard on cores that still bun
 
 import importlib
 import logging
-import types
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -32,7 +31,6 @@ def _clear_auth(monkeypatch):
 
 def test_register_shape(monkeypatch):
     register_mod = _register_mod()
-    monkeypatch.setattr(register_mod, "core_ships_qqbot", lambda: False)
     ctx = _Ctx()
     register_mod.register(ctx)
     kw = ctx.kwargs
@@ -160,39 +158,7 @@ async def test_update_command_is_allowed_from_qq(monkeypatch):
     runner.adapters = {}
     event = MessageEvent(text="/update", source=SessionSource(
         platform=Platform("qqbot"), user_id="u1", chat_id="c1", user_name="t"))
-    monkeypatch.setenv("HERMES_MANAGED", "")
+    monkeypatch.setenv("ELNOX_MANAGED", "")
     with patch("subprocess.Popen"):
         result = await runner._handle_update_command(event)
     assert "only available from messaging platforms" not in result
-
-
-def test_inert_when_core_still_ships_qqbot(monkeypatch, caplog):
-    register_mod = _register_mod()
-    monkeypatch.setattr(register_mod, "core_ships_qqbot", lambda: True)
-    ctx = _Ctx()
-    with caplog.at_level(logging.DEBUG, logger=register_mod.logger.name):
-        register_mod.register(ctx)
-    assert ctx.kwargs is None
-    assert {r.levelno for r in caplog.records if "stays inactive" in r.getMessage()} == {logging.DEBUG}
-    assert [r.getMessage() for r in caplog.records if "stays inactive" in r.getMessage()] == [
-        "qqbot: this elnox core still ships QQ Bot built in; the plugin stays inactive until core drops it"]
-
-
-def _fake_core(monkeypatch, root):
-    register_mod = _register_mod()
-    (root / "plugins" / "platforms").mkdir(parents=True, exist_ok=True)
-    packages = {"plugins.platforms": types.SimpleNamespace(__path__=[str(root / "plugins" / "platforms")])}
-    monkeypatch.setattr(register_mod.importlib, "import_module", packages.__getitem__)
-    return register_mod
-
-
-def test_core_ships_qqbot_detects_the_bundled_dir(tmp_path, monkeypatch):
-    (tmp_path / "plugins" / "platforms" / "qqbot").mkdir(parents=True)
-    (tmp_path / "plugins" / "platforms" / "qqbot" / "__init__.py").write_text("")
-    assert _fake_core(monkeypatch, tmp_path).core_ships_qqbot() is True
-
-
-def test_core_ships_qqbot_ignores_a_leftover_cache_dir(tmp_path, monkeypatch):
-    """An update that deleted the bundled files can leave ``plugins/platforms/qqbot/__pycache__``."""
-    (tmp_path / "plugins" / "platforms" / "qqbot" / "__pycache__").mkdir(parents=True)
-    assert _fake_core(monkeypatch, tmp_path).core_ships_qqbot() is False

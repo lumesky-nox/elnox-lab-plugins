@@ -1,9 +1,7 @@
 """Standalone-plugin contracts: the registry entry, the env bridge under a core without ``Platform.WEIXIN``,
-the local strings, every send through the native sender, and the inert guard on cores that still bundle
-Weixin. Several cases came from core's suite when Weixin left core."""
+the local strings and the native standalone sender. Several cases came from core's suite when Weixin left core."""
 
 import importlib
-import types
 
 import pytest
 
@@ -20,7 +18,6 @@ class _Ctx:
 
 
 def test_registers_the_weixin_platform_with_core_s_setup_and_authz_fields(monkeypatch):
-    monkeypatch.setattr(adapter, "core_ships_weixin", lambda: False)
     ctx = _Ctx()
     adapter.register(ctx)
     kw = ctx.kwargs
@@ -31,23 +28,6 @@ def test_registers_the_weixin_platform_with_core_s_setup_and_authz_fields(monkey
     assert kw["allowed_users_env"] == "WEIXIN_ALLOWED_USERS"
     assert kw["own_policy_env"] == ("WEIXIN_DM_POLICY", "WEIXIN_GROUP_POLICY")
     assert kw["standalone_send"].all_sends and kw["standalone_send"].media
-
-
-def test_register_is_inert_on_a_core_that_still_bundles_weixin(monkeypatch):
-    monkeypatch.setattr(adapter, "core_ships_weixin", lambda: True)
-    ctx = _Ctx()
-    adapter.register(ctx)
-    assert ctx.kwargs is None
-
-
-def test_core_ships_weixin_ignores_a_leftover_pycache_only_dir(monkeypatch, tmp_path):
-    (tmp_path / "weixin" / "__pycache__").mkdir(parents=True)
-    real = importlib.import_module
-    monkeypatch.setattr(importlib, "import_module", lambda name: types.SimpleNamespace(__path__=[str(tmp_path)])
-                        if name == "plugins.platforms" else real(name))
-    assert adapter.core_ships_weixin() is False
-    (tmp_path / "weixin" / "__init__.py").write_text("", encoding="utf-8")
-    assert adapter.core_ships_weixin() is True
 
 
 @pytest.mark.plugin_registry
@@ -65,12 +45,12 @@ def test_env_credentials_enable_weixin_with_its_extras_and_home_channel(monkeypa
 
 @pytest.mark.plugin_registry
 @pytest.mark.parametrize("enabled", ["true", "false"])  # false: a send-only home
-def test_home_channel_env_applies_to_credentials_kept_in_config_yaml(_isolated_hermes_home, monkeypatch, enabled):
+def test_home_channel_env_applies_to_credentials_kept_in_config_yaml(_isolated_elnox_home, monkeypatch, enabled):
     """Token and account in ``platforms.weixin``, only ``WEIXIN_HOME_CHANNEL`` in the env: core's send path
     resolved that home, so the plugin's bridge must not gate it on env credentials."""
     from gateway.config import Platform, load_gateway_config
     from gateway.outbound.send import _home_chat_id
-    (_isolated_hermes_home / "config.yaml").write_text(
+    (_isolated_elnox_home / "config.yaml").write_text(
         f"platforms:\n  weixin:\n    enabled: {enabled}\n    token: tok-1234\n    extra:\n      account_id: acc@im.bot\n",
         encoding="utf-8")
     monkeypatch.setenv("WEIXIN_HOME_CHANNEL", " wxid_test ")
@@ -79,17 +59,17 @@ def test_home_channel_env_applies_to_credentials_kept_in_config_yaml(_isolated_h
 
 
 @pytest.mark.plugin_registry
-def test_a_yaml_disable_survives_env_credentials(_isolated_hermes_home, monkeypatch):
+def test_a_yaml_disable_survives_env_credentials(_isolated_elnox_home, monkeypatch):
     from gateway.config import Platform, load_gateway_config
     monkeypatch.setenv("WEIXIN_ACCOUNT_ID", "acc")
     monkeypatch.setenv("WEIXIN_TOKEN", "tok")
-    (_isolated_hermes_home / "config.yaml").write_text("platforms:\n  weixin:\n    enabled: false\n", encoding="utf-8")
+    (_isolated_elnox_home / "config.yaml").write_text("platforms:\n  weixin:\n    enabled: false\n", encoding="utf-8")
     cfg = load_gateway_config().platforms.get(Platform("weixin"))
     assert cfg is None or cfg.enabled is False
 
 
 @pytest.mark.plugin_registry
-def test_a_fresh_home_does_not_enable_weixin(_isolated_hermes_home):
+def test_a_fresh_home_does_not_enable_weixin(_isolated_elnox_home):
     from gateway.config import Platform, load_gateway_config
     assert Platform("weixin") not in load_gateway_config().get_connected_platforms()
 
@@ -108,14 +88,14 @@ def test_every_language_core_shipped_is_carried():
                                    "tr", "uk", "zh", "zh-hant"}
 
 
-def test_gateway_setup_runs_the_qr_login_and_saves_core_s_env_names(monkeypatch, _isolated_hermes_home):
+def test_gateway_setup_runs_the_qr_login_and_saves_core_s_env_names(monkeypatch, _isolated_elnox_home):
     """`elnox gateway setup` → Weixin: the QR login's credentials land in the profile's .env under the same
     WEIXIN_* names core's wizard wrote, through the public setup helpers only."""
     import elnox_cli.setup as setup
     from elnox_cli.config import get_env_value
 
     async def fake_qr_login(home, **_):
-        assert home == str(_isolated_hermes_home)
+        assert home == str(_isolated_elnox_home)
         return {"account_id": "acc@im.bot", "token": "tok", "base_url": "https://ilink.example", "user_id": "wxid_me"}
     monkeypatch.setattr(adapter, "qr_login", fake_qr_login)
     monkeypatch.setattr(setup, "prompt_yes_no", lambda *a, **k: True)

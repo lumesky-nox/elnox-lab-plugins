@@ -8,9 +8,8 @@ source and destination hashes. See `LICENSE` and `NOTICE`.
 
 ## Host and optional programs
 
-Hermes Agent (`NousResearch/hermes-agent`) is the separately installed host.
-The integration baseline is `15cf1417e4c53ebea9d415abb5bcd6af8b1577d3`.
-External scanners are optional, separately installed programs; their own
+The historical integration baseline for Hermes Agent (`NousResearch/hermes-agent`) is `15cf1417e4c53ebea9d415abb5bcd6af8b1577d3`.
+The current host is elnox. External scanners are optional, separately installed programs; their own
 licenses apply. They are not runtime Python dependencies of this package.
 
 ## Standards data

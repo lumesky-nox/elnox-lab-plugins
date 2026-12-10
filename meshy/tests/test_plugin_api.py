@@ -23,11 +23,11 @@ _TASK = "01a157b8-7317-7551-abc5-f99fe8c1236c"
 
 @pytest.fixture
 def api(tmp_path, monkeypatch):
-    home, hermes = tmp_path / "home", tmp_path / "hermes"
-    data = hermes / "plugin-data" / "agent-plugin-meshy"
+    home, elnox = tmp_path / "home", tmp_path / "elnox"
+    data = elnox / "plugin-data" / "agent-plugin-meshy"
     for d in (home, data, tmp_path / "outside"):
         d.mkdir(parents=True)
-    monkeypatch.setenv("ELNOX_HOME", str(hermes))
+    monkeypatch.setenv("ELNOX_HOME", str(elnox))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     monkeypatch.setenv("MESHY_API_KEY", "msy-test-not-a-real-key")  # key present: only validation can stop a call
 
@@ -198,7 +198,7 @@ def test_actions_state_a_real_cost_and_only_what_the_task_supports(api, monkeypa
 def _sessions(api, *ids):
     """This profile's state.db with these chats (the real table name and key column)."""
     import sqlite3
-    with sqlite3.connect(api.tmp / "hermes" / "state.db") as db:
+    with sqlite3.connect(api.tmp / "elnox" / "state.db") as db:
         db.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY)")
         db.executemany("INSERT OR IGNORE INTO sessions VALUES (?)", [(i,) for i in ids])
 
@@ -583,7 +583,7 @@ def test_viewing_a_file_never_makes_it_replaceable(api, monkeypatch):
     assert legacy.read_bytes() == b"USER TANK" and saved.name == f"tank-{other[-8:]}.stl"
 
 
-def test_an_obj_anchor_hermes_did_not_save_is_never_rewritten(api, monkeypatch):
+def test_an_obj_anchor_elnox_did_not_save_is_never_rewritten(api, monkeypatch):
     """The card's model can be the user's own OBJ (no .mtl beside it). Download ▸ OBJ of that card must not
     complete "missing companions" over it: the user's mtllib line, texture and mesh stay, nothing is marked as
     elnox' save, and another task's OBJ saved beside the project later takes a new name."""

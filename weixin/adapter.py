@@ -1647,20 +1647,6 @@ def _standalone_send_policy() -> StandaloneSendPolicy:
     return StandaloneSendPolicy(label="Weixin", media=True, all_sends=True, **extra)
 
 
-def core_ships_weixin() -> bool:
-    """True on an elnox core that still bundles Weixin (``plugins/platforms/weixin``). Looks only inside the
-    imported package's own ``__path__`` (a plain ``find_spec`` also consults meta-path finders, e.g. an
-    editable install of another checkout); a directory holding only ``__pycache__`` is not a core that ships it."""
-    import importlib
-    import importlib.machinery
-    try:
-        search = list(getattr(importlib.import_module("plugins.platforms"), "__path__", None) or ())
-    except ImportError:
-        return False
-    spec = importlib.machinery.PathFinder.find_spec("plugins.platforms.weixin", search) if search else None
-    return spec is not None and spec.origin is not None
-
-
 def platform_kwargs() -> dict[str, Any]:
     """The ``PlatformEntry`` fields this plugin registers (the test conftest registers the same entry)."""
     from . import gateway_env  # env -> GatewayConfig bridge (gateway.config_env)
@@ -1690,8 +1676,4 @@ def platform_kwargs() -> dict[str, Any]:
 
 def register(ctx) -> None:
     """Plugin entry point — called by the elnox plugin loader."""
-    if core_ships_weixin():
-        # Registering on top of the built-in would replace core's adapter with a second copy of it.
-        logger.info("weixin: this elnox core still ships Weixin built in; the plugin stays inactive until core drops it")
-        return
     ctx.register_platform(**platform_kwargs())

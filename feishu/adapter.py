@@ -3077,7 +3077,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, FeishuSyntheticEventsMixin, BasePlat
             text = await fetch_merge_forward_text(self, message_id) or text
         media_text_inlined: list[bool] = []
         inlined_parts: list[str] = []
-        is_command = caption_is_command(_strip_edge_self_mentions(text, normalized.mentions))  # "@Hermes /goal x"
+        is_command = caption_is_command(_strip_edge_self_mentions(text, normalized.mentions))  # "@elnox /goal x"
         for media_url, media_type in zip(media_urls, media_types):
             extracted = "" if is_command else await self._maybe_extract_text_document(media_url, media_type)
             media_text_inlined.append(bool(extracted))

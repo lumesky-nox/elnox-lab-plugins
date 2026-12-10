@@ -110,7 +110,7 @@ def test_a_managed_install_reports_cores_refusal(handler, monkeypatch):
 
 
 @before_apply_now
-def test_now_on_a_core_before_apply_now_saves_and_says_it_needs_a_newer_hermes(handler):
+def test_now_on_a_core_before_apply_now_saves_and_says_it_needs_a_newer_elnox(handler):
     fn, home = handler
     reply = _run(fn, "model_map --now")
     assert _saved(home) == "model_map"

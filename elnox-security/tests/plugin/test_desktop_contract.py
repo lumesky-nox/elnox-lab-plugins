@@ -8,8 +8,8 @@ SOURCE = Path(__file__).resolve().parents[2] / 'desktop' / 'plugin.js'
 def test_sdk_imports_and_registration():
     text = SOURCE.read_text(encoding='utf-8')
     imports = re.findall(r"from\s+['\"]([^'\"]+)", text)
-    assert set(imports) <= {'@hermes/plugin-sdk', 'react', 'react/jsx-runtime'}
-    assert '@hermes/plugin-sdk' in imports
+    assert set(imports) <= {'@elnox/plugin-sdk', 'react', 'react/jsx-runtime'}
+    assert '@elnox/plugin-sdk' in imports
     for token in ['ROUTES_AREA', 'SIDEBAR_NAV_AREA', 'PALETTE_AREA', "path: '/security'", 'defaultEnabled: false', 'useQuery', 'refetchInterval: 6000']:
         assert token in text
     assert 'plugin.elnox-security.scan.updated' in text

@@ -1,6 +1,6 @@
 """The bundled ``model-routing`` skill: its SKILL.md meets the skill standards, its stdlib ledger script
 routes over any ladder of model_map routes, and ``register()`` ships it only where the delegation modes
-register. Stdlib + pytest only; ``hermes`` is never run here (its output is faked)."""
+register. Stdlib + pytest only; ``elnox`` is never run here (its output is faked)."""
 
 from __future__ import annotations
 
@@ -83,11 +83,11 @@ def test_frontmatter_meets_the_skill_standards():
         assert word not in desc.lower()
     assert fm["version"] and fm["author"]
     author = fm["author"].lower()
-    assert "claude code" not in author and "hermes agent" not in author, "the author line carries no tool co-credit"
+    assert "claude code" not in author and "elnox agent" not in author, "the author line carries no tool co-credit"
     assert fm["license"] == "MIT"
     assert fm["platforms"] == ["linux", "macos", "windows"]
-    assert fm["metadata"]["hermes"]["tags"]
-    assert "related_skills" not in fm["metadata"]["hermes"]
+    assert fm["metadata"]["elnox"]["tags"]
+    assert "related_skills" not in fm["metadata"]["elnox"]
     assert body.strip()
 
 
@@ -141,7 +141,7 @@ def test_no_real_model_names_or_machine_local_paths(path):
         assert not re.search(r"\b[A-Za-z]:[\\/]\w|/home/\w|/Users/\w|AppData[\\/]", line), f"{path.name}:{n}"
 
 
-def test_script_is_portable_stdlib():
+def test_script_has_no_required_non_stdlib_dependencies():
     src = _text(SCRIPT)
     tmp_dir = "/" + "tmp"
     for bad in ("fcntl", "termios", "import pty", "os.fork", "os.killpg", "signal.SIG", tmp_dir, "/proc",
@@ -153,8 +153,8 @@ def test_script_is_portable_stdlib():
     imports = {m.split(".")[0] for m in re.findall(r"^\s*(?:from|import) ([\w.]+)", src, re.M)}
     stdlib = getattr(sys, "stdlib_module_names", None)
     if stdlib:
-        assert imports - {"__future__"} <= set(stdlib), imports - set(stdlib)
-    assert "elnox_constants" not in imports and "elnox_cli" not in imports
+        assert imports <= set(stdlib) | {"elnox_constants"}, imports - set(stdlib)
+    assert "elnox_cli" not in imports
 
 
 # --- locations ----------------------------------------------------------------------------------
@@ -166,7 +166,7 @@ def test_ledger_lives_in_the_plugin_data_folder(rl, tmp_path, monkeypatch):
     assert rl.routes_path() == data / "routes.json"
 
 
-def test_default_home_mirrors_hermes(rl, tmp_path):
+def test_default_home_mirrors_elnox(rl, tmp_path):
     """Pure: platform, environment and home are arguments, so nothing process-wide is patched."""
     home = lambda: tmp_path  # noqa: E731
     assert rl.default_elnox_home("linux", {}, home) == tmp_path / ".elnox"
@@ -372,7 +372,7 @@ def test_sync_prefers_config_get_and_warns_outside_model_routes(rl, ledger, monk
         return SimpleNamespace(returncode=0, stdout=out + "\n", stderr="")
 
     monkeypatch.setattr(rl, "_run", fake_run)
-    rl.cmd_sync_routes(SimpleNamespace(source=None, hermes="hermes"))
+    rl.cmd_sync_routes(SimpleNamespace(source=None, elnox="elnox"))
     saved = json.loads(rl.routes_path().read_text(encoding="utf-8"))
     assert [r["fingerprint"] for r in saved["routes"]] == EXPECTED
     assert ["delegation", "config", "--show"] not in calls
@@ -386,7 +386,7 @@ def test_sync_falls_back_to_show_on_an_older_core(rl, ledger, monkeypatch):
         return SimpleNamespace(returncode=0, stdout=SHOW_SAMPLE, stderr="")
 
     monkeypatch.setattr(rl, "_run", fake_run)
-    rl.cmd_sync_routes(SimpleNamespace(source=None, hermes="hermes"))
+    rl.cmd_sync_routes(SimpleNamespace(source=None, elnox="elnox"))
     assert [r["name"] for r in rl.load_ladder()] == ["fast", "standard", "deep"]
 
 
@@ -394,13 +394,13 @@ def test_sync_with_no_routes_configured_says_so(rl, ledger, monkeypatch):
     monkeypatch.setattr(rl, "_run", lambda cmd, timeout=None: SimpleNamespace(
         returncode=1, stdout="Config key not set: delegation.backends.model_map.options\n", stderr=""))
     with pytest.raises(SystemExit, match="no model_map routes are configured"):
-        rl.cmd_sync_routes(SimpleNamespace(source=None, hermes="hermes"))
+        rl.cmd_sync_routes(SimpleNamespace(source=None, elnox="elnox"))
     assert not rl.routes_path().exists()
 
 
-def test_hermes_that_is_missing_or_hangs_exits_2_cleanly(rl, ledger, monkeypatch, capsys):
+def test_elnox_that_is_missing_or_hangs_exits_2_cleanly(rl, ledger, monkeypatch, capsys):
     with pytest.raises(SystemExit) as missing:
-        rl._run([str(ledger.parent / "no-such-hermes.exe"), "config", "get", "x"], timeout=5)
+        rl._run([str(ledger.parent / "no-such-elnox.exe"), "config", "get", "x"], timeout=5)
     assert missing.value.code == 2 and "--elnox" in capsys.readouterr().err
 
     def hang(*a, **k):
@@ -408,12 +408,12 @@ def test_hermes_that_is_missing_or_hangs_exits_2_cleanly(rl, ledger, monkeypatch
 
     monkeypatch.setattr(rl.subprocess, "run", hang)
     with pytest.raises(SystemExit) as hung:
-        rl.read_from_elnox("hermes")
+        rl.read_from_elnox("elnox")
     err = capsys.readouterr().err
     assert hung.value.code == 2 and err.startswith("error: ") and "--from FILE" in err and "Traceback" not in err
 
 
-def test_cli_reports_a_bad_hermes_path_without_a_traceback(tmp_path, ledger):
+def test_cli_reports_a_bad_elnox_path_without_a_traceback(tmp_path, ledger):
     done = _cli("sync-routes", "--elnox", str(tmp_path / "missing" / "elnox"))
     assert done.returncode == 2 and done.stderr.startswith("error: could not run") and "Traceback" not in done.stderr
 

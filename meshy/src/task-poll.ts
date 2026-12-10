@@ -20,7 +20,7 @@ export const EARLY_404_MS = 90_000
 
 /** HTTP status a `ctx.rest` rejection carries, or null (network failure, timeout, no status).
  *  Electron's transport sets `statusCode` in the main process, but the IPC bridge keeps only the message, which
- *  reads `"<status>: <body>"`, wrapped by `ipcRenderer.invoke` as `"Error invoking remote method 'hermes:api':
+ *  reads `"<status>: <body>"`, wrapped by `ipcRenderer.invoke` as `"Error invoking remote method 'elnox:api':
  *  Error: <status>: <body>"`. Read the structured field when present, else the message prefix. */
 export function httpStatus(err: unknown): null | number {
   if (err && typeof err === 'object') {

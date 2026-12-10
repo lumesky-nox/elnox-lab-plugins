@@ -107,17 +107,6 @@ class ServerRequestNotificationTests(AdapterTestCase):
         for method in ["terminal.read", "preview.read", "preview.act", "window.read", "tour"]:
             self.assertIsNone(self.payload(method, {}))
 
-    def test_an_approval_hook_marks_the_turn_waiting_unless_smart_decides(self):
-        self.adapter._HUMAN_INPUT_HOOKS = False  # elnox before 0.22.1
-        hook = self.adapter._on_approval_request
-        self.adapter._origin_metadata = lambda fields: {"profile": "research"}
-        hook(command="ls", description="List", session_key="x", surface="smart", session_id="s1")
-        self.assertEqual(self.sent, [])
-        hook(command="rm -rf build", description="Delete", session_key="agent:main:telegram:dm:1",
-             surface="gateway", session_id="s1")
-        self.assertEqual(self.reported, [("attention", "s1", True)])
-        self.assertEqual(self.sent[-1][0]["hermes"], {
-            "profile": "research", "kind": "approval", "session_key": "agent:main:telegram:dm:1"})
 
     def privacy(self):
         privacy = load_privacy()
@@ -253,7 +242,7 @@ class TurnReplyTests(AdapterTestCase):
             finish_turn(self.adapter, "s1", "[SILENT] is the marker for silence.", "desktop")
         self.assertEqual([p["body"] for p in self.sent], ["[SILENT] is the marker for silence."])
 
-    def test_the_reply_is_judged_by_hermes_silence_rules_when_it_has_them(self):
+    def test_the_reply_is_judged_by_elnox_silence_rules_when_it_has_them(self):
         filters = types.ModuleType("gateway.response_filters")
         filters.is_intentional_silence_response = lambda text: text.strip() == "QUIET"
         filters.strip_trailing_silence_marker = lambda text: text.removesuffix("\n\nQUIET")
@@ -367,7 +356,7 @@ class CronCompletionTests(AdapterTestCase):
         self.assertEqual(self.sent[0]["body"], "[REDACTED - redaction failed]")
         self.assertEqual(self.sent[0]["subtitle"], "Scheduled task")
 
-    def test_older_hermes_still_suppresses_original_silent_marker(self):
+    def test_older_elnox_still_suppresses_original_silent_marker(self):
         with patch.dict(sys.modules, {"gateway.response_filters": None}):
             self.complete(body="[SILENT] No changes")
         self.assertEqual(self.sent, [])
@@ -382,10 +371,10 @@ class CronCompletionTests(AdapterTestCase):
 
 class PushOriginTests(unittest.TestCase):
     def test_profile_is_captured_before_background_worker_loses_context(self):
-        adapter, constants = load_push_adapter(Path("/srv/hermes/profiles/research"))
+        adapter, constants = load_push_adapter(Path("/srv/elnox/profiles/research"))
         with patch.dict(sys.modules, {"elnox_constants": constants}):
             metadata = adapter._origin_metadata({"session_id": "cron_job", "platform": "cron"})
-            constants.get_elnox_home = lambda: Path("/srv/hermes")
+            constants.get_elnox_home = lambda: Path("/srv/elnox")
             self.assertEqual(metadata["profile"], "research")
             self.assertEqual(adapter._origin_metadata({"profile": "explicit", "platform": "ios"})["profile"], "explicit")
 
@@ -473,31 +462,19 @@ class PushHardeningTests(AdapterTestCase):
         modules.start()
         self.addCleanup(modules.stop)
 
-    def test_registered_hooks_match_the_manifest_on_old_and_new_hook_registries(self):
-        manifest = load_yaml(PUSH / "plugin.yaml")
-        declared = set(manifest["provides_hooks"])
-        self.assertIn("on_tool_start", declared)
-        self.assertIn("pre_tool_call", declared)
-        self.adapter._SESSION_PROMPT_HOOKS = True  # an elnox that fires every hook the manifest lists
-        cases = [
-            ("new", declared, declared - {"pre_tool_call"}),
-            ("new-extra", declared | {"gateway_client_event"}, declared - {"pre_tool_call"}),
-            ("old", declared - {"on_tool_start"}, declared - {"on_tool_start"}),
-            ("old-extra", (declared - {"on_tool_start"}) | {"gateway_client_event"}, declared - {"on_tool_start"}),
-        ]
-        for label, valid, expected in cases:
-            with self.subTest(case=label):
-                hooks = registered_hooks(self.adapter, self.constants, valid)
-                self.assertEqual(sorted(hooks), sorted(expected))
-                self.assertEqual(len(hooks), len(set(hooks)))
+    def test_registered_hooks_match_the_manifest(self):
+        declared = load_yaml(PUSH / "plugin.yaml")["provides_hooks"]
+        hooks = registered_hooks(self.adapter, self.constants)
+        self.assertCountEqual(hooks, declared)
 
     def test_scoped_secrets_are_preferred_over_the_environment(self):
-        shared = types.ModuleType("gateway.platforms._shared")
-        shared.get_scoped_secret = {
-            "ELNOX_MOBILE_PUSH_RELAY_URL": "https://scoped.example/", "ELNOX_MOBILE_PUSH_INSTALL_KEY": "scoped-key"}.get
-        with patch.dict(sys.modules, {"gateway": types.ModuleType("gateway"),
-                                      "gateway.platforms": types.ModuleType("gateway.platforms"),
-                                      "gateway.platforms._shared": shared}), \
+        scope = types.ModuleType("agent.secret_scope")
+        scope.UnscopedSecretError = type("UnscopedSecretError", (RuntimeError,), {})
+        scope.get_secret = {
+            "ELNOX_MOBILE_PUSH_RELAY_URL": "https://scoped.example/",
+            "ELNOX_MOBILE_PUSH_INSTALL_KEY": "scoped-key",
+        }.get
+        with patch.dict(sys.modules, {"agent.secret_scope": scope}), \
                 patch.dict("os.environ", {"ELNOX_MOBILE_PUSH_RELAY_URL": "https://env.example",
                                           "ELNOX_MOBILE_PUSH_INSTALL_KEY": "env-key"}):
             self.assertEqual(self.adapter._relay_settings(), ("https://scoped.example", "scoped-key"))
@@ -513,6 +490,9 @@ class PushHardeningTests(AdapterTestCase):
             self.assertEqual(pending.qsize(), 3)
             self.assertEqual([pending.get_nowait()[2]["number"] for _ in range(3)], [7, 8, 9])
 
+
+
+class NativeRuntimeTests(AdapterTestCase):
     def setUp(self):
         self.load_adapter()
         self.cron = None
@@ -541,11 +521,8 @@ class PushHardeningTests(AdapterTestCase):
         )
         for name, value in {"_deliver_in_background": lambda payload, relay=None: self.sent.append(payload),
                             "_report_activity": lambda *args: self.reported.append(args),
-                            "_HUMAN_INPUT_HOOKS": True, "_ctx": self.ctx,
-                            # A elnox without the session prompt hooks, whichever elnox is importable;
-                            # ``with_prompt_hooks`` turns them on.
-                            "_SESSION_PROMPT_HOOKS": False}.items():
-            patcher = patch.object(self.adapter, name, value, create=name == "_SESSION_PROMPT_HOOKS")
+                            "_ctx": self.ctx}.items():
+            patcher = patch.object(self.adapter, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -556,7 +533,7 @@ class PushHardeningTests(AdapterTestCase):
         """A elnox with the session prompt hooks; a gateway app session's turn, *stored* in the store
         and *route* the gateway's session key, starts its LLM call (``pre_api_request``)."""
         self.assertTrue(hasattr(self.adapter, "_on_session_prompt"), "the plugin does not listen to on_session_prompt")
-        for name, value in {"_SESSION_PROMPT_HOOKS": True, "_activity_begin": lambda fields: None}.items():
+        for name, value in {"_activity_begin": lambda fields: None}.items():
             patcher = patch.object(self.adapter, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -722,10 +699,6 @@ class PushHardeningTests(AdapterTestCase):
                                                                   "The agent is waiting for approval."))
         self.assertEqual(payload["hermes"]["source"], "telegram")
 
-    def test_pre_approval_request_is_left_to_the_human_input_hook(self):
-        self.adapter._on_approval_request(command="ls", description="List", session_key="x", surface="gateway",
-                                          session_id="s1")
-        self.assertEqual((self.sent, self.reported), ([], []))
 
     def test_questions_in_app_sessions_notify_and_hold_the_live_activity(self):
         self.launch("gui", "desktop")
@@ -780,83 +753,6 @@ class PushHardeningTests(AdapterTestCase):
         privacy._home = lambda: self.home
         sealed = privacy.protect({"kind": "reply", "hermes": {"source": "gui", "session_id": "local-1"}}, "key")
         self.assertEqual(sealed["hermes"]["source"], "gui")
-
-
-class OlderHermesPayloadTests(AdapterTestCase):
-    """On an elnox without the plugin session accessors (``turn_client``, ``session_viewers``) every push
-    is the one the plugin has always sent, byte for byte: whether ``ctx`` omits them or they are unset."""
-
-    setUp, launch, end = UnifiedRuntimeTests.setUp, UnifiedRuntimeTests.launch, UnifiedRuntimeTests.end
-
-    def older_hermes(self):
-        # Context lacking turn_client / session_viewers, and one with them explicitly None.
-        yield {"turn_client": None, "session_viewers": None}
-        yield {}
-
-    def pushes(self):
-        """A Desktop or app reply, a delegated child's, a messaging platform's and a wait on the person."""
-        self.sent.clear()
-        self.launch("gui", "desktop")
-        self.end("local-1", "desktop", body="The draft is ready.")
-        self.end("subagent_1", "subagent", body="Child done.")
-        self.policy = None
-        self.end("s-home", "homeassistant", body="Lights off.")
-        self.launch("gui", "desktop")
-        self.adapter._on_human_input_request(kind="approval", request_id="r1", session_id="local-1",
-                                             session_key="agent:main:local:dm:local-1", platform="local",
-                                             prompt="rm -rf build")
-        return list(self.sent)
-
-    def test_every_push_is_todays(self):
-        self.maxDiff = None
-        profile = self.home.name if self.home.parent.name == "profiles" else "default"
-        expected = [
-            {"title": "elnox", "body": "The draft is ready.", "kind": "reply", "thread_id": "local-1",
-             "hermes": {"profile": profile, "source": "gui", "session_id": "local-1", "kind": "agent_end",
-                        "platform": "desktop", "turn_id": "turn-1"}},
-            {"title": "elnox", "subtitle": "Subagent", "body": "Child done.", "kind": "reply", "thread_id": "subagent_1",
-             "hermes": {"profile": profile, "source": "subagent", "session_id": "subagent_1", "is_subagent": True,
-                        "kind": "agent_end", "platform": "subagent", "turn_id": "turn-1"}},
-            {"title": "elnox", "subtitle": "Homeassistant", "body": "Lights off.", "kind": "reply",
-             "thread_id": "s-home",
-             "hermes": {"profile": profile, "source": "homeassistant", "session_id": "s-home", "kind": "agent_end",
-                        "platform": "homeassistant", "turn_id": "turn-1"}},
-            {"title": "Approval needed", "subtitle": "Waiting on you", "body": "rm -rf build", "kind": "approval",
-             "hermes": {"profile": profile, "source": "gui", "session_id": "local-1", "kind": "approval",
-                        "session_key": "agent:main:local:dm:local-1"},
-             "thread_id": "local-1"},
-        ]
-        for extra in self.older_hermes():
-            ctx = types.SimpleNamespace(
-                session_source=self.ctx.session_source,
-                session_surface=self.ctx.session_surface,
-                in_delegated_child=self.ctx.in_delegated_child,
-                **extra,
-            )
-            with self.subTest(extra=extra), patch.object(self.adapter, "_ctx", ctx):
-                pushes = self.pushes()
-                self.assertEqual(pushes, expected)
-                self.assertEqual([json.dumps(p) for p in pushes], [json.dumps(p) for p in expected])
-
-    def test_the_relay_sees_what_it_always_saw(self):
-        privacy = load_privacy()
-        privacy._home = lambda: self.home
-        privacy.load_key = lambda: bytes(range(32))
-        for extra in self.older_hermes():
-            ctx = types.SimpleNamespace(
-                session_source=self.ctx.session_source,
-                session_surface=self.ctx.session_surface,
-                in_delegated_child=self.ctx.in_delegated_child,
-                **extra,
-            )
-            with self.subTest(extra=extra), patch.object(self.adapter, "_ctx", ctx):
-                public = [privacy.protect(push, "ab" * 32) for push in self.pushes()]
-                self.assertEqual([sorted(p["hermes"]) for p in public], [
-                    ["event_id", "sealed", "session_id", "source"],
-                    ["event_id", "is_subagent", "sealed", "session_id", "source"],
-                    ["event_id", "sealed", "session_id"],
-                    ["event_id", "sealed", "session_id", "source"]])
-                self.assertEqual([p["hermes"].get("source") for p in public], ["gui", "subagent", None, "gui"])
 
 
 if __name__ == "__main__":

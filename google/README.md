@@ -25,6 +25,8 @@ Google AI Ultra starts inactive. Enable it only after Google approves your own D
 - `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` for that approved client
 - `ELNOX_GOOGLE_AI_ULTRA_APPROVED=true` after receiving approval
 
+Use the provider ID `google-ai-ultra` in profile configuration. Update saved selections from the retired OAuth pilot IDs before signing in.
+
 Sign in with `elnox auth add google-ai-ultra` or use **Sign in with Google (AI Ultra)** in elnox desktop. Client credentials are read from the active profile. They are never downloaded from Nous Portal. Stored grants issued to other clients require a fresh sign-in with the approved client. Local sign-out and Google revocation remain available for existing grants.
 
 

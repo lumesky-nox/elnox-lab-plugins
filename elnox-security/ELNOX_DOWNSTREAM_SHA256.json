@@ -1,7 +1,7 @@
 {
   "hermes_security/compat/codex_import.py": {
     "path": "elnox_security/compat/codex_import.py",
-    "sha256": "539d2df9e465f7dfeea36a995678e4b16cdec670d51b26ac8f08e835941a37d9"
+    "sha256": "3ef88b6459e4822c324f2ebe7b77c6c486c5d1fdc00c7e3c8f8f847ba710ec93"
   },
   "hermes_security/reports/export.py": {
     "path": "elnox_security/reports/export.py",
@@ -9,7 +9,7 @@
   },
   "hermes_security/reports/finalize.py": {
     "path": "elnox_security/reports/finalize.py",
-    "sha256": "e79aec53a33e6ab2b0f786cb7520fddaf7ea546b181cf3b0d256bccecefe3ca0"
+    "sha256": "445163445c8139895766149103bccb5f1eaf3d2fe6b365e36a36b20679971798"
   },
   "hermes_security/reports/markdown.py": {
     "path": "elnox_security/reports/markdown.py",
@@ -33,7 +33,7 @@
   },
   "references/worker-packet.md": {
     "path": "references/worker-packet.md",
-    "sha256": "1fbe81182f2ae8e4383ee88cc5a6152b9dc5f865b3c4103628c3773192052235"
+    "sha256": "2d919c04313217a7a78d7e5f49a7517bb708b4490c308bfdf56e55c4a669560b"
   },
   "skills/define-security-policy/SKILL.md": {
     "path": "skills/define-security-policy/SKILL.md",
@@ -45,7 +45,7 @@
   },
   "skills/security-audit/SKILL.md": {
     "path": "skills/security-audit/SKILL.md",
-    "sha256": "ae97297bf2136ad6d332a6915bcc7083ab53f6992d1d0ae2b0142cdd34531f61"
+    "sha256": "898485a6a3f68e9434b94c76d4cab85cb91eb3319ab994faf93dc60cea3df6e4"
   },
   "skills/security-diff-review/SKILL.md": {
     "path": "skills/security-diff-review/SKILL.md",

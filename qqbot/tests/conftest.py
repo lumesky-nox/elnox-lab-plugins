@@ -42,7 +42,7 @@ def _ensure_platform_registered() -> None:
     from gateway.platform_registry import PlatformEntry, platform_registry
 
     register = importlib.import_module(f"{PACKAGE}.register")
-    if register.core_ships_qqbot() or platform_registry.is_registered("qqbot"):
+    if platform_registry.is_registered("qqbot"):
         return
     platform_registry.register(PlatformEntry(source="plugin", **register.platform_kwargs()))
 
@@ -66,17 +66,6 @@ class _RepoRootIsNotATestPackage:
         return None
 
 
-def pytest_collection_modifyitems(config, items):
-    """On a core that still bundles QQ Bot the plugin is inert and core's own adapter class serves the
-    registry, so tests that pin the plugin's registry entry do not apply there."""
-    if not importlib.import_module(f"{PACKAGE}.register").core_ships_qqbot():
-        return
-    skip = pytest.mark.skip(reason="this elnox core still bundles QQ Bot; the plugin is inert")
-    for item in items:
-        if item.get_closest_marker("plugin_registry"):
-            item.add_marker(skip)
-
-
 def pytest_configure(config):
     config.addinivalue_line("markers", "plugin_registry: needs the plugin's own registry entry (core without QQ Bot)")
     if not config.pluginmanager.has_plugin("qqbot-repo-root"):
@@ -87,7 +76,7 @@ _QQ_ENV_PREFIXES = ("QQ_", "QQBOT_")
 
 
 @pytest.fixture(autouse=True)
-def _isolated_hermes_home(tmp_path, monkeypatch):
+def _isolated_elnox_home(tmp_path, monkeypatch):
     """Every test gets its own ELNOX_HOME and no inherited QQ_* / QQBOT_* env (``setenv`` only: patching
     ``get_elnox_home`` leaks into modules first imported during the test)."""
     home = tmp_path / ".elnox-home"

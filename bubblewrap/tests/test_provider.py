@@ -20,7 +20,7 @@ LINUX = sys.platform.startswith("linux")
 
 @pytest.fixture
 def elnox_home(tmp_path, monkeypatch):
-    home = tmp_path / "hermes"
+    home = tmp_path / "elnox"
     home.mkdir()
     monkeypatch.setenv("ELNOX_HOME", str(home))
     return home

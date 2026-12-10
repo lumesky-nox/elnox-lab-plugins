@@ -41,7 +41,7 @@ def _openapi_tools():
     return spec, jsonschema.Draft202012Validator
 
 
-def _make_hermes_stubs(monkeypatch, root: Path, home: Path, override: Path | None = None, secrets: dict | None = None):
+def _make_elnox_stubs(monkeypatch, root: Path, home: Path, override: Path | None = None, secrets: dict | None = None):
     bound = [override]
     constants = types.ModuleType("elnox_constants")
     constants.get_default_elnox_root = lambda: root
@@ -56,12 +56,14 @@ def _make_hermes_stubs(monkeypatch, root: Path, home: Path, override: Path | Non
 
     if secrets is not None:
         secret_mod = types.ModuleType("agent.secret_scope")
+        secret_mod.UnscopedSecretError = type("UnscopedSecretError", (RuntimeError,), {})
         secret_mod.get_secret = lambda name, default=None: secrets.get(name, default)
         monkeypatch.setitem(sys.modules, "agent", types.ModuleType("agent"))
         monkeypatch.setitem(sys.modules, "agent.secret_scope", secret_mod)
     else:
         # Ensure real elnox secret_scope isn't leaking process env from another profile.
         secret_mod = types.ModuleType("agent.secret_scope")
+        secret_mod.UnscopedSecretError = type("UnscopedSecretError", (RuntimeError,), {})
         secret_mod.get_secret = lambda name, default=None: os.getenv(name, default)
         monkeypatch.setitem(sys.modules, "agent", types.ModuleType("agent"))
         monkeypatch.setitem(sys.modules, "agent.secret_scope", secret_mod)
@@ -84,7 +86,7 @@ def _stub_gateway_config(monkeypatch, push_extra=None):
 
 
 def _make_client():
-    api = load_dashboard_api("hermes_mobile_pair_api_test")
+    api = load_dashboard_api("elnox_mobile_pair_api_test")
     app = FastAPI()
     app.include_router(api.router, prefix="/api/plugins/elnox-mobile-app-connector")
     return TestClient(app, raise_server_exceptions=False), api
@@ -98,7 +100,7 @@ def clean_env(monkeypatch, tmp_path):
     work = tmp_path / "profiles" / "work"
     work.mkdir(parents=True)
     (work / "config.yaml").write_text("")
-    _make_hermes_stubs(monkeypatch, tmp_path, tmp_path)
+    _make_elnox_stubs(monkeypatch, tmp_path, tmp_path)
     _stub_gateway_config(monkeypatch)
     return tmp_path
 
@@ -164,17 +166,15 @@ def test_post_pair_adopts_valid_key_and_rejects_bad_key_with_400(clean_env):
     assert data["source"] == "plugin"
     assert data["notifications_ready"] is True
 
-    # Re-pairing with the same key or null keeps the key without rotating it.
-    same = client.post("/api/plugins/elnox-mobile-app-connector/pair", json={"relay_url": "https://relay2.example", "install_key": adopted_key})
+    # The key stays bound to the original relay.
+    same = client.post(PAIR, json={"relay_url": "https://relay.example", "install_key": adopted_key})
     assert same.status_code == 200
     assert same.json()["install_key"] == adopted_key
-    assert same.json()["relay_url"] == "https://relay2.example"
     assert same.json()["preview_key"] == data["preview_key"]
 
-    keep = client.post("/api/plugins/elnox-mobile-app-connector/pair", json={"relay_url": "https://relay3.example", "install_key": None})
-    assert keep.status_code == 200
-    assert keep.json()["install_key"] == adopted_key
-    assert keep.json()["relay_url"] == "https://relay3.example"
+    different = client.post(PAIR, json={"relay_url": "https://relay2.example", "install_key": None})
+    assert different.status_code == 409
+    assert adopted_key not in different.text
 
 
 def test_post_pair_returns_409_on_different_install_key_and_never_rotates(clean_env):
@@ -218,7 +218,7 @@ def test_post_pair_allows_localhost_http(clean_env):
 
 def test_env_wins_nothing_written_and_conflict_checked_against_env_key(monkeypatch, clean_env):
     env_key = "EnvConfiguredKey_0123456789abcdefghijklmno"
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env-relay.example/",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": env_key,
     })
@@ -240,8 +240,8 @@ def test_env_wins_nothing_written_and_conflict_checked_against_env_key(monkeypat
     assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json.lock").exists()
 
 
-def test_partial_env_only_writes_non_env_field_and_reports_environment_source(monkeypatch, clean_env):
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+def test_partial_env_binds_the_new_key_to_the_environment_relay(monkeypatch, clean_env):
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env-only-url.example/",
     })
     client, _ = _make_client()
@@ -252,8 +252,7 @@ def test_partial_env_only_writes_non_env_field_and_reports_environment_source(mo
     assert data["source"] == "environment"
     assert data["notifications_ready"] is True
     saved = json.loads((clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").read_text(encoding="utf-8"))
-    assert "relay_url" not in saved
-    assert saved == {"install_key": data["install_key"]}
+    assert saved == {"install_key": data["install_key"], "relay_url": "https://env-only-url.example"}
 
 
 def test_delete_pair_removes_only_pairing_json_keeps_preview_key_and_env(monkeypatch, clean_env):
@@ -280,7 +279,7 @@ def test_delete_pair_removes_only_pairing_json_keeps_preview_key_and_env(monkeyp
     # When env is configured, DELETE removes any leftover pairing.json and still reports env values.
     pairing_file.write_text(json.dumps({"relay_url": "https://stale.example", "install_key": "s" * 43}))
     env_key = "EnvKeyStays_0123456789abcdefghijklmnopqrst"
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env.example",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": env_key,
     })
@@ -311,7 +310,7 @@ def test_profile_query_and_bound_override_match_device_api(monkeypatch, clean_en
     assert client.get("/api/plugins/elnox-mobile-app-connector/pair", params={"profile": "missing"}).status_code == 404
 
     # Bound home override wins over ?profile=, as in device_api.py.
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, override=clean_env / "profiles" / "work")
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, override=clean_env / "profiles" / "work")
     bound_status = client.get("/api/plugins/elnox-mobile-app-connector/pair", params={"profile": "default"})
     assert bound_status.status_code == 200
     assert bound_status.json()["relay_url"] == "https://work.example"
@@ -335,7 +334,7 @@ def test_settings_reader_order_across_push_adapter_and_device_wake(monkeypatch, 
     assert env_seed["home_channel"]["chat_id"] == "device"
 
     # 2. device/__init__.py wake() and can_deliver_followup() use stored pairing.
-    device_plugin = load_device_package("hermes_mobile_device_pair_test")
+    device_plugin = load_device_package("elnox_mobile_device_pair_test")
     sent = []
 
     class FakeResp:
@@ -360,7 +359,7 @@ def test_settings_reader_order_across_push_adapter_and_device_wake(monkeypatch, 
     assert device_plugin.can_deliver_followup() is True
 
     # 3. Environment / scoped secret beats pairing.json everywhere.
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env-wins.example/",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": "env-winning-key",
     })
@@ -430,9 +429,9 @@ def test_live_adapter_follows_repair_and_unpair(clean_env):
     assert send("one").success is True
     assert sent[-1] == ("https://first.example", key)
 
-    assert client.post(PAIR, json={"relay_url": "https://second.example"}).status_code == 200
+    assert client.post(PAIR, json={"relay_url": "https://second.example"}).status_code == 409
     assert send("two").success is True
-    assert sent[-1] == ("https://second.example", key)
+    assert sent[-1] == ("https://first.example", key)
 
     assert client.delete(PAIR).json()["paired"] is False
     count = len(sent)
@@ -440,6 +439,13 @@ def test_live_adapter_follows_repair_and_unpair(clean_env):
     assert result.success is False
     assert "not configured" in result.error
     assert len(sent) == count
+
+    second = client.post(PAIR, json={"relay_url": "https://second.example"})
+    assert second.status_code == 200
+    new_key = second.json()["install_key"]
+    assert new_key != key
+    assert send("four").success is True
+    assert sent[-1] == ("https://second.example", new_key)
 
 
 def test_live_adapter_keeps_operator_values_over_pairing(clean_env):
@@ -485,21 +491,21 @@ def test_pair_respects_platforms_push_config(monkeypatch, clean_env):
     assert not pairing_file.exists()
 
 
-def test_pair_with_config_url_only_stores_just_the_key(monkeypatch, clean_env):
-    """R2: a configured URL alone is the operator's; the plugin keeps only the key it mints."""
+def test_pair_with_config_url_only_binds_the_key_to_the_configured_relay(monkeypatch, clean_env):
+    """A newly minted key is stored with the configured relay URL."""
     _stub_gateway_config(monkeypatch, {"relay_url": "https://operator.example"})
     client, _ = _make_client()
     data = client.post(PAIR, json={"relay_url": "https://phone.example"}).json()
     assert data["relay_url"] == "https://operator.example"
     assert data["source"] == "config"
     saved = json.loads((clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").read_text(encoding="utf-8"))
-    assert saved == {"install_key": data["install_key"]}
+    assert saved == {"install_key": data["install_key"], "relay_url": "https://operator.example"}
 
 
 def test_config_values_seeded_from_environment_still_report_environment(monkeypatch, clean_env):
     """R2: extras elnox seeded from the environment are the environment's, not config's."""
     env_key = "EnvConfiguredKey_0123456789abcdefghijklmno"
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env-relay.example/",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": env_key,
     })
@@ -545,7 +551,7 @@ def test_relay_url_with_userinfo_is_refused(clean_env):
 def test_operator_relay_url_userinfo_is_hidden_in_responses(monkeypatch, clean_env):
     """R4: an operator URL with userinfo is used as configured but shown without it."""
     env_key = "EnvConfiguredKey_0123456789abcdefghijklmno"
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://user:hunter2pass@relay.example/base/",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": env_key,
     })
@@ -618,7 +624,7 @@ def test_an_operator_relay_url_query_is_used_but_never_shown(monkeypatch, clean_
     """An operator-configured URL may carry a token in its query string or fragment: it is used as
     configured, and every response shows scheme, host and path only."""
     env_key = "EnvConfiguredKey_0123456789abcdefghijklmno"
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://relay.example/push?token=QueryTokenNeverShown#FragmentNeverShown",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": env_key,
     })
@@ -658,7 +664,7 @@ def test_post_pair_accepts_json_content_types(clean_env, content_type):
 def test_non_ascii_key_is_a_400_never_a_server_error(monkeypatch, clean_env, secrets_set):
     """R5: the supplied key's shape is checked before any comparison."""
     if secrets_set:
-        _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+        _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
             "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env-relay.example",
             "ELNOX_MOBILE_PUSH_INSTALL_KEY": "EnvConfiguredKey_0123456789abcdefghijklmno",
         })
@@ -674,7 +680,7 @@ def test_non_ascii_key_is_a_400_never_a_server_error(monkeypatch, clean_env, sec
 def test_environment_values_keep_their_bytes(monkeypatch, clean_env):
     """R6: padded environment values reach the relay and the app exactly as set."""
     padded_key = " EnvConfiguredKey_0123456789abcdefghijklmno "
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env-relay.example/",
         "ELNOX_MOBILE_PUSH_INSTALL_KEY": padded_key,
     })
@@ -761,7 +767,7 @@ def test_post_pair_for_a_named_profile_names_that_profile(monkeypatch, clean_env
 def test_a_bound_profile_dashboard_reconciles_its_own_profile(monkeypatch, clean_env):
     """A dashboard bound to a named profile (no ?profile=) pairs and reconciles that profile."""
     work = clean_env / "profiles" / "work"
-    _make_hermes_stubs(monkeypatch, clean_env, clean_env, override=work)
+    _make_elnox_stubs(monkeypatch, clean_env, clean_env, override=work)
     fake = _install_reconcile_seam(monkeypatch, _FakeReconcileSeam())
     client, _ = _make_client()
     assert client.post(PAIR, json={"relay_url": "https://relay.example"}).status_code == 200
@@ -1018,7 +1024,7 @@ def test_a_storage_failure_does_not_reconcile(monkeypatch, clean_env):
     assert fake.calls == []
 
 
-def _hermes_available():
+def _elnox_available():
     try:
         return (
             importlib.util.find_spec("elnox_cli.web_server") is not None
@@ -1028,7 +1034,7 @@ def _hermes_available():
         return False
 
 
-REAL_HERMES_DRIVER = r"""
+REAL_ELNOX_DRIVER = r"""
 import base64, hashlib, http.server, json, os, stat, sys, threading
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -1118,8 +1124,8 @@ os._exit(0)
 """
 
 
-@pytest.mark.skipif(not _hermes_available(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
-def test_real_hermes_pair_enables_push_and_delivers_without_restart(tmp_path):
+@pytest.mark.skipif(not _elnox_available(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+def test_real_elnox_pair_enables_push_and_delivers_without_restart(tmp_path):
     home = tmp_path / "home"
     home.mkdir(parents=True)
     (home / "config.yaml").write_text(f"plugins:\n  enabled: [{PLUGIN_NAME}]\n")
@@ -1130,7 +1136,7 @@ def test_real_hermes_pair_enables_push_and_delivers_without_restart(tmp_path):
     env.pop("ELNOX_MOBILE_PUSH_INSTALL_KEY", None)
     result_path = tmp_path / "result.json"
     done = subprocess.run(
-        [sys.executable, "-c", REAL_HERMES_DRIVER, str(result_path)],
+        [sys.executable, "-c", REAL_ELNOX_DRIVER, str(result_path)],
         env=env,
         cwd=tmp_path,
         capture_output=True,
@@ -1245,7 +1251,7 @@ pairing = target / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json"
 steps = {}
 for name, call, expected in (
     ("pair", lambda: client.post(url, headers=headers, json={"relay_url": relay_url}), "connected"),
-    ("repair", lambda: client.post(url, headers=headers, json={"relay_url": relay_url + "/v2"}), "connected"),
+    ("repair", lambda: client.post(url, headers=headers, json={"relay_url": relay_url}), "connected"),
     ("unpair", lambda: client.delete(url, headers=headers), "disabled"),
 ):
     seen = len(asks)
@@ -1265,7 +1271,7 @@ def _sandbox_home(home: Path) -> None:
     shutil.copytree(ROOT, home / "plugins" / PLUGIN_NAME, ignore=shutil.ignore_patterns("tests", "__pycache__"))
 
 
-@pytest.mark.skipif(not _hermes_available(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _elnox_available(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
 @pytest.mark.skipif(sys.platform == "win32", reason="drives a real gateway over its POSIX control socket")
 def test_real_gateway_starts_and_stops_push_on_pair_without_restart(tmp_path):
     """A running gateway starts push when the dashboard pairs and stops it when it unpairs: before
@@ -1274,7 +1280,7 @@ def test_real_gateway_starts_and_stops_push_on_pair_without_restart(tmp_path):
     root = tmp_path / "home"
     _sandbox_home(root)
     env = {key: value for key, value in os.environ.items()
-           if not key.startswith(("HERMES_", "GATEWAY_")) and key not in ("TMPDIR", "TMP", "TEMP")}
+           if not key.startswith(("ELNOX_", "GATEWAY_")) and key not in ("TMPDIR", "TMP", "TEMP")}
     env.update({"ELNOX_HOME": str(root), "HOME": str(tmp_path / "user"), "TMPDIR": str(tmp_path),
                 "PYTHONDONTWRITEBYTECODE": "1"})
     (tmp_path / "user").mkdir()
@@ -1300,7 +1306,7 @@ def test_real_gateway_starts_and_stops_push_on_pair_without_restart(tmp_path):
     assert out["before"] is None, out  # no pairing at boot: push not started
     assert steps["pair"]["status"] == 200 and steps["pair"]["paired_file"] is True
     assert steps["pair"]["push"] == "connected", out
-    # A new relay URL is read live by the running adapter: it stays up.
+    # Re-pairing the same relay keeps the adapter connected.
     assert steps["repair"]["status"] == 200 and steps["repair"]["push"] == "connected", out
     assert steps["unpair"]["status"] == 200 and steps["unpair"]["paired_file"] is False
     assert steps["unpair"]["push"] == "disabled", out
@@ -1326,14 +1332,15 @@ def _free_port() -> int:
     ("Work", 400), ("-work", 400), ("_work", 400), ("a" * 65, 400), ("../work", 400), ("work/x", 400),
     ("work.x", 400), ("wörk", 400), ("wo\nrk", 400), ("", 400),
 ])
-def test_without_hermes_constants_profile_names_follow_the_fallback_rule(monkeypatch, tmp_path, name, status):
-    """Outside elnox the /pair routes check a profile name with their own copy of elnox' rule
-    (lowercase letter or digit first, then up to 63 of [a-z0-9_-]) before touching the disk."""
+def test_pair_uses_the_native_elnox_profile_name_rule(monkeypatch, tmp_path, name, status):
+    """The installed API checks names and profile identity through elnox."""
     from fastapi import HTTPException
-    monkeypatch.setitem(sys.modules, "elnox_constants", None)  # import fails: the fallback path
+    pytest.importorskip("elnox_constants")
     monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
-    (tmp_path / "profiles" / "work").mkdir(parents=True)
-    api = load_dashboard_api("hermes_mobile_pair_api_fallback").pair_api
+    work = tmp_path / "profiles" / "work"
+    work.mkdir(parents=True)
+    (work / "config.yaml").write_text("{}\n", encoding="utf-8")
+    api = load_dashboard_api("elnox_mobile_pair_api_profiles").pair_api
     if status == 200:
         expected = tmp_path if name == "default" else tmp_path / "profiles" / name
         assert api.home(name) == expected
@@ -1353,7 +1360,7 @@ def test_profile_name_handles_default_root_under_profiles_parent_and_symlinks(mo
     monkeypatch.setenv("HOME", str(profiles_parent))
     monkeypatch.setenv("USERPROFILE", str(profiles_parent))
     monkeypatch.setenv("ELNOX_HOME", str(default_root))
-    api = load_dashboard_api("hermes_mobile_pair_api_profile_names").pair_api
+    api = load_dashboard_api("elnox_mobile_pair_api_profile_names").pair_api
     # Works both with elnox_constants (when elnox is on PYTHONPATH) and on the fallback path.
     work_link = tmp_path / "work-link"
     try:

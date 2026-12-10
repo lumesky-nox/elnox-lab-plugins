@@ -123,7 +123,7 @@ def test_now_saves_and_asks_core_to_apply_it_to_this_chat(home, api):
     assert "deep (default)" in reply
 
 
-def test_now_on_a_core_without_apply_now_saves_and_says_it_needs_a_newer_hermes(home):
+def test_now_on_a_core_without_apply_now_saves_and_says_it_needs_a_newer_elnox(home):
     _write(home, {"backend": "default", "backends": {"model_map": {"options": ROUTES}}})
     api = OlderBackends(home)
     reply = str(_run("model_map --now", Ctx(ask=False, api=api), session_key="chat-7"))
@@ -139,7 +139,7 @@ def test_without_core_api_a_switch_writes_the_mode_itself_for_the_next_session(h
     assert "Model routes" in reply and "next session" in reply
 
 
-def test_without_core_api_now_saves_and_says_it_needs_a_newer_hermes(home):
+def test_without_core_api_now_saves_and_says_it_needs_a_newer_elnox(home):
     _write(home, {"backends": {"model_map": {"options": ROUTES}}})
     reply = str(_run("model_map --now"))
     assert _saved(home)["backend"] == "model_map"

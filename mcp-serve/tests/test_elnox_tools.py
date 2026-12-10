@@ -54,9 +54,9 @@ def test_tools_mode_adds_only_allowlisted_available_tools(real_tools):
 
 def test_tools_mode_dispatches_through_handle_function_call(real_tools):
     server = bridge.create_mcp_server(event_bridge=bridge.EventBridge(), include_tools=True)
-    result = asyncio.run(server.call_tool("web_search", {"query": "hermes"}))
+    result = asyncio.run(server.call_tool("web_search", {"query": "elnox"}))
     text = "".join(getattr(block, "text", "") for block in (getattr(result, "content", None) or []))
-    assert real_tools == [("web_search", {"query": "hermes"})]  # unset optional `limit` not forwarded
+    assert real_tools == [("web_search", {"query": "elnox"})]  # unset optional `limit` not forwarded
     assert json.loads(text) == {"ok": "web_search"}
 
 
@@ -122,7 +122,7 @@ def test_bare_host_allowance_is_web_extract_only():
     assert elnox_tools._URL_ARGS["vision_analyze"][2] is False
 
 
-def test_every_exposed_tool_is_a_registered_hermes_tool():
+def test_every_exposed_tool_is_a_registered_elnox_tool():
     """Advertised names must exist in core's registry: --help and README promise them to clients."""
     from model_tools import get_all_tool_names
 

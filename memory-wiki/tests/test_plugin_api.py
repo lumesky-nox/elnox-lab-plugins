@@ -104,7 +104,7 @@ def test_real_web_server_discovers_enables_and_mounts_the_plugin(elnox_home, mon
 
     from starlette.testclient import TestClient
 
-    plugin_dir = elnox_home / "plugins" / "hermes-memory-wiki"
+    plugin_dir = elnox_home / "plugins" / "memory-wiki"
     shutil.copytree(REPO_ROOT, plugin_dir, ignore=shutil.ignore_patterns(".git", "node_modules", "tests", "__pycache__"))
     (elnox_home / "config.yaml").write_text("plugins:\n  enabled:\n    - memory-wiki\n", encoding="utf-8")
     _seed_state_db(elnox_home)
@@ -112,7 +112,7 @@ def test_real_web_server_discovers_enables_and_mounts_the_plugin(elnox_home, mon
     # web_server discovers and mounts plugin APIs at import; make that import see this ELNOX_HOME.
     for name in [m for m in list(sys.modules) if m.startswith("elnox_cli.web_server") or m.startswith("elnox_cli.web_routers")]:
         sys.modules.pop(name, None)
-    sys.modules.pop("hermes_dashboard_plugin_memory-wiki", None)
+    sys.modules.pop("elnox_dashboard_plugin_memory-wiki", None)
     web_server = importlib.import_module("elnox_cli.web_server")
 
     client = TestClient(web_server.app)
@@ -121,7 +121,7 @@ def test_real_web_server_discovers_enables_and_mounts_the_plugin(elnox_home, mon
     assert "memory-wiki" in names
 
     assert client.get("/api/plugins/memory-wiki/overview").status_code == 401, "plugin routes sit behind auth"
-    ok = client.get("/api/plugins/memory-wiki/overview", headers={"X-Hermes-Session-Token": "test-token"})
+    ok = client.get("/api/plugins/memory-wiki/overview", headers={"X-elnox-Session-Token": "test-token"})
     assert ok.status_code == 200
     assert any(subject["slug"] == "memory-wiki" for subject in ok.json()["subjects"])
 

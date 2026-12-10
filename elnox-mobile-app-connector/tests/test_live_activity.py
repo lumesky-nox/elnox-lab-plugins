@@ -12,7 +12,7 @@ import unittest.mock
 import urllib.error
 from pathlib import Path
 
-from push_plugin import load_activity, load_push_adapter, registered_hooks
+from push_plugin import load_activity, load_push_adapter
 
 activity = load_activity()
 
@@ -26,19 +26,6 @@ HMAC_VECTORS = [
     ("profile", "research", "56453f6f31b63960"),
     ("session", "20261010_120000_abcdef", "81cf1782621b413d"),
 ]
-
-# elnox' plugin hook names at the pinned release (elnox_cli/plugins.py
-# VALID_HOOKS, v0.21.5), for the hooks this plugin uses.
-ELNOX_HOOKS = {
-    "pre_api_request", "post_llm_call", "on_session_end", "pre_approval_request",
-    "post_approval_response", "on_tool_start", "pre_tool_call", "post_tool_call", "on_stream_start",
-    # tools/human_input_hooks.py, elnox 0.22.1+ (VALID_HOOKS in elnox_cli/plugins.py).
-    "on_human_input_request", "on_human_input_resolved",
-    # gateway/session_prompt_hooks.py: registered only on an elnox that has it (an older one would
-    # warn at every start that it does not know them).
-    "on_session_prompt", "on_session_prompt_settled",
-}
-
 
 class Clock:
     def __init__(self):
@@ -533,63 +520,6 @@ class HookTests(unittest.TestCase):
             self.assertEqual(stalled_tracker._sessions["s1"]["status"], "writing")
         finally:
             release.set()
-
-
-class ManifestTests(unittest.TestCase):
-    def registered_hooks(self):
-        with tempfile.TemporaryDirectory() as home:
-            adapter, constants = load_push_adapter(Path(home))
-            return set(registered_hooks(adapter, constants))
-
-    def _register_with_core_hooks(self, attr=None, core_hooks=None):
-        with tempfile.TemporaryDirectory() as home:
-            adapter, constants = load_push_adapter(Path(home))
-            bindings = {}
-            context = types.SimpleNamespace(
-                register_platform=lambda **kwargs: None,
-                on_unload=lambda callback: None,
-                register_hook=lambda name, callback: bindings.__setitem__(name, callback),
-            )
-            modules = {"elnox_constants": constants}
-            if attr is None:
-                modules.update({"elnox_cli": None, "elnox_cli.plugins": None})
-            else:
-                registry = types.ModuleType("elnox_cli.plugins")
-                setattr(registry, attr, set(core_hooks))
-                modules.update({"elnox_cli": types.ModuleType("elnox_cli"), "elnox_cli.plugins": registry})
-            with unittest.mock.patch.dict(sys.modules, modules):
-                adapter.register(context)
-            return adapter, bindings
-
-    def test_every_hook_exists_in_hermes(self):
-        self.assertLessEqual(self.registered_hooks(), ELNOX_HOOKS)
-
-    def test_the_session_prompt_hooks_are_registered_only_where_hermes_fires_them(self):
-        prompt_hooks = {"on_session_prompt", "on_session_prompt_settled"}
-        for fired in (True, False):
-            with self.subTest(fired=fired), tempfile.TemporaryDirectory() as home:
-                adapter, constants = load_push_adapter(Path(home))
-                adapter._SESSION_PROMPT_HOOKS = fired
-                hooks = set(registered_hooks(adapter, constants))
-                self.assertEqual(prompt_hooks <= hooks, fired)
-                self.assertIn("on_human_input_request", hooks)
-
-    def test_tool_start_prefers_on_tool_start_when_core_exposes_it(self):
-        for attr in ("VALID_HOOKS", "AVAILABLE_HOOKS"):
-            with self.subTest(attr=attr):
-                adapter, bindings = self._register_with_core_hooks(attr, ELNOX_HOOKS)
-                self.assertIn("on_tool_start", bindings)
-                self.assertIs(bindings["on_tool_start"], adapter._on_tool_start)
-                self.assertNotIn("pre_tool_call", bindings)
-
-    def test_tool_start_falls_back_to_pre_tool_call_on_older_core(self):
-        older_hooks = ELNOX_HOOKS - {"on_tool_start"}
-        for attr, core_hooks in (("VALID_HOOKS", older_hooks), ("AVAILABLE_HOOKS", older_hooks), (None, None)):
-            with self.subTest(attr=attr):
-                adapter, bindings = self._register_with_core_hooks(attr, core_hooks)
-                self.assertIn("pre_tool_call", bindings)
-                self.assertIs(bindings["pre_tool_call"], adapter._on_tool_start)
-                self.assertNotIn("on_tool_start", bindings)
 
 
 if __name__ == "__main__":

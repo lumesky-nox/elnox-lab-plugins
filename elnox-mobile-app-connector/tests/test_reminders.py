@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from push_plugin import load_dashboard_api, load_device_package
 
-plugin = load_device_package("hermes_mobile_reminders_plugin")
-bridge = sys.modules["hermes_mobile_reminders_plugin.bridge"]
+plugin = load_device_package("elnox_mobile_reminders_plugin")
+bridge = sys.modules["elnox_mobile_reminders_plugin.bridge"]
 
 TOKEN = "a" * 32
 FEATURES = ["reminders.query", "reminders.update"]

@@ -32,7 +32,7 @@ DEFAULT_API_BASE_URL = "https://api.spotify.com/v1"
 # supported when the user configures one — the listener then serves TLS with a self-signed
 # certificate — for dashboards that only accept the https form.
 DEFAULT_REDIRECT_URI = "http://127.0.0.1:43827/spotify/callback"
-DOCS_URL = "https://hermes-agent.nousresearch.com/docs/user-guide/features/spotify"
+DOCS_URL = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/spotify"
 DASHBOARD_URL = "https://developer.spotify.com/dashboard"
 ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 120
 DEFAULT_SCOPE = " ".join((

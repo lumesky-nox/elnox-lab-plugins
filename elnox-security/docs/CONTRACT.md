@@ -232,7 +232,7 @@ never be reported as clean.
 
 ```jsonc
 {"documentType":"hermes-security.scan-manifest","schemaVersion":"1.0","scanId":"scan_<24hex>",
- "producer":{"name":"elnox-security","version":"0.1.0"},"methodologyVersion":"hermes-security/method-1",
+ "producer":{"name":"hermes-security","version":"0.1.0"},"methodologyVersion":"hermes-security/method-1",
  "mode":SCAN_MODE,"safetyLevel":SAFETY_LEVEL,"status":"completed|partial|canceled|failed",
  "target":{"root":"/abs/path","repoKey":"<24hex stable per root+remote>","kind":"git|directory","revision":"<sha>|null",
            "dirty":bool,"snapshotDigest":"sha256:<64hex>","scope":["glob"...],"base":null,"head":null,"fileCount":N},
@@ -425,7 +425,7 @@ Agent tools (toolset `security`, every handler returns a JSON string `{"ok":true
 security_scan_record_validations, security_scan_record_chains,
 security_scan_finalize, security_scan_cancel, security_scan_export`.
 Slash command `/security` (status | authorize-validation <scan> <origin> [--actions ..] [--minutes N] | revoke <grant>).
-CLI `hermes security-review ...` and `python -m elnox_security ...` expose the same service for subagents/terminal use.
+CLI `elnox security-review ...` and `python -m elnox_security ...` expose the same service for subagents/terminal use.
 
 ## Dashboard user consent and execution
 

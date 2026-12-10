@@ -37,7 +37,7 @@ export interface DecodedSound {
 const decoded = new PromiseCache<DecodedSound>(6)
 
 /** Original bytes of sound `id` from the active backend, decoded, with waveform peaks. (The seam's
- *  `file.resolveUrl()` is a media-element URL: Desktop's `hermes-media:` scheme refuses `fetch`, so it
+ *  `file.resolveUrl()` is a media-element URL: Desktop's `elnox-media:` scheme refuses `fetch`, so it
  *  can't feed Web Audio, which the gapless loop audition needs.) */
 export function loadSound(ctx: PluginContext, id: string): Promise<DecodedSound> {
   const scope = currentScope()

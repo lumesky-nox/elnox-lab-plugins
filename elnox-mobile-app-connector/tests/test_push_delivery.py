@@ -1,7 +1,6 @@
 """How a message addressed to push (cron, webhook routes, send_message) reaches the relay."""
 import asyncio
 import contextvars
-import dataclasses
 import io
 import json
 import sys
@@ -17,7 +16,7 @@ from unittest.mock import patch
 from push_plugin import finish_turn, load_module, load_push_adapter
 
 
-def _hermes_send_path():
+def _elnox_send_path():
     try:
         from gateway.platform_registry import PlatformEntry, platform_registry
         try:
@@ -33,7 +32,8 @@ class RegistrationTests(unittest.TestCase):
     def registration(self):
         adapter = load_module("adapter.py", _gateway_stubs())
         registered = {}
-        adapter.register(types.SimpleNamespace(register_platform=lambda **kwargs: registered.update(kwargs)))
+        adapter.register(types.SimpleNamespace(on_unload=lambda callback: None, register_hook=lambda name, callback: None,
+                              register_platform=lambda **kwargs: registered.update(kwargs)))
         return registered
 
     def test_a_push_is_never_split_into_chunks(self):
@@ -45,17 +45,18 @@ class RegistrationTests(unittest.TestCase):
         self.assertTrue(adapter.PushAdapter.splits_long_messages)
 
 
-@unittest.skipUnless(_hermes_send_path(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
-class HermesSendPathTests(unittest.TestCase):
+@unittest.skipUnless(_elnox_send_path(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
+class ElnoxSendPathTests(unittest.TestCase):
     """The registration against elnox' real registry and send_message routing."""
 
     def test_a_long_cron_output_goes_out_as_one_push(self):
-        PlatformEntry, platform_registry, send_message_tool = _hermes_send_path()
+        PlatformEntry, platform_registry, send_message_tool = _elnox_send_path()
         from gateway.config import Platform, PlatformConfig
         adapter = load_module("adapter.py")
         scope = platform_registry.current_scope_key()
         previous = platform_registry.snapshot_registration("push", scope=scope)
-        adapter.register(types.SimpleNamespace(register_platform=lambda **kwargs: platform_registry.register(
+        adapter.register(types.SimpleNamespace(on_unload=lambda callback: None, register_hook=lambda name, callback: None,
+                              register_platform=lambda **kwargs: platform_registry.register(
             PlatformEntry(source="plugin", **kwargs), scope=scope)))
         current = platform_registry.snapshot_registration("push", scope=scope)
         self.addCleanup(platform_registry.restore_registration, "push", current, previous, scope=scope)
@@ -198,7 +199,7 @@ class BackgroundDeliveryTests(unittest.TestCase):
         self.assertNotIn("secret-key", logs.output[0])
 
 
-def _hermes_redactor():
+def _elnox_redactor():
     try:
         from agent.redact import redact_sensitive_text
         return redact_sensitive_text
@@ -240,9 +241,9 @@ class PreviewRedactionTests(unittest.TestCase):
         self.assertNotIn("sk-live-123", self.payload("sudo", {"command": "sudo TOKEN=sk-live-123 true"})["body"])
 
 
-@unittest.skipUnless(_hermes_redactor(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
-class HermesRedactionTests(unittest.TestCase):
-    def test_hermes_redactor_masks_a_bearer_token_in_an_approval(self):
+@unittest.skipUnless(_elnox_redactor(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
+class ElnoxRedactionTests(unittest.TestCase):
+    def test_elnox_redactor_masks_a_bearer_token_in_an_approval(self):
         adapter = load_module("adapter.py")
         token = "sk-abcdefghijklmnopqrstuvwxyz123456"
         body = adapter._approval_preview({"command": f"curl -H 'Authorization: Bearer {token}' https://api"})
@@ -255,9 +256,6 @@ class ScopedSettingsTests(unittest.TestCase):
 
     def setUp(self):
         shared = types.ModuleType("gateway.platforms._shared")
-        shared.get_scoped_secret = lambda name, default=None: {
-            "ELNOX_MOBILE_PUSH_RELAY_URL": "https://scoped.example/",
-            "ELNOX_MOBILE_PUSH_INSTALL_KEY": "scoped-key"}.get(name, default)
         shared.platform_gate_env = lambda name, default="": {"ELNOX_MOBILE_PUSH_HOOK_PLATFORMS": "custom"}.get(name, default)
         modules = patch.dict(sys.modules, {"gateway": types.ModuleType("gateway"),
                                            "gateway.platforms": types.ModuleType("gateway.platforms"),
@@ -326,23 +324,18 @@ class RelayTransportTests(unittest.TestCase):
         self.assertTrue(any("must start with https://" in line for line in logs.output), logs.output)
         self.assertFalse(any("not configured" in line for line in logs.output), logs.output)
 
-    def test_the_dashboard_rule_is_registered_only_where_hermes_knows_it(self):
+    def test_the_dashboard_registers_the_native_relay_url_rule(self):
         registered = {}
-        context = types.SimpleNamespace(register_platform=lambda **kwargs: registered.update(kwargs))
-        entry = types.ModuleType("gateway.platform_registry")
-        for fields in [{"name": str}, {"name": str, "env_value_rules": dict}]:
-            registered.clear()
-            entry.PlatformEntry = dataclasses.make_dataclass("PlatformEntry", list(fields.items()))
-            with self.subTest(fields=list(fields)), patch.dict(sys.modules, {"gateway.platform_registry": entry}):
-                self.adapter.register(context)
-                rules = registered.get("env_value_rules")
-                if "env_value_rules" not in fields:
-                    self.assertIsNone(rules)
-                    continue
-                accepts, detail = rules["ELNOX_MOBILE_PUSH_RELAY_URL"]
-                self.assertTrue(accepts("https://relay.example"))
-                self.assertFalse(accepts("http://relay.example"))
-                self.assertIn("https://", detail)
+        context = types.SimpleNamespace(
+            on_unload=lambda callback: None,
+            register_hook=lambda name, callback: None,
+            register_platform=lambda **kwargs: registered.update(kwargs),
+        )
+        self.adapter.register(context)
+        accepts, detail = registered["env_value_rules"]["ELNOX_MOBILE_PUSH_RELAY_URL"]
+        self.assertTrue(accepts("https://relay.example"))
+        self.assertFalse(accepts("http://relay.example"))
+        self.assertIn("https://", detail)
 
 
 def _gateway_stubs():

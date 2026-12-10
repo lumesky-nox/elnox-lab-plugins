@@ -3,7 +3,7 @@
 The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports resolve; tests use a stable alias instead (the directory name has a hyphen). The
 alias is served by a meta-path finder, so a test that drops it from ``sys.modules`` re-imports cleanly. elnox core (``agent``, ``gateway``, ``elnox_cli``) must be importable — run with a
-hermes-agent checkout on ``PYTHONPATH``.
+native elnox checkout on ``PYTHONPATH``.
 """
 
 from __future__ import annotations

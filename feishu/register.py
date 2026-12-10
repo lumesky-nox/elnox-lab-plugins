@@ -1,8 +1,6 @@
-"""Feishu / Lark plugin registration: the ``PlatformEntry`` kwargs, the inert guard, ``register``."""
+"""Feishu / Lark plugin registration: the ``PlatformEntry`` kwargs, ``register``."""
 
 import dataclasses
-import importlib
-import importlib.machinery
 import logging
 from typing import Any
 
@@ -77,33 +75,8 @@ def platform_kwargs() -> dict[str, Any]:
     return kwargs
 
 
-def core_ships_feishu() -> bool:
-    """True on an elnox core that still bundles Feishu (``plugins/platforms/feishu`` or
-    ``tools/feishu_doc_tool.py``, removed together when core dropped it).
-
-    Looks only inside the imported packages' own ``__path__``: a plain ``find_spec`` also consults meta-path
-    finders (e.g. an editable install of a different checkout) and can report a module the running core
-    does not have."""
-    def _ships(package: str, module: str) -> bool:
-        try:
-            search = list(getattr(importlib.import_module(package), "__path__", None) or ())
-        except ImportError:
-            return False
-        spec = importlib.machinery.PathFinder.find_spec(module, search) if search else None
-        # ``origin`` is None for a namespace match: a directory left behind holding only ``__pycache__``
-        # after an update deleted the bundled files is not a core that ships Feishu.
-        return spec is not None and spec.origin is not None
-
-    return _ships("plugins.platforms", "plugins.platforms.feishu") or _ships("tools", "tools.feishu_doc_tool")
-
-
 def register(ctx) -> None:
     """Plugin entry point — called by the elnox plugin loader."""
-    if core_ships_feishu():
-        # Staged move: registering on top of the built-in would shadow core's feishu_* tools and replace its adapter.
-        logger.debug("feishu: this elnox core still ships Feishu built in; "
-                    "the plugin stays inactive until core drops it")
-        return
     ctx.register_platform(**platform_kwargs())
     register_doc_tools(ctx)
     register_drive_tools(ctx)

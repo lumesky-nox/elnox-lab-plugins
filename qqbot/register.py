@@ -8,8 +8,6 @@ connection.
 from __future__ import annotations
 
 import dataclasses
-import importlib
-import importlib.machinery
 import logging
 from typing import Any
 
@@ -189,27 +187,6 @@ def platform_kwargs() -> dict[str, Any]:
     return kwargs
 
 
-def core_ships_qqbot() -> bool:
-    """True on an elnox core that still bundles QQ Bot (``plugins/platforms/qqbot``).
-
-    Looks only inside the imported package's own ``__path__``: a plain ``find_spec`` also consults meta-path
-    finders (e.g. an editable install of a different checkout) and can report a module the running core
-    does not have."""
-    try:
-        search = list(getattr(importlib.import_module("plugins.platforms"), "__path__", None) or ())
-    except ImportError:
-        return False
-    spec = importlib.machinery.PathFinder.find_spec("plugins.platforms.qqbot", search) if search else None
-    # ``origin`` is None for a namespace match: a directory left behind holding only ``__pycache__``
-    # after an update deleted the bundled files is not a core that ships QQ Bot.
-    return spec is not None and spec.origin is not None
-
-
 def register(ctx) -> None:
     """Plugin entry point — called by the elnox plugin loader."""
-    if core_ships_qqbot():
-        # Staged move: registering on top of the built-in would replace core's adapter with a second copy.
-        logger.debug("qqbot: this elnox core still ships QQ Bot built in; "
-                    "the plugin stays inactive until core drops it")
-        return
     ctx.register_platform(**platform_kwargs())

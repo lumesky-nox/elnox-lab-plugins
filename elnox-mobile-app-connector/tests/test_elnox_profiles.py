@@ -16,7 +16,7 @@ PLUGIN_NAME = "elnox-mobile-app-connector"
 DATA_NAME = "elnox-mobile-app-connector"
 
 
-def _hermes_dashboard():
+def _elnox_dashboard():
     try:
         return importlib.util.find_spec("elnox_cli.web_server") is not None
     except Exception:
@@ -106,7 +106,7 @@ def _run_driver(tmp_path):
     return home, work, request, job
 
 
-@pytest.mark.skipif(not _hermes_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _elnox_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
 def test_a_second_profile_keeps_its_devices_and_store_permissions(tmp_path):
     home, work, _request, job = _run_driver(tmp_path)
     assert not (home / "cron" / "jobs.json").exists()
@@ -115,22 +115,22 @@ def test_a_second_profile_keeps_its_devices_and_store_permissions(tmp_path):
         assert not (work / "cron" / "jobs.json").exists()
 
 
-@pytest.mark.skipif(not _hermes_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
-@pytest.mark.skipif(not _has_cron_plugin_api(), reason="needs hermes-agent PR 159657")
+@pytest.mark.skipif(not _elnox_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _has_cron_plugin_api(), reason="requires the native elnox session or cron API")
 def test_a_second_profile_keeps_its_devices_and_replies(tmp_path):
     home, work, request, job = _run_driver(tmp_path)
     # The phone's result scheduled one push reply in work's own cron, none in the launch profile's.
     jobs = json.loads((work / "cron" / "jobs.json").read_text())
     jobs = jobs["jobs"] if isinstance(jobs, dict) else jobs
     assert [(item["id"], item["name"], item["deliver"], item["enabled_toolsets"]) for item in jobs] == [
-        (job, f"{DATA_NAME}-{request}", "push", ["mobile_device"])]
+        (job, f"elnox-mobile-device-access-{request}", "push", ["mobile_device"])]
     assert request in jobs[0]["prompt"] and "Where am I?" in jobs[0]["prompt"]
     assert not (home / "cron" / "jobs.json").exists()
 
 
-@pytest.mark.skipif(not _hermes_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _elnox_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
 @pytest.mark.parametrize("vulnerable, mode", [(True, "delete"), (False, "wal")])
-def test_the_store_uses_wal_only_where_hermes_allows_it(tmp_path, monkeypatch, vulnerable, mode):
+def test_the_store_uses_wal_only_where_elnox_allows_it(tmp_path, monkeypatch, vulnerable, mode):
     import sqlite_support
     spec = importlib.util.spec_from_file_location("bridge_wal_under_test", ROOT / "device" / "bridge.py")
     bridge = importlib.util.module_from_spec(spec)

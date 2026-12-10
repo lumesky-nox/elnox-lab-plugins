@@ -62,7 +62,7 @@ _ensure_platform_registered(_load_plugin_package())
 @pytest.fixture(autouse=True)
 def _elnox_home(tmp_path, monkeypatch):
     """Every test gets its own profile home: key blobs, cursors and .env land there, never in the real one."""
-    home = tmp_path / "hermes-home"
+    home = tmp_path / "elnox-home"
     home.mkdir()
     monkeypatch.setenv("ELNOX_HOME", str(home))
     for name in list(__import__("os").environ):

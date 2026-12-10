@@ -37,7 +37,7 @@ export interface DecodedTrack {
 const decoded = new PromiseCache<DecodedTrack>(2)
 
 /** Original bytes of track `id` from the active backend, decoded, with waveform peaks. (The seam's
- *  `file.resolveUrl()` is a media-element URL: Desktop's `hermes-media:` scheme refuses `fetch`, so it
+ *  `file.resolveUrl()` is a media-element URL: Desktop's `elnox-media:` scheme refuses `fetch`, so it
  *  can't feed Web Audio, which the gapless loop audition needs.) */
 export function loadTrack(ctx: PluginContext, id: string): Promise<DecodedTrack> {
   const scope = currentScope()

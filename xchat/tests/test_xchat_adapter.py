@@ -290,7 +290,7 @@ async def test_group_mention_gate(monkeypatch):
 
     # Group message with wake word → dispatched, wake word stripped
     await adapter._dispatch_inbound(
-        conv_id="g123", sender_id="5", text="hermes what time is it", message_id="e2", raw={}
+        conv_id="g123", sender_id="5", text="elnox what time is it", message_id="e2", raw={}
     )
     assert len(captured) == 1
     assert captured[0].text == "what time is it"
@@ -606,11 +606,11 @@ async def test_self_chat_answers_owner_never_own_replies(monkeypatch):
     api, crypto = _wire(adapter)
     captured = _capture(adapter, monkeypatch)
     adapter._cursors["999-999"] = "e1"
-    xchat_adapter._remember_sent("uuid-cron")  # sent by another process (cron / hermes send)
-    sent = await adapter.send("999-999", "hermes reply")
+    xchat_adapter._remember_sent("uuid-cron")  # sent by another process (cron / elnox send)
+    sent = await adapter.send("999-999", "elnox reply")
     assert sent.success
 
-    events = [("OWN", "uuid-owner", "hello hermes"), ("ECHO", "mid-1", "hermes reply"), ("CRON", "uuid-cron", "digest")]
+    events = [("OWN", "uuid-owner", "hello elnox"), ("ECHO", "mid-1", "elnox reply"), ("CRON", "uuid-cron", "digest")]
     for blob, msg_id, text in events:
         crypto.decrypt_map[blob] = {"type": "Message", "id": msg_id, "sender_id": "999",
                                     "conversation_id": "999:999", "content": {"text": text}}
@@ -618,7 +618,7 @@ async def test_self_chat_answers_owner_never_own_replies(monkeypatch):
         {"id": f"e{n}", "encoded_event": blob, "sender_id": "999"} for n, (blob, _, _) in enumerate(events, 2)
     ][::-1]}
     await adapter._poll_conversation("999-999")
-    assert [e.text for e in captured] == ["hello hermes"]
+    assert [e.text for e in captured] == ["hello elnox"]
     assert captured[0].source.user_id == "999"
     assert adapter.resolved_allowlist_user_ids() == {"999"}
 
@@ -628,7 +628,7 @@ async def test_self_chat_answers_owner_never_own_replies(monkeypatch):
 
 
 def test_remember_sent_survives_concurrent_writers(monkeypatch, tmp_path):
-    """Two processes (gateway + cron/hermes send) writing at once must not clobber each other's id."""
+    """Two processes (gateway + cron/elnox send) writing at once must not clobber each other's id."""
     import threading
     from xchat_plugin import adapter as xchat_adapter
 
@@ -1516,7 +1516,7 @@ def test_pinned_conversations_are_not_widened_by_persisted_state(monkeypatch, tm
 
 
 def test_send_target_forms():
-    """`hermes send xchat:<id>` accepts the ids the API and events use; anything else is refused."""
+    """`elnox send xchat:<id>` accepts the ids the API and events use; anything else is refused."""
     parse = xchat_adapter._parse_target_ref
     assert parse("111-999") == ("111-999", None)
     assert parse("111:999") == ("111-999", None)
@@ -1593,7 +1593,7 @@ async def test_a_binary_keychange_from_the_accounts_other_device_refreshes_its_r
 
 @pytest.mark.asyncio
 async def test_self_chat_handshake_names_the_conversation_for_the_real_sdk():
-    """`hermes send -t xchat:<own id>` with no stored key starts a self-chat handshake. The real
+    """`elnox send -t xchat:<own id>` with no stored key starts a self-chat handshake. The real
     chat_xdk derives a 1:1 id only from two distinct users and raised "cannot derive a one-to-one
     conversation id from 1 distinct user(s)" before any request was made (#173)."""
     pytest.importorskip("chat_xdk")

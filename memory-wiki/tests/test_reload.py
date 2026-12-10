@@ -29,7 +29,7 @@ def test_register_only_evicts_own_core_and_is_idempotent(
     core_name = plugin_api._CORE_MODULE
     monkeypatch.setitem(sys.modules, core_name, ModuleType(core_name))
     for name in (
-        "hermes_dashboard_plugin_other_core",
+        "elnox_dashboard_plugin_other_core",
         core_name + "_unrelated",
     ):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))

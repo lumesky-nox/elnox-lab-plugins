@@ -30,11 +30,7 @@ credentials are there; no reinstall.
 
 The plugin's Python dependencies (`lark-oapi`, `qrcode`) come from its `pyproject.toml` at install time.
 
-Installs on a host meeting the upstream Hermes version floor of 0.23.4 and later (stable and canary). While an elnox core still ships its own Feishu
-support (adapter and `feishu_*` tools), that support keeps serving and the plugin stays inactive: it registers
-nothing and logs one debug line (`the plugin stays inactive until core drops it`). The first elnox without the
-built-in Feishu loads the plugin's adapter and tools instead, with the same settings and tool names. The check is whether core's Feishu files are present (`plugins/platforms/feishu/` or
-`tools/feishu_doc_tool.py`), not whether core's built-in Feishu is enabled.
+Requires elnox 0.23.4 or later. The plugin registers the Feishu adapter and its document and drive tools.
 
 ## Setup
 elnox agent integrates with Feishu and Lark as a full-featured bot. Once connected, you can chat with the agent in direct messages or group chats, receive cron job results in a home chat, and send text, images, audio, and file attachments through the normal gateway flow.

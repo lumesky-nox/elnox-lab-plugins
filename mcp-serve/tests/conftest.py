@@ -2,7 +2,7 @@
 
 The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
 relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``elnox_cli``, ``model_tools``, ``elnox_state``) must be importable: run with a hermes-agent
+(``elnox_cli``, ``model_tools``, ``elnox_state``) must be importable: run with an elnox
 checkout on ``PYTHONPATH``.
 """
 

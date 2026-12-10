@@ -22,7 +22,7 @@ Install directly from this repository:
 elnox plugins install lumesky-nox/elnox-lab-plugins#weixin
 ```
 
-Python dependencies: `aiohttp` and `cryptography` (resolved under elnox's own pins). Needs a host meeting the upstream Hermes version floor of `0.22.3` or newer.
+Python dependencies: `aiohttp` and `cryptography` (resolved under elnox's own pins). Needs elnox `0.22.3` or newer.
 
 ## Set up
 

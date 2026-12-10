@@ -177,11 +177,11 @@ test('remote backend: Show in folder never opens this computer\'s file manager; 
   const { os, calls } = fakeOs(true)
   const notes = []
   const wrapped = locatingOs(os, () => ({ kind: 'remote', label: 'Homelab' }), n => notes.push(n))
-  assert.equal(await wrapped.revealPath('/srv/hermes/model.glb'), false)
+  assert.equal(await wrapped.revealPath('/srv/elnox/model.glb'), false)
   assert.deepEqual(calls.reveal, []) // the same path could name an unrelated local file
-  assert.deepEqual(calls.clipboard, ['/srv/hermes/model.glb'])
+  assert.deepEqual(calls.clipboard, ['/srv/elnox/model.glb'])
   assert.equal(notes.length, 1)
-  assert.match(notes[0].message, /on Homelab, not on this computer: \/srv\/hermes\/model\.glb \(path copied\)/)
+  assert.match(notes[0].message, /on Homelab, not on this computer: \/srv\/elnox\/model\.glb \(path copied\)/)
 })
 
 test('local backend: a refused reveal (revealPath → false) is reported, not ignored', async () => {
@@ -257,7 +257,7 @@ test('upload never re-sends after an unknown outcome, and refuses oversize files
     sent += 1
     throw new Error('400: {"detail":"no file in the request"}')
   }
-  await assert.rejects(uploadModel((_p, o) => old(o), { name: 'a.glb', bytes: midsize }), /Update elnox Desktop/)
+  await assert.rejects(uploadModel((_p, o) => old(o), { name: 'a.glb', bytes: midsize }), /Update elnox desktop/)
 })
 
 test('saved formats: which render, and companions of an OBJ', () => {
@@ -334,7 +334,7 @@ function scriptedRead(outcomes) {
 
 // The two shapes a ctx.rest rejection reaches a plugin in: the IPC-wrapped message (Electron keeps only the text)
 // and an error carrying `statusCode` (the transport's structured field).
-const ipcError = (status, detail) => new Error(`Error invoking remote method 'hermes:api': Error: ${status}: {"detail":"${detail}"}`)
+const ipcError = (status, detail) => new Error(`Error invoking remote method 'elnox:api': Error: ${status}: {"detail":"${detail}"}`)
 const statusError = (status, detail) => Object.assign(new Error(`${status}: {"detail":"${detail}"}`), { statusCode: status })
 
 test('httpStatus reads the status from both ctx.rest error shapes and nothing from a network failure', () => {

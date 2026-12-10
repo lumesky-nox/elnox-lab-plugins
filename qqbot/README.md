@@ -19,10 +19,7 @@ nothing until you configure it: with no `QQ_APP_ID` / `QQ_CLIENT_SECRET` the gat
 elnox plugins install lumesky-nox/elnox-lab-plugins#qqbot
 ```
 
-Installs on a host meeting the upstream Hermes version floor of 0.23.4 and later (stable and canary). While an elnox core still ships its own QQ Bot
-support, that support keeps serving and the plugin stays inactive: it registers nothing and logs one debug line
-(`the plugin stays inactive until core drops it`). The first elnox without the built-in QQ Bot loads the
-plugin's adapter instead, with the same settings.
+Requires elnox 0.23.4 or later. The plugin registers the QQ Bot adapter.
 
 Dependencies (`aiohttp`, `httpx`, `qrcode`) are declared in `pyproject.toml`. SILK voice notes need `pilk`
 (the optional `silk` extra); without it a SILK note is transcribed only when QQ's own ASR has text for it.

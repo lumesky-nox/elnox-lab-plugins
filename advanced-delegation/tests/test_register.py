@@ -52,7 +52,7 @@ def test_slash_delegation_registers_through_the_real_plugin_manager(tmp_path, pl
         manager.unload()
 
 
-def test_hermes_delegation_config_show_runs_through_the_real_cli(tmp_path, plugin_root):
+def test_elnox_delegation_config_show_runs_through_the_real_cli(tmp_path, plugin_root):
     """Installed and enabled in a temp ELNOX_HOME, the plugin adds ``elnox delegation`` to the real CLI."""
     import os
     import shutil

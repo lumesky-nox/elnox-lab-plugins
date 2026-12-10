@@ -780,14 +780,7 @@ class _ToolHandlers:
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
         try:
-            try:
-                from gateway.outbound.send import send_message_tool
-            except ModuleNotFoundError as exc:
-                # Older elnox versions keep the sender in tools. Do not mask a
-                # missing dependency inside the new sender by falling back.
-                if exc.name not in ("gateway.outbound", "gateway.outbound.send"):
-                    raise
-                from gateway.outbound.send import send_message_tool
+            from gateway.outbound.send import send_message_tool
         except ImportError as exc:
             return json.dumps({"error": f"Send message tool not available: {exc}"})
         try:

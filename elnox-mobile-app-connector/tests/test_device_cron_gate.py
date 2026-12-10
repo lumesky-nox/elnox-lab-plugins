@@ -9,8 +9,8 @@ import types
 import pytest
 from push_plugin import load_device_package
 
-plugin = load_device_package("hermes_mobile_cron_gate")
-bridge = sys.modules["hermes_mobile_cron_gate.bridge"]
+plugin = load_device_package("elnox_mobile_cron_gate")
+bridge = sys.modules["elnox_mobile_cron_gate.bridge"]
 
 _RUN = types.SimpleNamespace(job_id="job-1", job_name="Morning briefing")
 
@@ -141,7 +141,7 @@ def _real_cron_seams():
 
 @pytest.mark.skipif(not _real_cron_seams(), reason="needs elnox' cron.plugin_api.agent_scheduling_allowed")
 @pytest.mark.parametrize("setting,expected", [("false", False), ("true", True)])
-def test_real_hermes_cron_run_follows_allow_agent_scheduling(monkeypatch, tmp_path, setting, expected):
+def test_real_elnox_cron_run_follows_allow_agent_scheduling(monkeypatch, tmp_path, setting, expected):
     """Core's own cron identity and setting reader decide, through the module seams (no ctx accessors)."""
     from cron.execution_identity import enter_cron_execution, exit_cron_execution
 

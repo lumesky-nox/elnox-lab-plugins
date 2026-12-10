@@ -43,10 +43,10 @@ _load_plugin_package()
 
 
 @pytest.fixture(autouse=True)
-def _isolated_hermes_home(tmp_path, monkeypatch):
+def _isolated_elnox_home(tmp_path, monkeypatch):
     """Point ELNOX_HOME at a per-test directory, as core's test suite does, so no test reads or
     writes the real ~/.hermes (the sandbox makes its scratch and state dirs under it)."""
-    home = tmp_path / "hermes_test"
+    home = tmp_path / "elnox_test"
     home.mkdir()
     monkeypatch.setenv("ELNOX_HOME", str(home))
     import elnox_constants

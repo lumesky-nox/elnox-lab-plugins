@@ -182,8 +182,8 @@ class TestSandboxIntegration:
         # Cores with an in-memory secret channel (LocalEnvironment._secret_handoff) hand the shell
         # its pipes as fds; the sandbox passes them through bwrap. elnox 0.23 keeps exports in the
         # snapshot file, so only the carry-over holds there.
-        assert env.execute("export HERMES_PROBE_TOKEN=s3cr3t-probe")["returncode"] == 0
-        result = env.execute('printf %s "$HERMES_PROBE_TOKEN"')
+        assert env.execute("export ELNOX_PROBE_TOKEN=s3cr3t-probe")["returncode"] == 0
+        result = env.execute('printf %s "$ELNOX_PROBE_TOKEN"')
         assert result["returncode"] == 0, result["output"]
         assert result["output"].strip() == "s3cr3t-probe"
         if getattr(env, "_secret_handoff", None) is not None:
@@ -196,10 +196,10 @@ class TestSandboxIntegration:
         assert inside < 10 < host
 
     def test_root_is_read_only(self, env):
-        result = env.execute("touch /usr/hermes-probe")
+        result = env.execute("touch /usr/elnox-probe")
         assert result["returncode"] != 0
         assert "ead-only" in result["output"]
-        assert not os.path.exists("/usr/hermes-probe")
+        assert not os.path.exists("/usr/elnox-probe")
 
     def test_host_root_visible_at_host_paths(self, env):
         result = env.execute("cat /etc/os-release")
@@ -432,7 +432,7 @@ class TestConstructionTimeMountsIntegration:
         assert "ead-only" in result["output"]
 
     def test_state_dir_holds_only_the_state_files(self, env, work_dir):
-        for command in ("true", f"cd {os.path.expanduser('~')}", "export HERMES_PROBE=1"):
+        for command in ("true", f"cd {os.path.expanduser('~')}", "export ELNOX_PROBE=1"):
             assert env.execute(command)["returncode"] == 0
         state_dir = Path(env.get_temp_dir())
         allowed = {Path(env._snapshot_path).name, Path(env._cwd_file).name}
@@ -500,7 +500,7 @@ class TestKillAndCleanupIntegration:
     """Timeout and cleanup leave no sandboxed process behind."""
 
     def test_timeout_kills_background_children_too(self, sandbox_root, work_dir):
-        marker = f"hermes-timeout-{uuid.uuid4().hex[:8]}"
+        marker = f"elnox-timeout-{uuid.uuid4().hex[:8]}"
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
             # sleep 300 & sleep 300, each carrying the marker as argv[0].
@@ -511,7 +511,7 @@ class TestKillAndCleanupIntegration:
             env.cleanup()
 
     def test_cleanup_kills_an_in_flight_sandbox(self, sandbox_root, work_dir):
-        marker = f"hermes-cleanup-{uuid.uuid4().hex[:8]}"
+        marker = f"elnox-cleanup-{uuid.uuid4().hex[:8]}"
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=60)
         results = []
         worker = threading.Thread(
@@ -671,8 +671,8 @@ class TestInitialCwdGuard:
         env.cleanup()
         assert not any("covers the home directory" in r.getMessage() for r in caplog.records)
 
-    @pytest.mark.parametrize("rel", ["hermes-agent", "logs/deep"])
-    def test_cwd_under_hermes_home_is_refused_before_touching_disk(self, sandbox_root, fake_home, monkeypatch, rel):
+    @pytest.mark.parametrize("rel", ["elnox-agent", "logs/deep"])
+    def test_cwd_under_elnox_home_is_refused_before_touching_disk(self, sandbox_root, fake_home, monkeypatch, rel):
         # ~/elnox is the documented clone location; the
         # ELNOX_HOME overlay would mask it in every spawn.
         elnox_home = fake_home / ".elnox"
@@ -707,7 +707,7 @@ class TestInitialCwdGuard:
                 BubblewrapEnvironment(cwd=str(cwd), timeout=10, config=config)
 
     @pytest.mark.parametrize("spelling", ["link", "target"])
-    def test_cwd_under_a_profile_home_linked_inside_hermes_home_is_refused(self, sandbox_root, fake_home, monkeypatch, spelling):
+    def test_cwd_under_a_profile_home_linked_inside_elnox_home_is_refused(self, sandbox_root, fake_home, monkeypatch, spelling):
         # The profile-home bind lands at the link path, so a cwd under a
         # link target inside ELNOX_HOME sits under the tmpfs in every
         # spawn and nothing binds it back. The link itself is refused first,
@@ -741,7 +741,7 @@ class TestInitialCwdGuard:
 
     def test_cwd_under_tmp_constructs(self, sandbox_root, fake_home):
         # /tmp is a fresh tmpfs inside, but the cwd is bound at its own path on top of it.
-        cwd = Path(tempfile.mkdtemp(prefix="hermes-", dir="/tmp"))
+        cwd = Path(tempfile.mkdtemp(prefix="elnox-", dir="/tmp"))
         try:
             with _no_session():
                 env = BubblewrapEnvironment(cwd=str(cwd), timeout=10)
@@ -933,7 +933,7 @@ class TestSandboxDirGuard:
             env = BubblewrapEnvironment(cwd=str(work_dir), timeout=10, config=ro)
         env.cleanup()
 
-    def test_default_hermes_home_sandboxes_under_cwd_home_constructs(self, tmp_path, monkeypatch):
+    def test_default_elnox_home_sandboxes_under_cwd_home_constructs(self, tmp_path, monkeypatch):
         # The ELNOX_HOME overlay covers the default sandbox dir, so a
         # sandbox never sees the empty file even with HOME writable.
         home = tmp_path / "home"
@@ -952,7 +952,7 @@ class TestSandboxDirGuard:
     def test_sandbox_dir_under_the_profile_home_is_refused_under_home_mode_profile(self, tmp_path, work_dir, monkeypatch, mode):
         # home_mode=profile binds ELNOX_HOME/home read-write on top of the
         # ELNOX_HOME overlay, which would show the empty file.
-        elnox_home = tmp_path / "hermes"
+        elnox_home = tmp_path / "elnox"
         profile_home = elnox_home / "home"
         profile_home.mkdir(parents=True)
         monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
@@ -965,7 +965,7 @@ class TestSandboxDirGuard:
 
     @pytest.mark.parametrize("mode", ["profile", "auto", "real"])
     def test_default_sandbox_dir_constructs_under_every_home_mode(self, tmp_path, work_dir, monkeypatch, mode):
-        elnox_home = tmp_path / "hermes"
+        elnox_home = tmp_path / "elnox"
         (elnox_home / "home").mkdir(parents=True)
         monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
         monkeypatch.delenv("TERMINAL_SANDBOX_DIR", raising=False)
@@ -982,7 +982,7 @@ class TestSandboxDirGuard:
         # ELNOX_HOME/home symlinked outside ELNOX_HOME: the sandbox root
         # resolves outside every hidden path, but the profile-home bind still
         # makes it writable inside.
-        elnox_home = tmp_path / "hermes"
+        elnox_home = tmp_path / "elnox"
         elnox_home.mkdir()
         target = tmp_path / "elsewhere" / "home"
         target.mkdir(parents=True)
@@ -1145,7 +1145,7 @@ class TestWritableDotLinkGuard:
 
     @pytest.fixture
     def elnox_home(self, tmp_path, monkeypatch):
-        home = tmp_path / "hermes-home"
+        home = tmp_path / "elnox-home"
         home.mkdir()
         monkeypatch.setenv("ELNOX_HOME", str(home))
         return home
@@ -1221,7 +1221,7 @@ class TestProfileHomeGuard:
 
     @pytest.fixture
     def elnox_home(self, tmp_path, monkeypatch):
-        hh = tmp_path / "hermes"
+        hh = tmp_path / "elnox"
         hh.mkdir()
         monkeypatch.setenv("ELNOX_HOME", str(hh))
         return hh
@@ -1257,7 +1257,7 @@ class TestProfileHomeGuard:
                 cwd=str(work_dir), timeout=10, config=BubblewrapConfig(home_mode="profile", home_default_deny="all"),
             )
 
-    def test_profile_home_linked_to_hermes_home_itself_is_refused(self, sandbox_root, work_dir, fake_home, elnox_home):
+    def test_profile_home_linked_to_elnox_home_itself_is_refused(self, sandbox_root, work_dir, fake_home, elnox_home):
         # The bind would show config.yaml and .env at ELNOX_HOME/home.
         self._link(elnox_home, elnox_home)
         with _no_session(), pytest.raises(ValueError, match="terminal.home_mode"):
@@ -1274,7 +1274,7 @@ class TestProfileHomeGuard:
         self._link(elnox_home, target)
         self._constructs(work_dir, "profile")
 
-    def test_profile_home_linked_to_a_directory_under_hermes_home_is_refused(self, sandbox_root, work_dir, fake_home, elnox_home):
+    def test_profile_home_linked_to_a_directory_under_elnox_home_is_refused(self, sandbox_root, work_dir, fake_home, elnox_home):
         # A second view of the hidden ELNOX_HOME tree; only the plain
         # directory is exempt.
         target = elnox_home / "profiles" / "x"
@@ -1287,7 +1287,7 @@ class TestProfileHomeGuard:
 
     @pytest.fixture
     def default_layout(self, fake_home, monkeypatch):
-        """The default layout: ELNOX_HOME = HOME/.hermes with profiles under it."""
+        """The default layout: ELNOX_HOME = HOME/.elnox with profiles under it."""
         hh = fake_home / ".elnox"
         (hh / "profiles" / "other" / "home").mkdir(parents=True)
         (hh / "profiles" / "other" / ".env").write_text("SECRET=1\n")
@@ -1314,7 +1314,7 @@ class TestProfileHomeGuard:
 
     @pytest.fixture
     def profile_layout(self, fake_home, monkeypatch):
-        """The standard profile layout: ELNOX_HOME at HOME/.hermes/profiles/<name>."""
+        """The standard profile layout: ELNOX_HOME at HOME/.elnox/profiles/<name>."""
         default_home = fake_home / ".elnox"
         default_home.mkdir()
         (default_home / ".env").write_text("SECRET=1\n")
@@ -1325,7 +1325,7 @@ class TestProfileHomeGuard:
         return hh
 
     def test_profile_layout_under_the_default_home_constructs_under_home_mode_profile(self, sandbox_root, work_dir, profile_layout):
-        # HOME/.hermes is hidden too, but the plain ELNOX_HOME/home inside it
+        # HOME/.elnox is hidden too, but the plain ELNOX_HOME/home inside it
         # is the designed carve-out, not a second view of a hidden tree.
         self._constructs(work_dir, "profile")
 
@@ -1425,8 +1425,8 @@ class TestAbsentDeniedPathGuard:
 class TestChdirFailureDetection:
     """The retry fires only for a spawn bwrap aborted before the shell ran."""
 
-    CWD = "/srv/hermes/logs"
-    MSG = "bwrap: Can't chdir to /srv/hermes/logs: No such file or directory\n"
+    CWD = "/srv/elnox/logs"
+    MSG = "bwrap: Can't chdir to /srv/elnox/logs: No such file or directory\n"
 
     def test_bwrap_chdir_error_alone_is_detected(self):
         assert chdir_failed({"output": self.MSG, "returncode": 1}, self.CWD)
@@ -1442,7 +1442,7 @@ class TestChdirFailureDetection:
 
     def test_a_clean_exit_or_another_cwd_is_not(self):
         assert not chdir_failed({"output": self.MSG, "returncode": 0}, self.CWD)
-        assert not chdir_failed({"output": self.MSG, "returncode": 1}, "/srv/hermes")
+        assert not chdir_failed({"output": self.MSG, "returncode": 1}, "/srv/elnox")
 
 
 class TestMaskedInside:
@@ -1545,8 +1545,8 @@ class TestMaskedCwdRecovery:
         assert result["output"].strip() == str(work_dir)
         assert (work_dir / "probe").is_file()
 
-    def test_host_dir_under_hermes_home_recovers(self, sandbox_root, host_dir, work_dir, monkeypatch):
-        elnox_home = host_dir / "hermes"
+    def test_host_dir_under_elnox_home_recovers(self, sandbox_root, host_dir, work_dir, monkeypatch):
+        elnox_home = host_dir / "elnox"
         logs = elnox_home / "logs"
         logs.mkdir(parents=True)
         monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
@@ -1557,7 +1557,7 @@ class TestMaskedCwdRecovery:
             env.cleanup()
 
     def test_host_dir_under_tmp_recovers(self, sandbox_root, work_dir):
-        masked = Path(tempfile.mkdtemp(prefix="hermes-", dir="/tmp"))
+        masked = Path(tempfile.mkdtemp(prefix="elnox-", dir="/tmp"))
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
             self._check_recovery(env, masked, work_dir)
@@ -1718,7 +1718,7 @@ class TestBindSourceGuard:
         # A source under the plain ELNOX_HOME/home is under the hidden
         # ELNOX_HOME and filter_binds drops it; the shape that reaches
         # the sandbox is a profile home linked to a clean directory outside.
-        elnox_home = tmp_path / "hermes"
+        elnox_home = tmp_path / "elnox"
         elnox_home.mkdir()
         target = tmp_path / "elsewhere" / "home"
         data = target / "data"
@@ -1906,7 +1906,7 @@ class TestRuntimeDirAndDockerSocketMasked:
         runtime_dir = f"/run/user/{os.getuid()}"
         if not os.path.isdir(runtime_dir):
             pytest.skip("host has no runtime dir")
-        path = f"{runtime_dir}/hermes-r1-{uuid.uuid4().hex[:8]}.sock"
+        path = f"{runtime_dir}/elnox-r1-{uuid.uuid4().hex[:8]}.sock"
         server = socket.socket(socket.AF_UNIX)
         server.bind(path)
         server.listen(1)

@@ -15,10 +15,10 @@ from push_plugin import load_dashboard_api, load_device_module, load_device_pack
 
 dashboard_api = load_dashboard_api("device_api_profiles")
 api = dashboard_api.device_api
-plugin = load_device_package("hermes_mobile_profiles_plugin")
+plugin = load_device_package("elnox_mobile_profiles_plugin")
 
 
-def hermes(monkeypatch, root, home, override=None):
+def elnox(monkeypatch, root, home, override=None):
     """elnox' home helpers and plugin storage; override is the home elnox bound to the call."""
     bound = [override]
     constants = types.ModuleType("elnox_constants")
@@ -52,23 +52,23 @@ def root(tmp_path):
 
 
 def test_setup_lists_the_live_profiles(monkeypatch, root):
-    hermes(monkeypatch, root, root)
+    elnox(monkeypatch, root, root)
     assert api.setup()["profiles"] == ["default", "work"]
 
 
 def test_a_secondary_profiles_plugin_host_serves_its_own_profile(monkeypatch, root):
     # elnox drops ?profile= when it forwards to the profile's plugin host, which runs in its home.
-    hermes(monkeypatch, root, root / "profiles" / "work")
+    elnox(monkeypatch, root, root / "profiles" / "work")
     assert api.home(None) == root / "profiles" / "work"
 
 
-def test_the_scope_hermes_binds_wins_over_the_query(monkeypatch, root):
-    hermes(monkeypatch, root, root, override=root / "profiles" / "work")
+def test_the_scope_elnox_binds_wins_over_the_query(monkeypatch, root):
+    elnox(monkeypatch, root, root, override=root / "profiles" / "work")
     assert api.home("default") == root / "profiles" / "work"
 
 
-def test_the_query_names_the_profile_where_hermes_binds_none(monkeypatch, root):
-    hermes(monkeypatch, root, root)
+def test_the_query_names_the_profile_where_elnox_binds_none(monkeypatch, root):
+    elnox(monkeypatch, root, root)
     assert api.home("work") == root / "profiles" / "work"
     assert api.home(None) == root
     for missing_profile in ("bogus", "ghost"):
@@ -140,7 +140,7 @@ def test_a_store_busy_on_opening_answers_503(monkeypatch):
 
 def test_each_profile_keeps_its_store_in_its_own_plugin_data(monkeypatch, root):
     work = root / "profiles" / "work"
-    hermes(monkeypatch, root, root)
+    elnox(monkeypatch, root, root)
     store = api.store("work")
     assert (store.path, store.profile) == (work / "plugin-data" / api._bridge.NAME / "bridge.db", "work")
     assert (api.store().path.parent, api.store().profile) == (root / "plugin-data" / api._bridge.NAME, "default")
@@ -148,7 +148,7 @@ def test_each_profile_keeps_its_store_in_its_own_plugin_data(monkeypatch, root):
         api.store("ghost")
     assert sys.modules["elnox_constants"].get_elnox_home_override() is None  # the lookup left no binding
     # A tool call opens the store of the home elnox runs the turn in.
-    hermes(monkeypatch, root, root, override=work)
+    elnox(monkeypatch, root, root, override=work)
     store = plugin.store()
     assert (store.path.parent, store.profile) == (work / "plugin-data" / api._bridge.NAME, "work")
 
@@ -157,7 +157,7 @@ def test_a_wrong_device_token_answers_403_and_a_missing_one_401(monkeypatch, roo
     # Not 401: to the apps that reads as an expired dashboard session; the pairing token is the device's own.
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    hermes(monkeypatch, root, root)
+    elnox(monkeypatch, root, root)
     app = FastAPI()
     app.include_router(dashboard_api.router)
     client = TestClient(app)

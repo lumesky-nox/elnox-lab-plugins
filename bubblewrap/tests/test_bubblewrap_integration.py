@@ -148,7 +148,7 @@ class TestFactory:
 
     @needs_bwrap
     def test_started_under_a_hidden_path_commands_start_in_home(self, isolated_tool, tmp_path, monkeypatch):
-        # A gateway started from its checkout under HOME/.hermes: no command could run there.
+        # A gateway started from its checkout under HOME/.elnox: no command could run there.
         home = tmp_path / "home"
         checkout = home / "elnox"
         checkout.mkdir(parents=True)
@@ -274,8 +274,8 @@ class TestToolIntegration:
         else:
             assert found.get("files") == [str(work_dir / "match.txt")], found
 
-    def test_ca_bundle_under_hermes_home_is_readable_inside_the_sandbox(self, isolated_tool, tmp_path, monkeypatch):
-        """SSL_CERT_FILE pointing into the hidden ELNOX_HOME (where hermes puts certifi's bundle) must
+    def test_ca_bundle_under_elnox_home_is_readable_inside_the_sandbox(self, isolated_tool, tmp_path, monkeypatch):
+        """SSL_CERT_FILE pointing into the hidden ELNOX_HOME (where elnox puts certifi's bundle) must
         still be readable, or every TLS client in the sandbox fails; the rest of ELNOX_HOME stays hidden."""
         elnox_home = tmp_path / ".elnox"
         bundle = elnox_home / "venv" / "certifi" / "cacert.pem"

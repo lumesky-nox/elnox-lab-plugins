@@ -89,7 +89,7 @@ def test_native_never_sends_its_own_session_title_request(profile, tmp_path, mon
 @pytest.mark.parametrize("child", ["discovery", "turn"])
 def test_native_requests_go_out_under_hermes_own_name(profile, tmp_path, child):
     """anthropics/claude-code#97074: subscriptions meter the default `sdk-cli` name (and an inherited host's
-    `sdk-py`) about 2x heavier per token, so every child runs as `hermes-agent`, without the artifact
+    `sdk-py`) about 2x heavier per token, so every child runs as `elnox-agent`, without the artifact
     scratchpad line a non-SDK name would add to every request."""
     inherited = {"CLAUDE_CODE_ENTRYPOINT": "sdk-py"}
     envs = (_discovery_envs(profile, tmp_path, **inherited) if child == "discovery"

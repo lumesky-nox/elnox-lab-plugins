@@ -163,7 +163,7 @@ def test_cancelling_the_mode_picker_changes_nothing(terminal, home):
 
 
 @needs_model_picker
-def test_add_a_model_route_like_hermes_model_then_finish_in_model_routes_mode(terminal, home):
+def test_add_a_model_route_like_elnox_model_then_finish_in_model_routes_mode(terminal, home):
     terminal.menu(DOWN, ENTER)                 # mode picker -> Model routes
     terminal.menu(ENTER)                       # routes list (empty) -> "+ Add a route"
     terminal.type("fast", "Cheap and quick: lookups and summaries.")

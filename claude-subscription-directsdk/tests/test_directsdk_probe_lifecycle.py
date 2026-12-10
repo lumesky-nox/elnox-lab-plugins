@@ -1,6 +1,6 @@
 """Setup probes own their Claude Code child, and every spawn clears an orphaned OAuth refresh lock.
 
-C#146288: `hermes status` refreshes the model catalog on a daemon thread; the interpreter could exit while that
+C#146288: `elnox status` refreshes the model catalog on a daemon thread; the interpreter could exit while that
 thread was inside the picker handshake, and the scratch cwd was finalized while claude.exe still ran in it
 (Windows WinError 32, a leaked dir, a claude.exe alive for seconds). anthropics/claude-code#95236: a Claude Code
 that exits mid-refresh leaves `.oauth_refresh.lock`, which fails every later request until it is removed.
@@ -74,7 +74,7 @@ def test_a_timed_out_probe_leaves_no_child_and_no_scratch_dir(profile, tmp_path,
 
 
 def test_an_exiting_interpreter_kills_a_probe_still_running_on_a_daemon_thread(tmp_path):
-    """The `hermes status` shape: a daemon thread is inside discover_models when the main thread exits."""
+    """The `elnox status` shape: a daemon thread is inside discover_models when the main thread exits."""
     plugin = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     script = tmp_path / "claude.py"
     script.write_text(HANG, encoding="utf-8")

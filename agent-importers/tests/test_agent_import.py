@@ -33,7 +33,7 @@ from agent_importers_plugin.importer import (
 
 @pytest.fixture()
 def profile_env(tmp_path, monkeypatch):
-    """Isolated environment: Path.home() -> tmp_path, ELNOX_HOME -> tmp/.hermes."""
+    """Isolated environment: Path.home() -> tmp_path, ELNOX_HOME -> tmp/.elnox."""
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     default_home = tmp_path / ".elnox"
     default_home.mkdir(exist_ok=True)
@@ -188,7 +188,7 @@ def cursor_tree(profile_env):
     (root / "mcp.json").write_text(json.dumps({
         "mcpServers": {
             "linear": {"command": "npx", "args": ["-y", "linear-mcp"],
-                       "env": {"LINEAR_API_KEY": "lin_SECRET", "LINEAR_TEAM": "hermes"}},
+                       "env": {"LINEAR_API_KEY": "lin_SECRET", "LINEAR_TEAM": "elnox"}},
             "remote-docs": {"url": "https://mcp.example.com/http",
                             "headers": {"Authorization": "Bearer xyz", "X-Env": "prod"}},
         },
@@ -388,7 +388,7 @@ class TestCursorImport:
 
     def test_mcp_servers_from_mcp_json(self, report, elnox_home):
         config = yaml.safe_load((elnox_home / "config.yaml").read_text(encoding="utf-8"))
-        assert config["mcp_servers"]["linear"]["env"] == {"LINEAR_TEAM": "hermes"}
+        assert config["mcp_servers"]["linear"]["env"] == {"LINEAR_TEAM": "elnox"}
         remote = config["mcp_servers"]["remote-docs"]
         assert remote["url"] == "https://mcp.example.com/http"
         assert remote["headers"] == {"X-Env": "prod"}
@@ -658,7 +658,7 @@ class TestLiveMemoryCharLimit:
 # ---------------------------------------------------------------------------
 
 EXISTING_CONFIG = """\
-model: hermes-4-405b
+model: elnox-4-405b
 api_key_env: OPENROUTER_API_KEY
 command_allowlist:
   - ls *
@@ -677,7 +677,7 @@ telegram:
 """
 
 MALFORMED_CONFIG = """\
-model: hermes-4-405b
+model: elnox-4-405b
 command_allowlist:
   - ls *
    - cat *
@@ -785,7 +785,7 @@ class TestExistingConfigPreserved:
 
         merged = yaml.safe_load(config_path.read_text(encoding="utf-8"))
         # Untouched sections survive verbatim.
-        assert merged["model"] == "hermes-4-405b"
+        assert merged["model"] == "elnox-4-405b"
         assert merged["api_key_env"] == "OPENROUTER_API_KEY"
         assert merged["telegram"] == {"enabled": True, "chat_id": 12345}
         # Merged-into sections keep their existing members ...
@@ -946,7 +946,7 @@ class TestSyncManifest:
         assert "Deploy v2." in (imports / "deploy-helper" / "SKILL.md").read_text(encoding="utf-8")
         assert (user_skill / "SKILL.md").read_text(encoding="utf-8") == "user content"
 
-        # An imported skill the user then EDITED locally is no longer Hermes-owned: the next sync
+        # An imported skill the user then EDITED locally is no longer elnox-owned: the next sync
         # records a conflict for it instead of overwriting the edit (the docs promise this).
         (imports / "deploy-helper" / "SKILL.md").write_text("my local tweaks", encoding="utf-8")
         (claude_tree / "skills" / "deploy-helper" / "SKILL.md").write_text(

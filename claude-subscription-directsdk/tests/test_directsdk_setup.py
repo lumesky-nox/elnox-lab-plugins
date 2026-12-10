@@ -69,7 +69,7 @@ def test_core_finds_a_cli_that_is_only_in_an_install_prefix(tmp_path, monkeypatc
     for key, value in _service_env(tmp_path).items():
         monkeypatch.setenv(key, value)
     # Install and discover the plugin under the service environment, as such a backend starting up would.
-    home = tmp_path / "hermes-home"
+    home = tmp_path / "elnox-home"
     root = Path(__file__).resolve().parents[1]
     shutil.copytree(root, home / "plugins" / "claude-subscription-directsdk-experimental",
                     ignore=shutil.ignore_patterns(".git", "tests", "evals", "__pycache__"))

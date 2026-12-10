@@ -40,7 +40,7 @@ Hub health check: `GET http://localhost:40404/mcp` returns JSON with instance PI
 ## Setup
 
 This skill ships inside the `touchdesigner` elnox plugin together with the MCP
-server entry. Install and enable the plugin from the Nous plugin catalog:
+server entry. Install and enable the plugin from the elnox plugin repository.
 
 ```bash
 elnox plugins install lumesky-nox/elnox-lab-plugins#touchdesigner

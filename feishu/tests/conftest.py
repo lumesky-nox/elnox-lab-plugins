@@ -44,7 +44,7 @@ def _ensure_platform_registered() -> None:
     from gateway.platform_registry import PlatformEntry, platform_registry
 
     register = importlib.import_module(f"{PACKAGE}.register")
-    if register.core_ships_feishu() or platform_registry.is_registered("feishu"):
+    if platform_registry.is_registered("feishu"):
         return
     platform_registry.register(PlatformEntry(source="plugin", **register.platform_kwargs()))
 
@@ -66,17 +66,6 @@ class _RepoRootIsNotATestPackage:
         if Path(path).resolve() == _ROOT:
             return pytest.Dir.from_parent(parent, path=path)
         return None
-
-
-def pytest_collection_modifyitems(config, items):
-    """On a core that still bundles Feishu the plugin is inert and core's own adapter class serves the
-    registry, so tests that pin the plugin's registry entry do not apply there."""
-    if not importlib.import_module(f"{PACKAGE}.register").core_ships_feishu():
-        return
-    skip = pytest.mark.skip(reason="this elnox core still bundles Feishu; the plugin is inert")
-    for item in items:
-        if item.get_closest_marker("plugin_registry"):
-            item.add_marker(skip)
 
 
 def pytest_configure(config):
@@ -103,7 +92,7 @@ _FEISHU_ENV_PREFIX = "FEISHU_"
 
 
 @pytest.fixture(autouse=True)
-def _isolated_hermes_home(tmp_path, monkeypatch):
+def _isolated_elnox_home(tmp_path, monkeypatch):
     """Every test gets its own ELNOX_HOME and no inherited FEISHU_* env (``setenv`` only: patching
     ``get_elnox_home`` leaks into modules first imported during the test)."""
     home = tmp_path / ".elnox-home"

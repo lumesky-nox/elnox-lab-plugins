@@ -61,7 +61,7 @@ class RoutineWrapperTests(unittest.TestCase):
         self.assertEqual(payload["kind"], "delivery")
 
     def test_device_access_results_keep_their_label(self):
-        name = "hermes-mobile-device-access-" + "a" * 32
+        name = "elnox-mobile-device-access-" + "a" * 32
         payload = self.adapter._build_payload(self.wrapped(name, "Calendar: two events."))
         self.assertEqual(payload["body"], "Calendar: two events.")
         self.assertEqual(payload["subtitle"], "Device update")

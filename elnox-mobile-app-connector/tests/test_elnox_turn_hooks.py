@@ -20,7 +20,7 @@ def _session_prompt_hooks():
         return False
 
 
-def _hermes_plugins():
+def _elnox_plugins():
     try:
         from elnox_cli import plugins
         return plugins
@@ -47,10 +47,10 @@ def _has_cron_delivery_seam():
 _NOT_WEBHOOK = object()  # an event no webhook route produced
 
 
-@unittest.skipUnless(_hermes_plugins(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
-class HermesTurnHookTests(unittest.TestCase):
+@unittest.skipUnless(_elnox_plugins(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
+class ElnoxTurnHookTests(unittest.TestCase):
     def setUp(self):
-        plugins = _hermes_plugins()
+        plugins = _elnox_plugins()
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         home = Path(directory.name).resolve()
@@ -92,7 +92,7 @@ class HermesTurnHookTests(unittest.TestCase):
         self.finish("20261019_091500_fedcba", "desktop", "Done.")
         self.assertEqual(tracker._sessions, {})
 
-    @unittest.skipUnless(_has_plugin_session_seam("fork_origin"), "needs hermes-agent PR 159657")
+    @unittest.skipUnless(_has_plugin_session_seam("fork_origin"), "requires the native elnox session or cron API")
     def test_the_live_activity_skips_detached_review_forks(self):
         from types import SimpleNamespace
 
@@ -133,7 +133,7 @@ class HermesTurnHookTests(unittest.TestCase):
         self.assertEqual([(p["kind"], p["subtitle"], p["body"]) for p in self.sent],
                          [("delivery", "Morning brief", "The brief is ready.")])
 
-    @unittest.skipUnless(_has_cron_delivery_seam(), "needs hermes-agent PR 159657")
+    @unittest.skipUnless(_has_cron_delivery_seam(), "requires the native elnox session or cron API")
     def test_a_cron_run_notifies_unless_it_delivers_to_push(self):
         from cron.execution_identity import enter_cron_execution, exit_cron_execution
         from cron.jobs import create_job
@@ -162,7 +162,7 @@ class HermesTurnHookTests(unittest.TestCase):
             exit_cron_execution(run)
         return [p["kind"] for p in self.sent]
 
-    @unittest.skipUnless(_has_cron_delivery_seam(), "needs hermes-agent PR 159657")
+    @unittest.skipUnless(_has_cron_delivery_seam(), "requires the native elnox session or cron API")
     def test_a_cron_run_delivered_to_a_bot_chat_notifies_through_that_chat_only(self):
         # The Bot Chat delivery runs its own turn there, and that turn notifies.
         # Cron resolves bot-chat:<profile> only for an existing local profile.
@@ -175,7 +175,7 @@ class HermesTurnHookTests(unittest.TestCase):
         self.assertEqual(self.cron_notifications("Bot-Chat:missing"), ["delivery"])
         self.assertEqual(self.cron_notifications("local"), ["delivery"])
 
-    @unittest.skipUnless(_has_cron_delivery_seam(), "needs hermes-agent PR 159657")
+    @unittest.skipUnless(_has_cron_delivery_seam(), "requires the native elnox session or cron API")
     def test_a_cron_run_that_cron_delivers_to_push_by_a_routing_token_notifies_once(self):
         from cron.scheduler_delivery import _resolve_delivery_targets
         # "all" reaches every platform with a home channel, and push always has one; "origin"
@@ -237,14 +237,12 @@ class HermesTurnHookTests(unittest.TestCase):
             with self.subTest(route=route):
                 self.assertEqual(notifications(route, deliver), expected)
 
-    @unittest.skipUnless(_has_plugin_session_seam("in_delegated_child"), "needs hermes-agent PR 159657")
+    @unittest.skipUnless(_has_plugin_session_seam("in_delegated_child"), "requires the native elnox session or cron API")
     def test_a_finished_subagent_leaves_its_parents_session_watched(self):
         """A delegated child shares its parent's app session (it copies the parent's context);
         its end must not stop the prompt watch, or the parent's prompt loses its routing."""
         from agent.delegation_context import delegated_child_context
         from gateway.session_context import clear_session_vars, set_session_vars
-        if not self.adapter._SESSION_PROMPT_HOOKS:
-            self.skipTest("needs gateway.session_prompt_hooks")
         tokens = set_session_vars(platform="local", session_id="20261019_090000_parent",
                                   session_key="agent:main:local:dm:live-1")
         try:
@@ -263,7 +261,7 @@ class HermesTurnHookTests(unittest.TestCase):
         finally:
             clear_session_vars(tokens)
 
-    @unittest.skipUnless(_has_plugin_session_seam("session_source"), "needs hermes-agent PR 159657")
+    @unittest.skipUnless(_has_plugin_session_seam("session_source"), "requires the native elnox session or cron API")
     def test_a_local_session_creation_source_is_read_through_the_seam(self):
         from types import SimpleNamespace
 
@@ -341,12 +339,12 @@ class _Viewer:
         pass
 
 
-@unittest.skipUnless(_hermes_plugins() and _session_prompt_hooks(),
+@unittest.skipUnless(_elnox_plugins() and _session_prompt_hooks(),
                      "needs an elnox with gateway.session_prompt_hooks on PYTHONPATH")
-class HermesSessionPromptTests(unittest.TestCase):
+class ElnoxSessionPromptTests(unittest.TestCase):
     """A gateway app session's waits on a person, opened by elnox's own session owner code."""
 
-    setUp = HermesTurnHookTests.setUp
+    setUp = ElnoxTurnHookTests.setUp
 
     def test_gateway_prompts_notify_once_with_the_id_that_answers_them(self):
         import threading

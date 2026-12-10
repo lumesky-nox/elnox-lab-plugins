@@ -198,7 +198,7 @@ class TestExtraBinds:
         assert (src, src) not in triples(argv, "--ro-bind")
         assert (src, src) not in triples(argv, "--bind")
 
-    def test_hermes_home_bind_dropped(self, paths, caplog):
+    def test_elnox_home_bind_dropped(self, paths, caplog):
         src = str(Path(paths["elnox_home"]) / "config.yaml")
         with caplog.at_level(logging.WARNING, logger="bubblewrap_plugin.sandbox"):
             argv = build(BubblewrapConfig(binds=(BindMount(src=src, dest="/cfg"),)), paths=paths)
@@ -437,8 +437,8 @@ class TestAncestorPins:
         argv = build(paths=paths)
         assert self._pins(argv, paths) == []
 
-    def test_hermes_home_ancestors_are_pinned(self, paths, home, tmp_path):
-        elnox_home = tmp_path / "state" / "hermes"
+    def test_elnox_home_ancestors_are_pinned(self, paths, home, tmp_path):
+        elnox_home = tmp_path / "state" / "elnox"
         elnox_home.mkdir(parents=True)
         argv = build(paths=paths, initial_cwd=str(tmp_path), tracked_cwd=str(tmp_path), elnox_home=str(elnox_home))
         pins = triples(argv, "--bind")
@@ -593,8 +593,8 @@ class TestResolvedHiddenSet:
         assert str(home / "elsewhere") not in singles(argv, "--tmpfs")
         assert str(home / ".ssh") not in argv
 
-    def test_default_hermes_home_is_hidden_when_hermes_home_is_relocated(self, paths, tmp_path):
-        # A profile ELNOX_HOME leaves HOME/.hermes (the default home, with
+    def test_default_elnox_home_is_hidden_when_elnox_home_is_relocated(self, paths, tmp_path):
+        # A profile ELNOX_HOME leaves HOME/.elnox (the default home, with
         # its .env and auth.json) an ordinary directory unless it is hidden
         # too.
         home = Path(paths["home"])
@@ -605,22 +605,22 @@ class TestResolvedHiddenSet:
         assert str(relocated) in hidden
         assert str(home / ".elnox") in hidden
         argv = build(paths=paths, elnox_home=str(relocated), hidden_paths=hidden)
-        # HOME/.hermes is a dot entry off the allowlist: nothing shows there.
+        # HOME/.elnox is a dot entry off the allowlist: nothing shows there.
         assert str(home / ".elnox") not in argv
         assert str(home) in singles(argv, "--tmpfs")
         assert str(relocated) in singles(argv, "--tmpfs")
 
-    def test_absent_default_hermes_home_stays_in_the_set_and_emits_nothing(self, paths, tmp_path):
+    def test_absent_default_elnox_home_stays_in_the_set_and_emits_nothing(self, paths, tmp_path):
         home = Path(paths["home"])
         home.mkdir()
-        relocated = tmp_path / "hermes"
+        relocated = tmp_path / "elnox"
         relocated.mkdir()
         hidden = sensitive_paths(paths["home"], str(relocated))
         assert str(home / ".elnox") in hidden
         argv = build(paths=paths, elnox_home=str(relocated), hidden_paths=hidden)
         assert str(home / ".elnox") not in argv
 
-    def test_default_hermes_home_is_listed_once_when_it_is_hermes_home(self, paths):
+    def test_default_elnox_home_is_listed_once_when_it_is_elnox_home(self, paths):
         hidden = sensitive_paths(paths["home"], paths["elnox_home"])
         assert hidden.count(os.path.realpath(paths["elnox_home"])) == 1
         assert hidden.count(str(Path(paths["home"]) / ".elnox")) == 1
@@ -738,13 +738,13 @@ class TestPinTargetInsideTheBind:
 
 
 class TestHiddenCaBundles:
-    def test_bundle_under_hermes_home_is_bound_back_read_only_after_the_overlays(self, paths, monkeypatch):
+    def test_bundle_under_elnox_home_is_bound_back_read_only_after_the_overlays(self, paths, monkeypatch):
         """elnox exports SSL_CERT_FILE=certifi's bundle from the venv under ELNOX_HOME; hidden, every TLS
         client in the sandbox fails. The bundle comes back read-only at its own path, and only the bundle."""
         import bubblewrap_plugin.sandbox as sandbox
 
         elnox_home = Path(paths["elnox_home"])
-        venv = elnox_home / "hermes-agent" / "venv"
+        venv = elnox_home / "elnox-agent" / "venv"
         bundle = venv / "certifi" / "cacert.pem"
         bundle.parent.mkdir(parents=True)
         bundle.write_text("# trust anchors")

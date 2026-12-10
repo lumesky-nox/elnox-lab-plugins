@@ -28,10 +28,7 @@ from .meetings import (
 from .models import (
     MeetingArtifact, TeamsMeetingPipelineJob, TeamsMeetingRef, TeamsMeetingSummaryPayload)
 from .store import TeamsPipelineStore
-try:  # speech.transcription.transcriber since elnox 0.23.6; tools.transcription_tools before
-    from speech.transcription.transcriber import transcribe_audio
-except ImportError:
-    from speech.transcription.transcriber import transcribe_audio
+from speech.transcription.transcriber import transcribe_audio
 
 logger = logging.getLogger(__name__)
 

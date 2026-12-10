@@ -14,7 +14,7 @@ PUSH = PLUGIN_ROOT
 PUSH_DIR = PLUGIN_ROOT / "push"
 DEVICE_DIR = PLUGIN_ROOT / "device"
 DASHBOARD_DIR = PLUGIN_ROOT / "dashboard"
-PACKAGE = "hermes_mobile_under_test"
+PACKAGE = "elnox_mobile_under_test"
 
 
 def load_yaml(path):
@@ -50,7 +50,7 @@ def load_module(relative, modules=None):
     return module
 
 
-def load_dashboard_api(module_name="hermes_mobile_dashboard_api"):
+def load_dashboard_api(module_name="elnox_mobile_dashboard_api"):
     """Load dashboard/plugin_api.py standalone, as elnox's web server and plugin host do."""
     spec = importlib.util.spec_from_file_location(module_name, DASHBOARD_DIR / "plugin_api.py")
     module = importlib.util.module_from_spec(spec)
@@ -91,7 +91,10 @@ def load_push_adapter(home):
     config = types.ModuleType("gateway.config")
     config.Platform = lambda value: value
     config.PlatformConfig = type("PlatformConfig", (), {})
+    import elnox_constants
+
     constants = types.ModuleType("elnox_constants")
+    constants.__dict__.update(elnox_constants.__dict__)
     constants.get_elnox_home = lambda: home
     adapter = load_module("adapter.py", {
         "gateway": types.ModuleType("gateway"), "gateway.platforms": types.ModuleType("gateway.platforms"),
@@ -118,17 +121,13 @@ def finish_turn(adapter, session_id, body, platform="", **end):
                                "interrupted": False, "platform": platform, **end})
 
 
-def registered_hooks(adapter, constants, valid_hooks=None):
+def registered_hooks(adapter, constants):
     """The hook names the adapter's ``register(ctx)`` registers, in order."""
     hooks = []
     context = types.SimpleNamespace(
         register_platform=lambda **kwargs: None, on_unload=lambda callback: None,
         register_hook=lambda name, callback: hooks.append(name))
     modules = {"elnox_constants": constants}
-    if valid_hooks is not None:
-        registry = types.ModuleType("elnox_cli.plugins")
-        registry.VALID_HOOKS = set(valid_hooks)
-        modules.update({"elnox_cli": types.ModuleType("elnox_cli"), "elnox_cli.plugins": registry})
     with patch.dict(sys.modules, modules):
         adapter.register(context)
     return hooks

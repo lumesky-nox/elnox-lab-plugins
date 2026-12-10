@@ -5,8 +5,9 @@ version: 1.0.0
 author: Nous Research
 license: MIT
 metadata:
-  tags: "snyk, security, sast, sca, dependencies, vulnerabilities, container, iac, sbom, mcp"
-  hermes_related_skills: "requesting-code-review, security-guidance"
+  elnox:
+    tags: [snyk, security, sast, sca, dependencies, vulnerabilities, container, iac, sbom, mcp]
+    related_skills: [requesting-code-review, security-guidance]
 ---
 
 # Snyk Security Scan Skill

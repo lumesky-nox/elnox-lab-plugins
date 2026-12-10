@@ -142,11 +142,11 @@ def meshy():
 
 @pytest.fixture
 def api(tmp_path, monkeypatch, meshy):
-    home, hermes = tmp_path / "home", tmp_path / "hermes"
-    data = hermes / "plugin-data" / "agent-plugin-meshy"
+    home, elnox = tmp_path / "home", tmp_path / "elnox"
+    data = elnox / "plugin-data" / "agent-plugin-meshy"
     for d in (home, data, tmp_path / "outside"):
         d.mkdir(parents=True)
-    monkeypatch.setenv("ELNOX_HOME", str(hermes))
+    monkeypatch.setenv("ELNOX_HOME", str(elnox))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     monkeypatch.setenv("MESHY_API_KEY", _KEY)
 

@@ -13,7 +13,7 @@ NATIVE = r'''
 import json, os, pathlib, subprocess, sys
 argv = sys.argv
 mcp = json.loads(argv[argv.index('--mcp-config') + 1])
-server = mcp['mcpServers']['hermes']
+server = mcp['mcpServers']['elnox']
 helper = subprocess.run([server['command'], *server['args']], text=True, capture_output=True, timeout=30,
                         input=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}) + '\n')
 listed = [row['name'] for row in json.loads(helper.stdout)['result']['tools']] if helper.returncode == 0 else None
