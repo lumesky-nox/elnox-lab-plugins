@@ -4,8 +4,7 @@ Formerly built into hermes-agent core (``plugins/platforms/weixin``). Everything
 is unchanged: platform name ``weixin``, the ``WEIXIN_*`` env vars, the ``platforms.weixin`` config keys, the
 QR login's ``weixin/accounts`` files and ``elnox gateway setup`` → Weixin.
 
-Wiring goes only through the public plugin API (``ctx.register_platform``), and ``register()`` does nothing
-on a core that still bundles Weixin.
+The plugin registers through the native ``ctx.register_platform`` API.
 """
 
 from .adapter import register

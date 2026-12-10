@@ -77,5 +77,4 @@ cd singularity
 PYTHONPATH=/path/to/elnox python -m pytest -q
 ```
 
-On an elnox core that still ships the built-in backend the plugin registers nothing (core reserves the
-`singularity` name and serves it itself), so it is safe to install ahead of the core update.
+The plugin registers the `singularity` backend through the native elnox terminal provider API.

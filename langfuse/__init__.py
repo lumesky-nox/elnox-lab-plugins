@@ -23,8 +23,7 @@ import time
 import weakref
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
 logger = logging.getLogger(__name__)
@@ -1379,24 +1378,7 @@ def on_subagent_stop(*, parent_turn_id: str = "", child_session_id: Any = None, 
     _end_observation(observation, output=_capture_content(child_summary), metadata=metadata)
 
 
-def _core_ships_langfuse() -> bool:
-    """True on an elnox core that still bundles this plugin as ``plugins/observability/langfuse``.
-
-    That copy also answers to ``langfuse`` in ``plugins.enabled``, so registering here too would send
-    every trace twice. Looks only inside the imported ``plugins`` package's own ``__path__``."""
-    try:
-        import plugins as core_plugins
-    except ImportError:
-        return False
-    return any((Path(p) / "observability" / "langfuse" / "plugin.yaml").is_file()
-               for p in getattr(core_plugins, "__path__", None) or ())
-
-
 def register(ctx) -> None:
-    if _core_ships_langfuse():
-        logger.info("langfuse: this elnox core still ships Langfuse built in; "
-                    "the plugin stays inactive until core drops it")
-        return
     global _PLUGIN_CTX
     _PLUGIN_CTX = ctx
     # Both hook-name variants so the plugin works across elnox versions:

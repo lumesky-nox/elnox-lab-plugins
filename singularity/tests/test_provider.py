@@ -1,12 +1,9 @@
-"""The provider: classification flags core reads, image resolution with the keys users already have,
-container limits passed through, and registration that stays out of the way of a core that still
-ships the built-in backend."""
+"""Terminal provider classification, image selection, configuration and preflight."""
 
 from types import SimpleNamespace
 
 import pytest
 
-import singularity_plugin
 from singularity_plugin import provider as provider_mod
 from singularity_plugin.provider import SingularityProvider, as_apptainer_ref, resolve_image
 
@@ -39,10 +36,16 @@ def test_env_var_image_when_config_has_none(monkeypatch):
     assert resolve_image("") == "/images/tools.sif"
 
 
-def test_default_requires_an_explicit_image(monkeypatch):
-    monkeypatch.setattr(provider_mod, "_terminal_config", dict)
-    with pytest.raises(ValueError, match="requires an image"):
-        resolve_image(None)
+def test_missing_image_fails_before_container_setup(monkeypatch):
+    from singularity_plugin import singularity_env
+
+    def unexpected_setup(*args, **kwargs):
+        pytest.fail("missing image reached container setup")
+
+    monkeypatch.setattr(singularity_env, "check_disk_usage_warning", unexpected_setup)
+    monkeypatch.setattr(singularity_env, "SingularityEnvironment", unexpected_setup)
+    with pytest.raises(ValueError, match=r"requires an image.*terminal\.singularity_image"):
+        SingularityProvider().create_environment(cwd="/root", timeout=60)
 
 
 def test_per_task_override_wins(_elnox_home):
@@ -91,40 +94,3 @@ def test_requirements_and_probe_follow_the_binary(monkeypatch):
     assert p.is_available() and p.check_requirements({}) and p.probe() == ("ready", "")
     monkeypatch.setattr(provider_mod.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1))
     assert not p.check_requirements({})
-
-
-class _Ctx:
-    def __init__(self):
-        self.providers = []
-
-    def register_terminal_environment_provider(self, provider):
-        self.providers.append(provider)
-
-
-def test_registers_the_backend_on_a_core_without_it(monkeypatch):
-    monkeypatch.setattr(singularity_plugin, "_core_ships_singularity", lambda: False)
-    ctx = _Ctx()
-    singularity_plugin.register(ctx)
-    assert [p.name for p in ctx.providers] == ["singularity"]
-
-
-def test_stays_inactive_on_a_core_that_still_ships_it(monkeypatch):
-    monkeypatch.setattr(singularity_plugin, "_core_ships_singularity", lambda: True)
-    ctx = _Ctx()
-    singularity_plugin.register(ctx)
-    assert ctx.providers == []
-
-
-def test_core_detection_reads_cores_own_environments_package(monkeypatch, tmp_path):
-    import inspect
-
-    from tools.environments.base import BaseEnvironment
-    real = inspect.getfile(BaseEnvironment)
-    ships = (__import__("pathlib").Path(real).parent / "singularity.py").is_file()
-    assert singularity_plugin._core_ships_singularity() is ships
-    fake = tmp_path / "base.py"
-    fake.write_text("")
-    monkeypatch.setattr(singularity_plugin.inspect, "getfile", lambda obj: str(fake))
-    assert singularity_plugin._core_ships_singularity() is False
-    (tmp_path / "singularity.py").write_text("")
-    assert singularity_plugin._core_ships_singularity() is True

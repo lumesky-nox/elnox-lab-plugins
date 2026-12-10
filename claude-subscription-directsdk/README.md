@@ -303,8 +303,7 @@ Token usage retains native uncached/cache-read/cache-write/output components. Co
 ## Verification
 
 ```sh
-# ELNOX_AGENT_REPO defaults to ~/elnox (an elnox checkout supplies `providers`/`agent`)
-~/elnox/.venv/bin/python3 -m pytest tests/
+ELNOX_AGENT_REPO=/path/to/elnox python -m pytest tests/
 python evals/directsdk_admission.py /path/to/claude
 python evals/directsdk_cache_wire.py /path/to/claude
 ```

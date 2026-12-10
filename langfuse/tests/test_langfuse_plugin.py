@@ -51,9 +51,8 @@ class TestRegister:
         def register_hook(self, name, fn):
             self.hooks.append(name)
 
-    def test_registers_every_hook_on_a_core_without_the_bundled_copy(self, monkeypatch):
+    def test_registers_every_hook(self):
         plugin = importlib.import_module("langfuse_plugin")
-        monkeypatch.setattr(plugin, "_core_ships_langfuse", lambda: False)
         ctx = self._Ctx()
         plugin.register(ctx)
         assert set(ctx.hooks) == {
@@ -61,21 +60,6 @@ class TestRegister:
             "pre_tool_call", "post_tool_call", "on_session_finalize", "on_session_end",
             "subagent_start", "subagent_stop",
         }
-
-    def test_stays_inert_on_a_core_that_still_bundles_langfuse(self, monkeypatch, tmp_path):
-        """The bundled copy also answers to ``langfuse`` in plugins.enabled: both registering would
-        send every trace twice."""
-        import plugins as core_plugins
-
-        plugin = importlib.import_module("langfuse_plugin")
-        bundled = tmp_path / "core_plugins"
-        (bundled / "observability" / "langfuse").mkdir(parents=True)
-        (bundled / "observability" / "langfuse" / "plugin.yaml").write_text("name: langfuse\n")
-        monkeypatch.setattr(core_plugins, "__path__", [str(bundled)])
-        ctx = self._Ctx()
-        plugin.register(ctx)
-        assert ctx.hooks == []
-
 
 # ---------------------------------------------------------------------------
 # Runtime gate: _get_langfuse() returns None and caches _INIT_FAILED when

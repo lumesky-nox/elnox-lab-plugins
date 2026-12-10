@@ -40,7 +40,7 @@ def _load_plugin_package():
     return module
 
 
-_REAL_CORE_BUNDLES_CAMOFOX = _load_plugin_package().core_bundles_camofox
+_load_plugin_package()
 
 _CAMOFOX_ENV = ("CAMOFOX_URL", "CAMOFOX_API_KEY", "CAMOFOX_USER_ID", "CAMOFOX_SESSION_KEY",
                 "CAMOFOX_ADOPT_EXISTING_TAB", "CAMOFOX_REWRITE_LOOPBACK_URLS", "CAMOFOX_LOOPBACK_HOST_ALIAS")
@@ -62,21 +62,6 @@ def _isolated_home(tmp_path, monkeypatch):
     client._sessions.clear()
     client._vnc_url_by_camofox_url.clear()
     client._vnc_missing_at.clear()
-
-
-@pytest.fixture(autouse=True)
-def _post_removal_core(monkeypatch):
-    """Pin "core no longer bundles Camofox" so the suite runs the same on a core that still ships
-    ``tools/browser_camofox.py`` and on one that does not. Tests of the inert guard undo this."""
-    import camofox_plugin
-    monkeypatch.setattr(camofox_plugin, "core_bundles_camofox", lambda: False)
-
-
-@pytest.fixture
-def real_core_detection(monkeypatch):
-    """Undo the pin: the plugin asks the running core whether it still ships Camofox."""
-    import camofox_plugin
-    monkeypatch.setattr(camofox_plugin, "core_bundles_camofox", _REAL_CORE_BUNDLES_CAMOFOX)
 
 
 @pytest.fixture

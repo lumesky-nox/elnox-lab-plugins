@@ -37,7 +37,6 @@ def test_register_binds_the_runtime_through_a_msgraph_webhook_platform_handler(m
     plugin = importlib.import_module("teams_pipeline_plugin")
     from teams_pipeline_plugin import runtime as runtime_module
 
-    monkeypatch.setattr(plugin, "_core_ships_teams_pipeline", lambda: False)
     monkeypatch.setattr(runtime_module, "load_gateway_config", lambda: GatewayConfig(platforms={}))
     pipeline = object()
     monkeypatch.setattr(runtime_module, "build_pipeline_runtime", lambda gateway_config: pipeline)
@@ -51,29 +50,6 @@ def test_register_binds_the_runtime_through_a_msgraph_webhook_platform_handler(m
     factory(object(), adapter)  # (native aiohttp app, adapter), as the adapter's connect() calls it
     assert callable(adapter.scheduler)
     assert adapter._teams_pipeline_runtime is pipeline
-
-
-def test_register_stays_inert_on_a_core_that_still_bundles_teams_pipeline(monkeypatch, tmp_path):
-    """The bundled copy registers the same CLI command and core wires its runtime itself."""
-    import plugins as core_plugins
-
-    plugin = importlib.import_module("teams_pipeline_plugin")
-    bundled = tmp_path / "core_plugins"
-    (bundled / "teams_pipeline").mkdir(parents=True)
-    (bundled / "teams_pipeline" / "plugin.yaml").write_text("name: teams_pipeline\n")
-    monkeypatch.setattr(core_plugins, "__path__", [str(bundled)])
-    assert plugin._core_ships_teams_pipeline() is True
-    ctx = _Ctx()
-    plugin.register(ctx)
-    assert ctx.cli_commands == [] and ctx.platform_handlers == []
-
-
-def test_core_without_the_bundled_copy_is_detected(monkeypatch, tmp_path):
-    import plugins as core_plugins
-
-    plugin = importlib.import_module("teams_pipeline_plugin")
-    monkeypatch.setattr(core_plugins, "__path__", [str(tmp_path)])
-    assert plugin._core_ships_teams_pipeline() is False
 
 
 def test_rebinding_on_reconnect_reuses_the_runtime(monkeypatch):

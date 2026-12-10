@@ -1,15 +1,9 @@
-"""Through the real terminal-environment registry: on a core that dropped its built-in backend, the
-plugin's registration makes ``terminal.backend: singularity`` resolve to it, with the classification
-every core policy site reads. Skipped on a core that still reserves the name (the plugin is inert there)."""
+"""Check that native elnox resolves the plugin and reads its backend classification."""
 
 import pytest
 
 from agent import terminal_env_registry as reg
 import singularity_plugin
-
-pytestmark = pytest.mark.skipif("singularity" in reg.BUILTIN_BACKEND_NAMES,
-                                reason="this core still ships the built-in Singularity backend")
-
 
 class _Ctx:
     def register_terminal_environment_provider(self, provider):

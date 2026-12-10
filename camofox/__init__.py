@@ -13,7 +13,6 @@ Wiring goes through the public plugin API: ``ctx.register_tool``, ``ctx.register
 
 from __future__ import annotations
 
-import importlib.machinery
 import logging
 
 logger = logging.getLogger(__name__)
@@ -21,25 +20,7 @@ logger = logging.getLogger(__name__)
 TOOLSET = "camofox"
 
 
-def core_bundles_camofox() -> bool:
-    """True while the running elnox core still ships its own Camofox backend.
-
-    ``PathFinder`` searches only ``tools.__path__``: ``importlib.util.find_spec`` would also consult
-    an editable dev install's meta-path finder and could answer for a different checkout."""
-    import tools
-    return importlib.machinery.PathFinder.find_spec("tools.browser_camofox", list(tools.__path__)) is not None
-
-
 def register(ctx) -> None:
-    """Plugin entry point, called by the elnox plugin loader.
-
-    On a core that still bundles Camofox the built-in ``browser_*`` tools already route to Camofox
-    when it is selected, so this copy registers nothing: two owners of the same tool names would
-    collide."""
-    if core_bundles_camofox():
-        logger.info("camofox plugin inactive: this elnox core still bundles the Camofox browser backend")
-        return
-
     from . import camofox_schemas as s
     from . import camofox_tools as t
     from .camofox_cli import handle_cli, setup_cli
@@ -97,4 +78,4 @@ def register(ctx) -> None:
         setup_fn=setup_cli, handler_fn=handle_cli)
 
 
-__all__ = ["register", "core_bundles_camofox"]
+__all__ = ["register"]

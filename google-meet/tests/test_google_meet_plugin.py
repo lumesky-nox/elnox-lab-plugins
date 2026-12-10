@@ -321,7 +321,6 @@ def test_bot_outlives_turns_and_other_sessions(monkeypatch):
     hooks = {}
     ctx = SimpleNamespace(register_tool=lambda **_k: None, register_cli_command=lambda **_k: None,
                           register_hook=lambda name, fn: hooks.setdefault(name, []).append(fn))
-    monkeypatch.setattr(plugin, "_core_ships_google_meet", lambda: False)
     monkeypatch.setattr(plugin.platform, "system", lambda: "Linux")
     plugin.register(ctx)
 
@@ -443,32 +442,15 @@ class _RegisterCtx:
         self.hooks.append(name)
 
 
-def test_register_on_a_core_without_the_bundled_copy(monkeypatch):
+def test_register_tools_cli_and_lifecycle_hook(monkeypatch):
     import importlib
 
     plugin = importlib.import_module("google_meet_plugin")
-    monkeypatch.setattr(plugin, "_core_ships_google_meet", lambda: False)
     monkeypatch.setattr(plugin.platform, "system", lambda: "Linux")
     ctx = _RegisterCtx()
     plugin.register(ctx)
     assert set(ctx.tools) == {"meet_join", "meet_leave", "meet_status", "meet_transcript", "meet_say"}
     assert ctx.cli_commands == ["meet"] and ctx.hooks == ["on_session_finalize"]
-
-
-def test_register_stays_inert_on_a_core_that_still_bundles_google_meet(monkeypatch, tmp_path):
-    """The bundled copy registers the same tools, ``elnox meet`` and session hook."""
-    import importlib
-
-    import plugins as core_plugins
-
-    plugin = importlib.import_module("google_meet_plugin")
-    bundled = tmp_path / "core_plugins"
-    (bundled / "google_meet").mkdir(parents=True)
-    (bundled / "google_meet" / "plugin.yaml").write_text("name: google_meet\n")
-    monkeypatch.setattr(core_plugins, "__path__", [str(bundled)])
-    ctx = _RegisterCtx()
-    plugin.register(ctx)
-    assert ctx.tools == [] and ctx.cli_commands == [] and ctx.hooks == []
 
 
 # ---------------------------------------------------------------------------

@@ -20,38 +20,16 @@ from .cli import (CLAW_DESCRIPTION, CLAW_HELP, DESCRIPTION, HELP, handle_claw_cl
 _SKILL_MD = Path(__file__).resolve().parent / "skills" / "openclaw-migration" / "SKILL.md"
 
 
-def _core_module_exists(name: str) -> bool:
-    """Looked up next to the running core's own modules, so an editable install of another checkout
-    cannot answer for it."""
-    from elnox_cli import config
-    return (Path(config.__file__).parent / name).is_file()
-
-
-def _core_ships_import_agent() -> bool:
-    """A core from before the move still registers its own ``elnox import-agent``; adding a second
-    subparser of that name would abort the CLI's plugin-command wiring, so this copy stays inert
-    there."""
-    return _core_module_exists("agent_import.py")
-
-
-def _core_ships_claw() -> bool:
-    """Same guard for ``elnox claw``: a core that still has ``elnox_cli/claw.py`` registers its own
-    ``claw`` subparser and ships its own copy of the ``openclaw-migration`` skill."""
-    return _core_module_exists("claw.py")
-
-
 def register(ctx) -> None:
     """Plugin entry point — called by the elnox plugin loader."""
-    if not _core_ships_import_agent():
-        ctx.register_cli_command(name="import-agent", help=HELP, description=DESCRIPTION,
-                                 setup_fn=setup_cli, handler_fn=handle_cli)
-    if not _core_ships_claw():
-        ctx.register_cli_command(name="claw", help=CLAW_HELP, description=CLAW_DESCRIPTION,
-                                 setup_fn=setup_claw_cli, handler_fn=handle_claw_cli)
-        ctx.register_skill(
-            name="openclaw-migration", path=_SKILL_MD,
-            description="Guided OpenClaw → elnox migration (memories, skills, settings; "
-                        "secrets only on request).")
+    ctx.register_cli_command(name="import-agent", help=HELP, description=DESCRIPTION,
+                             setup_fn=setup_cli, handler_fn=handle_cli)
+    ctx.register_cli_command(name="claw", help=CLAW_HELP, description=CLAW_DESCRIPTION,
+                             setup_fn=setup_claw_cli, handler_fn=handle_claw_cli)
+    ctx.register_skill(
+        name="openclaw-migration", path=_SKILL_MD,
+        description="Guided OpenClaw → elnox migration (memories, skills, settings; "
+                    "secrets only on request).")
 
 
 __all__ = ["register"]

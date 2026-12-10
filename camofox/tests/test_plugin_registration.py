@@ -1,10 +1,6 @@
-"""register(): the full Camofox tool surface on a core without Camofox, nothing on one that has it."""
+"""register(): the native Camofox tool, CLI and hook registrations."""
 
 from __future__ import annotations
-
-import logging
-
-import pytest
 
 import camofox_plugin
 
@@ -119,31 +115,3 @@ def test_session_finalize_closes_the_ephemeral_session(camofox):
     ctx.tools["browser_navigate"]["handler"]({"url": "https://example.com"}, task_id="sess-1")
     ctx.hooks["on_session_finalize"](session_id="sess-1", platform="cli")
     assert len(camofox.calls("DELETE")) == 1
-
-
-@pytest.fixture
-def core_with_camofox(tmp_path, monkeypatch):
-    """Simulate a core that still ships ``tools/browser_camofox.py``."""
-    import tools
-    fake = tmp_path / "core_tools"
-    fake.mkdir()
-    (fake / "browser_camofox.py").write_text("# bundled Camofox backend\n")
-    monkeypatch.setattr(tools, "__path__", list(tools.__path__) + [str(fake)])
-
-
-def test_inert_on_a_core_that_still_bundles_camofox(real_core_detection, core_with_camofox, caplog):
-    ctx = _Ctx()
-    with caplog.at_level(logging.INFO):
-        camofox_plugin.register(ctx)
-    assert ctx.tools == {} and ctx.hooks == {} and ctx.aux == {} and ctx.cli == {}
-    lines = [r for r in caplog.records if "camofox plugin inactive" in r.getMessage()]
-    assert len(lines) == 1
-
-
-def test_detection_reads_only_the_running_cores_tools_package(real_core_detection, monkeypatch, tmp_path):
-    """A core tree without ``tools/browser_camofox.py`` reads as post-removal."""
-    import tools
-    empty = tmp_path / "post_removal_tools"
-    empty.mkdir()
-    monkeypatch.setattr(tools, "__path__", [str(empty)])
-    assert camofox_plugin.core_bundles_camofox() is False

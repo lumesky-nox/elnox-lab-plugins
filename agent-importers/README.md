@@ -19,10 +19,8 @@
 elnox plugins install lumesky-nox/elnox-lab-plugins#agent-importers
 ```
 
-Upgrading from an elnox version that had `import-agent` built in: the command, its flags and your
-sync manifest (`import-sync.json` in the profile) are unchanged. Profiles that registered a sync
-source get the plugin automatically on update; everyone else sees the install line when they run
-`elnox import-agent`.
+The plugin reads the profile's existing `import-sync.json` and registers `elnox import-agent`
+and `elnox claw` with their existing flags.
 
 ## Usage
 
@@ -211,8 +209,6 @@ Every successful import registers its source in the profile's `import-sync.json`
 `elnox profile create <name> --clone --sync-imports` carries the manifest into a new profile, so `elnox -p <name> import-agent --sync` keeps pulling from the same trees.
 
 ## Compatibility
-
-On an elnox version that still has `import-agent` built in, this plugin's `import-agent` stays inert and the built-in command runs. Likewise, on a version that still has `elnox claw` built in, the plugin registers neither `claw` nor its copy of the `openclaw-migration` skill; the built-in ones run.
 
 ## License
 

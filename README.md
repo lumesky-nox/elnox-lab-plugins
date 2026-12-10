@@ -1,6 +1,6 @@
 # elnox plugins
 
-Source collection for plugins intended for elnox agent and elnox desktop. Each directory contains the original plugin implementation and its setup documentation. Integration and runtime compatibility with elnox are pending verification.
+Official plugin sources for elnox agent and elnox desktop. Each plugin directory includes setup instructions. The stabilization report records the native host revision, offline verification for all 28 plugins, and the remaining release checks. [Stabilization report](docs/import/plugin-stabilization.md)
 
 | Plugin | Purpose |
 | --- | --- |

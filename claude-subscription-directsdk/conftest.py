@@ -1,7 +1,7 @@
 """Test bootstrap and shared fixture.
 
 The standalone plugin imports elnox core (`providers`, `agent`) from a checkout: set
-``ELNOX_AGENT_REPO`` to your elnox clone (default ``~/elnox``).
+``ELNOX_AGENT_REPO`` to your elnox clone (default ``~/.elnox/elnox-agent``).
 
 ``profile`` loads this repo exactly as `elnox plugins install` leaves it —
 ``$ELNOX_HOME/plugins/<name>/`` with ``kind: model-provider`` — through core's provider discovery.

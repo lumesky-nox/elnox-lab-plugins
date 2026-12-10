@@ -1,6 +1,8 @@
 """The container the backend starts: hardening flags, overlay vs tmpfs, limits, mounts, overlay paths,
 and the exec prefix Bot Desktop / computer_use / the browser use to follow the terminal inside."""
 
+import os
+import stat
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,6 +11,22 @@ import pytest
 
 from singularity_plugin import singularity_env
 from terminal_backends.path_utils import sanitize_task_id_for_path
+
+
+@pytest.fixture(autouse=True)
+def _root_owned(monkeypatch):
+    """Model a root-owned / for the fake CLI, including in UID-remapped workspaces."""
+    real_stat = Path.stat
+
+    def root_owned_stat(path, *args, **kwargs):
+        info = real_stat(path, *args, **kwargs)
+        if path == Path("/") and info.st_uid != 0:
+            fields = list(info)
+            fields[stat.ST_UID] = 0
+            return os.stat_result(fields)
+        return info
+
+    monkeypatch.setattr(Path, "stat", root_owned_stat)
 
 
 @pytest.fixture
@@ -80,6 +98,15 @@ def test_cleanup_stops_the_instance_and_exec_prefix_goes_away(started):
     assert env.exec_prefix() is None
     with pytest.raises(RuntimeError, match="not started"):
         env._run_bash("true")
+
+
+def test_scratch_rejects_writable_parent(tmp_path, monkeypatch):
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    shared.chmod(0o777)
+    monkeypatch.setenv("TERMINAL_SCRATCH_DIR", str(shared / "scratch"))
+    with pytest.raises(RuntimeError, match="untrusted parent"):
+        singularity_env._get_scratch_dir()
 
 
 def test_overlay_dir_sanitizes_colon_in_task_id(started):

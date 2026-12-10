@@ -74,13 +74,27 @@ def query(text='go', **kw):
 @pytest.mark.parametrize('asynchronous', [False, True])
 def test_preparation_cancel_never_spawns(cli, monkeypatch, stage, asynchronous):
     entered, release = threading.Event(), threading.Event()
+    effects = []
     original = getattr(ds, stage)
     client = cli.make()
+
     def delayed(*a, **kw):
         entered.set()
         assert release.wait(3)
         return original(*a, **kw)
+
+    def record_effect(name, original):
+        def tracked(*a, **kw):
+            effects.append(name)
+            return original(*a, **kw)
+        return tracked
+
     monkeypatch.setattr(ds, stage, delayed)
+    if stage == 'request_body':
+        monkeypatch.setattr(ds, 'prepare_history', record_effect('history', ds.prepare_history))
+    monkeypatch.setattr(ds, 'scrub_child_env', record_effect('credentials', ds.scrub_child_env))
+    monkeypatch.setattr(ds, 'check_extra_usage', record_effect('usage', ds.check_extra_usage))
+    monkeypatch.setattr(ds, 'relay', record_effect('relay', ds.relay))
     if asynchronous:
         async def exercise():
             task = asyncio.create_task(client._acreate(**query()))
@@ -110,8 +124,24 @@ def test_preparation_cancel_never_spawns(cli, monkeypatch, stage, asynchronous):
             thread.join(3)
         assert not thread.is_alive()
         assert len(errors) == 1 and str(errors[0]) == 'Claude request cancelled'
+    assert not effects
     assert not (cli.root / 'started').exists()
     assert not client._requests
+
+
+def test_cancelled_unstarted_stream_skips_child_setup(cli, monkeypatch):
+    client = cli.make()
+    stream = client._create(**query(), stream=True)
+    client.cancel()
+
+    def unexpected_setup(*args, **kwargs):
+        pytest.fail('a cancelled stream prepared a child environment')
+
+    monkeypatch.setattr(ds, 'scrub_child_env', unexpected_setup)
+    with pytest.raises(RuntimeError, match='Claude request cancelled'):
+        next(stream)
+    assert not client._requests
+    assert not (cli.root / 'started').exists()
 
 
 def test_async_cancel_is_request_scoped(cli, monkeypatch):

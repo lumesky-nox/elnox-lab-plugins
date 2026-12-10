@@ -1,8 +1,6 @@
 """register(ctx) wiring: the platform and the four tools go through the public plugin API with the
 exact names, kwargs and schemas a migrated install depends on."""
 
-import dataclasses
-import importlib.util
 import json
 
 import pytest
@@ -12,9 +10,6 @@ from homeassistant_plugin import adapter as ha_adapter
 from homeassistant_plugin import tools as ha_tools
 
 TOOL_NAMES = ["ha_list_entities", "ha_get_state", "ha_list_services", "ha_call_service"]
-NEW_ENTRY_KWARGS = {
-    "trusted_inbound", "display_tier", "shared_env_prefixes", "parse_target_ref_fn",
-}
 
 
 class RecordingCtx:
@@ -29,15 +24,6 @@ class RecordingCtx:
 
     def register_tool(self, **kwargs):
         self.tools.append(kwargs)
-
-
-_REAL_CORE_SHIPS_HA = homeassistant_plugin._core_ships_home_assistant
-
-
-@pytest.fixture(autouse=True)
-def _core_without_bundled_ha(monkeypatch):
-    """Exercise the wiring as on a core that dropped HA, whichever core the suite runs against."""
-    monkeypatch.setattr(homeassistant_plugin, "_core_ships_home_assistant", lambda: False)
 
 
 @pytest.fixture
@@ -85,6 +71,9 @@ class TestPlatformRegistration:
         entry = PlatformEntry(source="plugin", **ctx.platforms[0])
         assert entry.name == "homeassistant"
         assert entry.adapter_factory is ha_adapter.HomeAssistantAdapter
+        assert entry.trusted_inbound is True
+        assert entry.display_tier == "minimal"
+        assert entry.shared_env_prefixes == ("HASS_",)
 
     def test_target_parser_resolves_explicit_notify_target(self, ctx):
         parser = ctx.platforms[0]["parse_target_ref_fn"]
@@ -92,57 +81,6 @@ class TestPlatformRegistration:
 
     def test_target_parser_rejects_blank_target(self, ctx):
         assert ctx.platforms[0]["parse_target_ref_fn"]("  ") is None
-
-    def test_new_entry_kwargs_passed_when_core_supports_them(self, monkeypatch):
-        import gateway.platform_registry as reg
-
-        @dataclasses.dataclass
-        class NewerEntry(reg.PlatformEntry):
-            trusted_inbound: bool = False
-            display_tier: str = ""
-            shared_env_prefixes: tuple = ()
-
-        monkeypatch.setattr(reg, "PlatformEntry", NewerEntry)
-        c = RecordingCtx()
-        homeassistant_plugin.register(c)
-        kw = c.platforms[0]
-        assert kw["trusted_inbound"] is True
-        assert kw["display_tier"] == "minimal"
-        assert kw["shared_env_prefixes"] == ("HASS_",)
-        NewerEntry(source="plugin", **kw)  # constructs cleanly
-
-    def test_new_entry_kwargs_dropped_when_core_lacks_them(self, monkeypatch):
-        import gateway.platform_registry as reg
-
-        known = {f.name for f in dataclasses.fields(reg.PlatformEntry)} - NEW_ENTRY_KWARGS
-
-        older = dataclasses.make_dataclass(
-            "OlderEntry",
-            [(f.name, f.type, f) for f in dataclasses.fields(reg.PlatformEntry) if f.name in known],
-        )
-        monkeypatch.setattr(reg, "PlatformEntry", older)
-        c = RecordingCtx()
-        homeassistant_plugin.register(c)
-        kw = c.platforms[0]
-        assert not (NEW_ENTRY_KWARGS & set(kw))
-        older(source="plugin", **kw)  # an older core would not raise TypeError
-
-
-class TestCoreStillBundlesHomeAssistant:
-    def test_registers_nothing_when_core_ships_home_assistant(self, monkeypatch, tmp_path, caplog):
-        """On a core that still bundles HA (``tools/homeassistant_tool.py``), loading the plugin too would
-        shadow core's ha_* tools and replace core's platform adapter; it must stay inert instead."""
-        import tools as core_tools
-
-        monkeypatch.setattr(homeassistant_plugin, "_core_ships_home_assistant", _REAL_CORE_SHIPS_HA)
-        (tmp_path / "homeassistant_tool.py").write_text("")
-        monkeypatch.setattr(core_tools, "__path__", [*core_tools.__path__, str(tmp_path)])
-        c = RecordingCtx()
-        with caplog.at_level("INFO"):
-            homeassistant_plugin.register(c)
-        assert (c.platforms, c.tools) == ([], [])
-        assert any("still ships Home Assistant" in r.getMessage() for r in caplog.records)
-
 
 class TestToolRegistration:
     def test_four_tools_in_homeassistant_toolset(self, ctx):
@@ -166,21 +104,3 @@ class TestToolRegistration:
         assert "entity_id" in result["error"]
         result = json.loads(handlers["ha_call_service"]({"domain": "shell_command", "service": "x"}))
         assert "blocked" in result["error"]
-
-    @pytest.mark.skipif(
-        importlib.util.find_spec("tools.homeassistant_tool") is None,
-        reason="core no longer ships tools/homeassistant_tool.py",
-    )
-    def test_schemas_identical_to_core_tools(self, ctx):
-        """While core still ships the old module, the moved schemas must match it byte-for-byte."""
-        import tools.homeassistant_tool as core
-
-        ours = {t["name"]: t["schema"] for t in ctx.tools}
-        assert ours == {
-            s["name"]: s for s in (
-                core.HA_LIST_ENTITIES_SCHEMA, core.HA_GET_STATE_SCHEMA,
-                core.HA_LIST_SERVICES_SCHEMA, core.HA_CALL_SERVICE_SCHEMA)
-        }
-        assert ha_tools._BLOCKED_DOMAINS == core._BLOCKED_DOMAINS
-        assert ha_tools._ENTITY_ID_RE.pattern == core._ENTITY_ID_RE.pattern
-        assert ha_tools._SERVICE_NAME_RE.pattern == core._SERVICE_NAME_RE.pattern

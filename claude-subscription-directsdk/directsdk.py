@@ -526,19 +526,22 @@ class Request:
         self.admission = None
         self.lock = threading.Lock()
 
-
     def cancel(self):
         self.cancelled.set()
-        if self.admission is not None:
-            self.admission.abort()
+        admission = self.admission
+        if admission is not None:
+            admission.abort()
         with self.lock:
             if self.process is not None:
                 kill_process_tree(self.process)
 
+    def check_cancelled(self):
+        if self.cancelled.is_set():
+            raise RuntimeError('Claude request cancelled')
+
     def spawn(self, command, *, stdin=subprocess.DEVNULL, **kwargs):
         with self.lock:
-            if self.cancelled.is_set():
-                raise RuntimeError('Claude request cancelled')
+            self.check_cancelled()
             self.process = subprocess.Popen(command, stdin=stdin, **kwargs, **own_process_group())
         return self.process
 
@@ -1105,8 +1108,11 @@ class Client:
         # Register before preparing, so a cancel during a slow history build reaches this call.
         request = request or self._register()
         try:
+            request.check_cancelled()
             body, manifest, names = request_body(kwargs)
+            request.check_cancelled()
             system, frames = prepare_history(kwargs.get('messages', []), names)
+            request.check_cancelled()
             if not isinstance(kwargs.get('model'), str) or not kwargs['model']:
                 raise RequestRejected('model is required')
             if names_foreign_model(kwargs['model']):
@@ -1135,6 +1141,7 @@ class Client:
         watch = None
         native_stderr = deque(maxlen=40)
         try:
+            request.check_cancelled()
             timeout = kwargs.get('timeout', self.timeout)
             timeout = getattr(timeout, 'read', timeout)
             if not isinstance(timeout, (int, float)) or timeout <= 0:
@@ -1184,6 +1191,7 @@ class Client:
                 # Wait for a free slot (#329), then check extra usage: calls that ran meanwhile may have crossed the limit.
                 slot = yield from concurrency.acquire(max_concurrent(), request.cancelled, timeout,
                                                       lambda: self._chunk(kwargs['model'], {}))
+                request.check_cancelled()
                 # The extra_usage setting refuses here, before anything is billed (#43).
                 check_extra_usage(resolved, dict(env), upstream)
                 # An inherited effort level would override the --effort elnox passes below.

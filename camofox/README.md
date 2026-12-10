@@ -31,8 +31,7 @@ elnox camofox status    # configured URL, identity mode, reachable or not, VNC a
 ```
 
 The tools appear once `CAMOFOX_URL` is set and the `camofox` toolset is enabled
-(`elnox tools`). On an elnox release that still has Camofox built in, the plugin stays inactive
-(one log line, no tools) and the built-in backend keeps working.
+(`elnox tools`).
 
 ## Run the Camofox server
 
@@ -250,9 +249,11 @@ plugin seam yet. Each is imported at its point of use:
 
 Vault fill (`browser_vault`) fills login forms on Camofox tabs via `/tabs/<id>/evaluate` using exact-origin checks. It only fills tabs previously opened by `browser_navigate` and, by default, only sends credentials over HTTPS or loopback HTTP.
 
+elnox admits the vault backend for bundled plugins and verified or official catalog installs running in process. A direct Git install can still use the Camofox browser tools.
+
 To allow plain HTTP to other hosts (e.g., over a container network), set `browser.camofox.allow_insecure_transport: true` in `config.yaml`. The password then crosses that network unencrypted.
 
-Values filled by the vault appear as `«redacted-vault-secret»` in `browser_snapshot`. On older cores, use `browser_type` instead. Note that plain credentials typed manually or via `browser_type` are not masked and will appear in snapshots.
+Values filled by the vault appear as `«redacted-vault-secret»` in `browser_snapshot`. Plain credentials entered manually or via `browser_type` appear in snapshots.
 
 ## License
 

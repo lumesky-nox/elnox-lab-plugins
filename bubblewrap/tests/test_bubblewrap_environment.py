@@ -1485,14 +1485,15 @@ class TestMaskedInside:
         assert [str(x) for x in visible if masked_inside(argv, str(x))] == []
         assert [str(x) for x in masked if not masked_inside(argv, str(x))] == []
 
-    def test_runtime_dir_is_masked(self, layout):
+    def test_runtime_dir_is_masked(self, layout, monkeypatch):
         env, _ = layout
         runtime_dir = f"/run/user/{os.getuid()}"
-        if not os.path.isdir(runtime_dir):
-            pytest.skip("no runtime dir on this host")
+        keyring_dir = runtime_dir + "/keyring"
+        real_isdir = os.path.isdir
+        monkeypatch.setattr(os.path, "isdir", lambda path: path in (runtime_dir, keyring_dir) or real_isdir(path))
         argv = env._wrap_popen_args(["bash"])
         assert not masked_inside(argv, runtime_dir)
-        assert masked_inside(argv, runtime_dir + "/keyring")
+        assert masked_inside(argv, keyring_dir)
 
     def test_execute_resets_a_masked_tracked_cwd_before_the_spawn(self, layout, caplog):
         env, p = layout
