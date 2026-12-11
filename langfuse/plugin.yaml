@@ -4,13 +4,13 @@ kind: standalone
 version: 2.1.0
 manifest_version: 2
 author: NousResearch
-homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/langfuse
+homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/langfuse
 description: >
-  Langfuse observability for elnox agent: one trace per turn, one generation
-  per LLM call (usage and cost from elnox's own pricing, including cache and
+  Langfuse observability for Elnox Agent: one trace per turn, one generation
+  per LLM call (usage and cost from Elnox' own pricing, including cache and
   reasoning tokens), one observation per tool call and subagent. Content
   capture is sanitized by default (metadata and full are opt-in). Formerly
-  built into Hermes core as observability/langfuse.
+  built into Elnox core as observability/langfuse.
 requires_elnox: ">=0.21.7"
 provides_hooks:
   - pre_api_request

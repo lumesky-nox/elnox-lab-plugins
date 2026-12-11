@@ -2,7 +2,7 @@
 
 ``$ELNOX_HOME/workspace/meetings/nodes.json``::
 
-    {"nodes": {"<name>": {"url": "wss://host:port", "token": "...", "added_at": <epoch>}}}
+    {"nodes": {"<name>": {"url": "ws://host:port", "token": "...", "added_at": <epoch>}}}
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from typing import Any, Dict, List, Optional
 from elnox_constants import get_elnox_home
 
 from .._jsonfile import read_json
-from .protocol import validate_node_url
 from utils import atomic_json_write
 
 
@@ -46,7 +45,6 @@ class NodeRegistry:
         for label, value in (("node name", name), ("url", url), ("token", token)):
             if not isinstance(value, str) or not value:
                 raise ValueError(f"{label} must be a non-empty string")
-        validate_node_url(url)
         nodes = self._load()
         nodes[name] = {"url": url, "token": token, "added_at": time.time()}
         self._save(nodes)

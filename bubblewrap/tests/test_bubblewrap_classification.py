@@ -27,7 +27,7 @@ class TestClassificationFlags:
 
     def test_core_sites_classify_it_as_host_path(self):
         from agent.prompt_builder import _plugin_backend_is_remote
-        try:  # agent.environment_probe and terminal_backends.config since elnox 0.23.6
+        try:  # agent.environment_probe and terminal_backends.config since Elnox 0.23.6
             from agent.environment_probe import _plugin_backend_is_remote as probe_is_remote
             from terminal_backends.config import _is_container_backend
         except ImportError:
@@ -63,10 +63,10 @@ class TestApprovalGate:
             return {"approved": False, "message": "gate"}
 
         monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
-        monkeypatch.setenv("ELNOX_EXEC_ASK", "1")
-        for var in ("ELNOX_YOLO_MODE", "ELNOX_CRON_JOB", "HERMES_SINGLE_QUERY", "ELNOX_GATEWAY_SESSION"):
+        monkeypatch.setenv("HERMES_EXEC_ASK", "1")
+        for var in ("HERMES_YOLO_MODE", "HERMES_CRON_JOB", "HERMES_SINGLE_QUERY", "HERMES_GATEWAY_SESSION"):
             monkeypatch.delenv(var, raising=False)
-        try:  # check_dangerous_command routes through approval.gate._human_decision since elnox 0.23.6
+        try:  # check_dangerous_command routes through approval.gate._human_decision since Elnox 0.23.6
             from approval import gate as approval_gate
         except ImportError:
             approval_gate = approval

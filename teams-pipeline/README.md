@@ -1,6 +1,7 @@
-# Teams Meeting Pipeline for elnox agent
+<p align="center"><img src="../assets/teams-pipeline.jpg" alt="Teams Meeting Pipeline: official Elnox Agent plugin" width="100%"></p>
 
-> Part of [elnox plugins](../README.md). Formerly bundled with Hermes core as `teams_pipeline`.
+# Teams Meeting Pipeline for Elnox Agent
+
 
 Turns Microsoft Teams meetings into summaries. Microsoft Graph change notifications arrive on the
 `msgraph_webhook` gateway platform; each one becomes a durable job that resolves the meeting, fetches
@@ -16,14 +17,14 @@ as the gateway; a sink that already delivered for that meeting is updated (Notio
 > **Tested with stand-ins only.** No real Microsoft 365 tenant, Notion workspace or Linear team has been
 > exercised. See [What the tests cover](#what-the-tests-cover) before relying on a sink or on replay.
 
-**Formerly built into Hermes core.** Upstream migration behavior: `hermes update` (or
+**Formerly built into Hermes core; existing users are migrated automatically.** `hermes update` (or
 the first start after updating) installs and enables this plugin for every profile that had
 `teams_pipeline` enabled. Config, credentials and the job store stay where they were.
 
 ## Install
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#teams-pipeline
+elnox plugins install teams-pipeline
 ```
 
 Then enable the `msgraph_webhook` platform in the gateway (it needs `extra.client_state`, and either a
@@ -61,7 +62,7 @@ platforms:
         teams_delivery: {}              # overrides mirrored from platforms.teams.extra
 ```
 
-The job store defaults to `teams_pipeline_store.json` in the profile's elnox home
+The job store defaults to `teams_pipeline_store.json` in the profile's Elnox home
 (`MSGRAPH_WEBHOOK_STORE_PATH` overrides it).
 
 ## Operator CLI
@@ -101,7 +102,7 @@ All tests run without network access, against stand-ins:
 
 ```bash
 cd teams-pipeline
-PYTHONPATH=/path/to/elnox python -m pytest -q
+PYTHONPATH=/path/to/hermes-agent python -m pytest -q
 ```
 
 ## License

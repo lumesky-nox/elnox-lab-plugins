@@ -41,7 +41,7 @@ silent for all of it. On a messaging platform:
    (text or image to 3D 180, refine 150, rig or animation 120, remesh or convert 60).
    `background=true` and `notify_on_complete=true` are both required: a sleep without them runs in
    the foreground and holds the chat exactly like `wait: true`. When the
-   sleep exits, elnox posts its completion into this chat as a new turn for you; the command line
+   sleep exits, Elnox posts its completion into this chat as a new turn for you; the command line
    in that message carries the task id.
 3. On that turn, check once: `meshy_get_task_status` with `wait: false`. Finished: deliver it
    (download, thumbnail, file, next steps). Still running: arm one more sleep sized from its
@@ -53,7 +53,7 @@ silent for all of it. On a messaging platform:
    arrives later then gets a one-line "already sent above", not a second delivery. One wake per
    task: don't arm another while one is pending.
 5. If the terminal tool is not available here, or its result says async notifications are
-   unsupported (`notify_unsupported`: cron jobs, `elnox chat -q`), no wake will come: wait inline
+   unsupported (`notify_unsupported`: cron jobs, `hermes chat -q`), no wake will come: wait inline
    with `wait: true` instead.
 
 `meshy_creative_lab` waits inside the call (prototype, then build: about 10 minutes at its default

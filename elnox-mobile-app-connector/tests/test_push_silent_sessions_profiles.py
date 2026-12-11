@@ -1,6 +1,6 @@
-"""`GET /sessions/silent` reads the store of the profile elnox binds the request to.
+"""`GET /sessions/silent` reads the store of the profile Elnox binds the request to.
 
-Runs against a real elnox checkout on PYTHONPATH through the published storage interface;
+Runs against a real Elnox checkout on PYTHONPATH through the published storage interface;
 skips without one.
 """
 import pytest
@@ -69,7 +69,7 @@ WORK_RUNS = {"cron_work": ("cron", [("user", "Run"), ("assistant", "[SILENT]")],
 
 @pytest.fixture
 def homes(tmp_path, monkeypatch):
-    root, work = tmp_path / "elnox", tmp_path / "elnox/profiles/work"
+    root, work = tmp_path / "hermes", tmp_path / "hermes/profiles/work"
     work.mkdir(parents=True)
     (work / "config.yaml").write_text("{}\n")
     seed_real_store(root, DEFAULT_RUNS)
@@ -79,7 +79,7 @@ def homes(tmp_path, monkeypatch):
 
 
 def test_a_secondary_profiles_plugin_host_reads_its_own_store(homes):
-    # elnox strips `?profile=` before forwarding to the work profile's plugin host,
+    # Elnox strips `?profile=` before forwarding to the work profile's plugin host,
     # which runs with that profile's home bound.
     api = load_api().push_api
     _root, work = homes
@@ -99,7 +99,7 @@ def test_the_launch_profile_reads_the_default_store(homes):
 
 
 def test_an_unbound_request_for_another_profile_reads_that_profile(homes):
-    # Older elnox leaves every plugin request in the launch profile's home.
+    # Older Elnox leaves every plugin request in the launch profile's home.
     api = load_api().push_api
     assert api.silent(profile="work") == {"silent": ["cron_work"]}
 

@@ -2,9 +2,9 @@
 
 Each call site (the adapter's /notify, the Live Activity report, the device wake) posts to a local
 "relay" that answers 301, 302 or 303 pointing at a second local server on another port, which is
-another origin. That server must never see the Authorization header: with elnox' credentialed
+another origin. That server must never see the Authorization header: with Elnox' credentialed
 opener the redirect may be followed with the credentials stripped, and without it (standalone, or
-an elnox without ``elnox_cli.urllib_security``) the redirect is not followed at all.
+a Elnox without ``elnox_cli.urllib_security``) the redirect is not followed at all.
 """
 import http.server
 import importlib.util
@@ -78,10 +78,10 @@ def redirecting_relay(request, no_proxy):
 
 @pytest.fixture(params=["hermes", "standalone"])
 def opener_mode(request, monkeypatch):
-    """Run once through elnox' credentialed opener (when this elnox has it) and once without."""
+    """Run once through Elnox' credentialed opener (when this Elnox has it) and once without."""
     if request.param == "hermes":
         if importlib.util.find_spec("elnox_cli") is None or importlib.util.find_spec("elnox_cli.urllib_security") is None:
-            pytest.skip("needs an elnox with elnox_cli.urllib_security on PYTHONPATH")
+            pytest.skip("needs a Elnox with elnox_cli.urllib_security on PYTHONPATH")
     else:
         # A None entry makes `from elnox_cli.urllib_security import ...` raise ImportError.
         monkeypatch.setitem(sys.modules, "elnox_cli.urllib_security", None)
@@ -102,7 +102,7 @@ def _assert_key_stayed_home(relay, elsewhere, mode, outcome):
     # The install key never reaches the other origin.
     assert all(auth is None for _, _, auth in elsewhere.seen), elsewhere.seen
     if mode == "standalone":
-        # Without elnox' opener the redirect is refused outright.
+        # Without Elnox' opener the redirect is refused outright.
         assert elsewhere.seen == []
         assert outcome in REDIRECT_CODES
 

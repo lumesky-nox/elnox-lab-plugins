@@ -89,8 +89,8 @@ def _load(home: Path, plugin_root: Path, stand_in: _StandIn, monkeypatch):
 
 
 @pytest.fixture
-def loaded(_elnox_home, plugin_root, stand_in, monkeypatch):
-    manager, call = _load(_elnox_home, plugin_root, stand_in, monkeypatch)
+def loaded(_hermes_home, plugin_root, stand_in, monkeypatch):
+    manager, call = _load(_hermes_home, plugin_root, stand_in, monkeypatch)
     try:
         yield manager, call
     finally:
@@ -111,7 +111,7 @@ def api(plugin_root):
     return module, TestClient(app)
 
 
-def test_each_generation_is_recorded_and_served_to_the_desktop(loaded, api, stand_in, _elnox_home):
+def test_each_generation_is_recorded_and_served_to_the_desktop(loaded, api, stand_in, _hermes_home):
     manager, call = loaded
     result = call({"prompt": "Retro coin pickup", "duration_seconds": 2, "prompt_influence": 0.6,
                    "model": "eleven_text_to_sound_v3"}, session_id="20261023_120000_abcdef")
@@ -140,7 +140,7 @@ def test_each_generation_is_recorded_and_served_to_the_desktop(loaded, api, stan
     from elnox_cli.plugins_state import PluginState
 
     assert (PluginState(PLUGIN).data_dir / "sounds.jsonl").is_file()
-    assert not list((_elnox_home / "plugins" / PLUGIN).rglob("sounds.jsonl"))
+    assert not list((_hermes_home / "plugins" / PLUGIN).rglob("sounds.jsonl"))
 
 
 def test_a_failed_or_refused_call_records_nothing(loaded, api):
@@ -150,12 +150,12 @@ def test_a_failed_or_refused_call_records_nothing(loaded, api):
     assert api[1].get("/sounds").json()["total"] == 0
 
 
-def test_bad_ids_and_records_never_reach_files_outside_the_audio_folder(api, _elnox_home):
+def test_bad_ids_and_records_never_reach_files_outside_the_audio_folder(api, _hermes_home):
     module, client = api
     prov = module._prov
-    secret = _elnox_home / ".env"
+    secret = _hermes_home / ".env"
     secret.write_text("ELEVENLABS_API_KEY=sk_secret\n", encoding="utf-8")
-    audio_dir = _elnox_home / "cache" / "generated" / "audio"
+    audio_dir = _hermes_home / "cache" / "generated" / "audio"
     audio_dir.mkdir(parents=True)
     link = audio_dir / "sfx_link_20261023_120000_aaaaaaaaaaaa.mp3"
     try:
@@ -207,9 +207,9 @@ def test_each_profile_sees_only_its_own_library(api, tmp_path, monkeypatch):
         assert [r["prompt"] for r in client.get("/sounds").json()["sounds"]] == [f"profile {i}"]
 
 
-def test_conversion_needs_ffmpeg_and_says_so(api, _elnox_home, monkeypatch):
+def test_conversion_needs_ffmpeg_and_says_so(api, _hermes_home, monkeypatch):
     module, client = api
-    audio_dir = _elnox_home / "cache" / "generated" / "audio"
+    audio_dir = _hermes_home / "cache" / "generated" / "audio"
     audio_dir.mkdir(parents=True)
     name = "sfx_beep_20261023_120000_dddddddddddd.wav"
     _write_tone(audio_dir / name)
@@ -225,9 +225,9 @@ def test_conversion_needs_ffmpeg_and_says_so(api, _elnox_home, monkeypatch):
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed on this runner")
-def test_converts_to_every_offered_format_with_ffmpeg(api, _elnox_home):
+def test_converts_to_every_offered_format_with_ffmpeg(api, _hermes_home):
     module, client = api
-    audio_dir = _elnox_home / "cache" / "generated" / "audio"
+    audio_dir = _hermes_home / "cache" / "generated" / "audio"
     audio_dir.mkdir(parents=True)
     name = "sfx_beep_20261023_120000_eeeeeeeeeeee.wav"
     _write_tone(audio_dir / name)
@@ -278,7 +278,7 @@ def _write_tone(path: Path, seconds: float = 0.5, rate: int = 48000) -> None:
         out.writeframes(b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / rate)))
                                  for i in range(int(seconds * rate))))
 
-# How a generated sound reaches the user: the plain ``MEDIA:`` line, which every surface plays. elnox
+# How a generated sound reaches the user: the plain ``MEDIA:`` line, which every surface plays. Elnox
 # Desktop upgrades it to the plugin's sound card by itself (its tool-media renderer seam maps the path to
 # the tool call that produced it). The length reported is the length of the audio ElevenLabs returned.
 

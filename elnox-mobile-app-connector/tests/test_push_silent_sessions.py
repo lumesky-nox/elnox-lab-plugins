@@ -38,7 +38,7 @@ class _FakePersistenceError(Exception):
 
 
 class _FakeStoreRegistry:
-    """In-memory stand-in for elnox' published storage interface (runs in stubbed mode too)."""
+    """In-memory stand-in for Elnox' published storage interface (runs in stubbed mode too)."""
 
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -221,7 +221,7 @@ def test_route_validates_the_profile_and_reads_its_store(tmp_path, monkeypatch, 
     aria.mkdir(parents=True)
     (aria / "config.yaml").write_text("{}\n")
     fake_storage.seed(tmp_path, RUNS)
-    # The request is bound to the default profile; `?profile=` asks for another (older elnox).
+    # The request is bound to the default profile; `?profile=` asks for another (older Elnox).
     monkeypatch.setenv("ELNOX_HOME", str(tmp_path))
 
     app = FastAPI()

@@ -1,7 +1,7 @@
 """Test bootstrap: import the plugin directory as the package ``mcp_serve_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
+The Elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Elnox core
 (``elnox_cli``, ``model_tools``, ``elnox_state``) must be importable: run with a hermes-agent
 checkout on ``PYTHONPATH``.
 """
@@ -36,10 +36,10 @@ _load_plugin_package()
 
 
 @pytest.fixture(autouse=True)
-def _elnox_home(tmp_path, monkeypatch):
+def _hermes_home(tmp_path, monkeypatch):
     """Every test gets its own profile home: config.yaml and state.db land there, never in a real one."""
-    (tmp_path / "elnox").mkdir()
-    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "elnox"))
+    (tmp_path / "hermes").mkdir()
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "hermes"))
 
 
 @pytest.fixture

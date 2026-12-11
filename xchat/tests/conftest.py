@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``xchat_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``gateway``, ``elnox_cli``, ...) must be importable: run with an elnox checkout on ``PYTHONPATH``.
+The Elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Elnox core
+(``gateway``, ``elnox_cli``, ...) must be importable: run with a hermes-agent checkout on ``PYTHONPATH``.
 
 ``Platform("xchat")`` only resolves for a platform the registry knows, so the plugin's real
 registration runs up front exactly as the loader would.
@@ -60,7 +60,7 @@ _ensure_platform_registered(_load_plugin_package())
 
 
 @pytest.fixture(autouse=True)
-def _elnox_home(tmp_path, monkeypatch):
+def _hermes_home(tmp_path, monkeypatch):
     """Every test gets its own profile home: key blobs, cursors and .env land there, never in the real one."""
     home = tmp_path / "hermes-home"
     home.mkdir()

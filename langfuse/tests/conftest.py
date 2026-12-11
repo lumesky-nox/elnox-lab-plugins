@@ -1,9 +1,9 @@
 """Test bootstrap: make the plugin directory importable as the package ``langfuse_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``); tests use
+The Elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``); tests use
 a stable alias instead (``langfuse`` itself is the SDK's name). Many tests drop the module from
 ``sys.modules`` and import it again for a clean client cache, so the alias is served by a meta-path
-finder rather than loaded once. elnox core (``agent``, ``elnox_cli``) must be importable — run with a
+finder rather than loaded once. Elnox core (``agent``, ``elnox_cli``) must be importable — run with a
 hermes-agent checkout on ``PYTHONPATH``.
 """
 
@@ -37,10 +37,10 @@ if not any(isinstance(f, _PluginFinder) for f in sys.meta_path):
 
 
 @pytest.fixture(autouse=True)
-def _elnox_home(tmp_path, monkeypatch):
+def _hermes_home(tmp_path, monkeypatch):
     """Every test gets its own profile home, so nothing reads the developer's real config or .env."""
-    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "elnox"))
-    (tmp_path / "elnox").mkdir()
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / "hermes"))
+    (tmp_path / "hermes").mkdir()
 
 
 class _RepoRootIsNotATestPackage:

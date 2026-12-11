@@ -86,8 +86,8 @@ def test_frontmatter_meets_the_skill_standards():
     assert "claude code" not in author and "hermes agent" not in author, "the author line carries no tool co-credit"
     assert fm["license"] == "MIT"
     assert fm["platforms"] == ["linux", "macos", "windows"]
-    assert fm["metadata"]["hermes"]["tags"]
-    assert "related_skills" not in fm["metadata"]["hermes"]
+    assert fm["metadata"]["elnox"]["tags"]
+    assert "related_skills" not in fm["metadata"]["elnox"]
     assert body.strip()
 
 
@@ -166,7 +166,7 @@ def test_ledger_lives_in_the_plugin_data_folder(rl, tmp_path, monkeypatch):
     assert rl.routes_path() == data / "routes.json"
 
 
-def test_default_home_mirrors_hermes(rl, tmp_path):
+def test_default_home_mirrors_elnox(rl, tmp_path):
     """Pure: platform, environment and home are arguments, so nothing process-wide is patched."""
     home = lambda: tmp_path  # noqa: E731
     assert rl.default_elnox_home("linux", {}, home) == tmp_path / ".elnox"
@@ -372,7 +372,7 @@ def test_sync_prefers_config_get_and_warns_outside_model_routes(rl, ledger, monk
         return SimpleNamespace(returncode=0, stdout=out + "\n", stderr="")
 
     monkeypatch.setattr(rl, "_run", fake_run)
-    rl.cmd_sync_routes(SimpleNamespace(source=None, hermes="hermes"))
+    rl.cmd_sync_routes(SimpleNamespace(source=None, elnox="elnox"))
     saved = json.loads(rl.routes_path().read_text(encoding="utf-8"))
     assert [r["fingerprint"] for r in saved["routes"]] == EXPECTED
     assert ["delegation", "config", "--show"] not in calls
@@ -386,7 +386,7 @@ def test_sync_falls_back_to_show_on_an_older_core(rl, ledger, monkeypatch):
         return SimpleNamespace(returncode=0, stdout=SHOW_SAMPLE, stderr="")
 
     monkeypatch.setattr(rl, "_run", fake_run)
-    rl.cmd_sync_routes(SimpleNamespace(source=None, hermes="hermes"))
+    rl.cmd_sync_routes(SimpleNamespace(source=None, elnox="elnox"))
     assert [r["name"] for r in rl.load_ladder()] == ["fast", "standard", "deep"]
 
 
@@ -394,7 +394,7 @@ def test_sync_with_no_routes_configured_says_so(rl, ledger, monkeypatch):
     monkeypatch.setattr(rl, "_run", lambda cmd, timeout=None: SimpleNamespace(
         returncode=1, stdout="Config key not set: delegation.backends.model_map.options\n", stderr=""))
     with pytest.raises(SystemExit, match="no model_map routes are configured"):
-        rl.cmd_sync_routes(SimpleNamespace(source=None, hermes="hermes"))
+        rl.cmd_sync_routes(SimpleNamespace(source=None, elnox="elnox"))
     assert not rl.routes_path().exists()
 
 
@@ -408,7 +408,7 @@ def test_hermes_that_is_missing_or_hangs_exits_2_cleanly(rl, ledger, monkeypatch
 
     monkeypatch.setattr(rl.subprocess, "run", hang)
     with pytest.raises(SystemExit) as hung:
-        rl.read_from_elnox("hermes")
+        rl.read_from_elnox("elnox")
     err = capsys.readouterr().err
     assert hung.value.code == 2 and err.startswith("error: ") and "--from FILE" in err and "Traceback" not in err
 
@@ -475,7 +475,7 @@ class _RecordingCtx:
 
 
 def test_register_ships_the_skill_with_the_providers():
-    pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+    pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
     ctx = _RecordingCtx()
     advanced_delegation_plugin.register(ctx)
     (skill,) = ctx.skills
@@ -485,7 +485,7 @@ def test_register_ships_the_skill_with_the_providers():
 
 
 def test_a_failing_skill_registration_keeps_the_delegation_modes(caplog):
-    pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+    pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
 
     class _FailingSkillCtx(_RecordingCtx):
         def __init__(self):
@@ -516,14 +516,15 @@ def test_no_skill_on_a_core_without_delegation_providers(monkeypatch, caplog):
     assert ctx.skills == []
 
 
-def test_skill_loads_through_the_real_plugin_manager(tmp_path, plugin_root):
-    pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+def test_skill_loads_through_the_real_plugin_manager(tmp_path, plugin_root, monkeypatch):
+    pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
     import shutil
 
     import elnox_yaml as yaml
     from elnox_cli.plugins import PluginManager
 
     home = tmp_path / "os-home" / ".elnox"
+    monkeypatch.setenv("ELNOX_HOME", str(home))
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({"plugins": {"enabled": ["advanced-delegation"]}}),

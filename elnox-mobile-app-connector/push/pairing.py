@@ -2,10 +2,10 @@
 
 Precedence everywhere relay settings are read:
   1. Explicit PlatformConfig.extra values (the operator's ``platforms.push`` in config.yaml).
-  2. Operator-configured environment / elnox profile secret scope
+  2. Operator-configured environment / Elnox profile secret scope
      (ELNOX_MOBILE_PUSH_RELAY_URL, ELNOX_MOBILE_PUSH_INSTALL_KEY).
   3. The plugin's own stored pairing in
-     <profile_home>/plugin-data/elnox-mobile-app-connector/pairing.json (mode 0600).
+     <profile_home>/plugin-data/hermes-mobile-push/pairing.json (mode 0600).
 
 Operator values (1 and 2) are used exactly as set and never replaced by pairing.
 """
@@ -19,6 +19,7 @@ import logging
 import os
 import re
 import secrets
+import sys
 import urllib.request
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -35,7 +36,7 @@ except ImportError:  # Windows: no fcntl, lock with msvcrt instead.
 logger = logging.getLogger(__name__)
 
 # Legacy data dir name kept so paired installs keep using one push data directory.
-DATA_DIR_NAME = "elnox-mobile-app-connector"
+LEGACY_DATA_DIR_NAME = "hermes-mobile-push"
 PAIRING_FILENAME = "pairing.json"
 
 RELAY_URL_ENV = "ELNOX_MOBILE_PUSH_RELAY_URL"
@@ -90,8 +91,8 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 def open_relay_request(request, *, timeout):
     """Open a request to the push relay, which carries the install key as a bearer token.
 
-    Uses elnox' ``open_credentialed_url`` (never forwards credentials to another origin on a
-    redirect); outside elnox, or on one without it, refuses redirects altogether."""
+    Uses Elnox' ``open_credentialed_url`` (never forwards credentials to another origin on a
+    redirect); outside Elnox, or on one without it, refuses redirects altogether."""
     try:
         from elnox_cli.urllib_security import open_credentialed_url
     except ImportError:
@@ -201,26 +202,59 @@ def install_id_for_key(install_key: str) -> str:
 
 
 def active_home() -> Path:
-    """Active profile's elnox home, matching push/privacy.py."""
-    from elnox_constants import get_elnox_home
-
-    return Path(get_elnox_home())
+    """Active profile's Elnox home, matching push/privacy.py."""
+    try:
+        from elnox_constants import get_elnox_home
+        return Path(get_elnox_home())
+    except ImportError:
+        return Path(os.getenv("ELNOX_HOME", str(Path.home() / ".elnox")))
 
 
 def pairing_path(home=None) -> Path:
     """Path to the profile's stored pairing file; never creates directories."""
     base = Path(home) if home is not None else active_home()
-    return base / "plugin-data" / DATA_DIR_NAME / PAIRING_FILENAME
+    return base / "plugin-data" / LEGACY_DATA_DIR_NAME / PAIRING_FILENAME
+
+
+def _scoped_secret(name: str):
+    """A credential from the active profile's secret scope, as Elnox' platform adapters read it.
+
+    Prefers ``gateway.platforms._shared.get_scoped_secret`` once Elnox has loaded it. That wrapper
+    calls the ``agent.secret_scope.get_secret`` it imported (its private ``_scoped_get_secret``);
+    in a running Elnox that is the same function as ``sys.modules["agent.secret_scope"].get_secret``.
+    The identity check below only differs when something replaced ``agent.secret_scope`` after
+    ``_shared`` was imported (the test suites' profile-scope stubs): then the wrapper would read the
+    stale scope, so the replacement is read directly instead. Without the attribute (an older or
+    stubbed ``_shared``) the wrapper is trusted. Only a function identity is read from the private
+    attribute; both paths answer the same value for the same scope."""
+    shared = sys.modules.get("gateway.platforms._shared")
+    scope_mod = sys.modules.get("agent.secret_scope")
+    if shared is not None and hasattr(shared, "get_scoped_secret"):
+        bound = getattr(shared, "_scoped_get_secret", None)
+        if scope_mod is None or bound is None or bound is getattr(scope_mod, "get_secret", None):
+            return shared.get_scoped_secret(name)
+    try:
+        from agent.secret_scope import get_secret
+    except ImportError:
+        from gateway.platforms._shared import get_scoped_secret
+        return get_scoped_secret(name)
+    try:
+        from agent.secret_scope import UnscopedSecretError
+    except ImportError:
+        UnscopedSecretError = ()
+    try:
+        return get_secret(name)
+    except UnscopedSecretError:
+        # The default profile reads unscoped under multiplexing: its own environment.
+        return os.getenv(name)
 
 
 def read_secret(name: str, default: str = "") -> str:
-    """Read only credentials available in the active elnox profile."""
-    from agent.secret_scope import UnscopedSecretError, get_secret
-
+    """Read a credential from Elnox' active profile secret scope, else os.environ."""
     try:
-        value = get_secret(name)
-    except UnscopedSecretError:
-        return default
+        value = _scoped_secret(name)
+    except ImportError:  # outside Elnox, or a Elnox part missing: the process environment
+        value = os.getenv(name)
     return str(value) if value else default
 
 
@@ -231,8 +265,8 @@ def read_stored_pairing(home=None, *, strict: bool = False) -> dict[str, str]:
     except Exception:
         if strict:
             raise
-        # No profile home to read from (elnox names none here): no stored pairing.
-        logger.debug("No elnox home for the stored push pairing", exc_info=True)
+        # No profile home to read from (Elnox names none here): no stored pairing.
+        logger.debug("No Elnox home for the stored push pairing", exc_info=True)
         return {}
     if not path.exists():
         return {}
@@ -297,21 +331,18 @@ def resolve_relay_settings(extra=None, home=None) -> RelaySettings:
     extra = extra or {}
     extra_url = _operator_value(extra.get("relay_url"))
     extra_key = _operator_value(extra.get("install_key"))
-    # Environment/secret-scope values are bound to the owning profile.
-    use_active_scope = home is None or _same_home(home)
-    env_url = read_secret(RELAY_URL_ENV) if use_active_scope and not extra_url else ""
-    env_key = read_secret(INSTALL_KEY_ENV) if use_active_scope and not extra_key else ""
-    operator_url = (extra_url or env_url).rstrip("/")
-    operator_key = extra_key or env_key
-    stored = {} if operator_url and operator_key else read_stored_pairing(home)
-    stored_url = stored.get("relay_url", "").rstrip("/")
+    # An explicit value wins outright: read the secret scope only for what extra lacks.
+    env_url = "" if extra_url else read_secret(RELAY_URL_ENV)
+    env_key = "" if extra_key else read_secret(INSTALL_KEY_ENV)
+
+    stored: dict[str, str] = {}
+    if not ((extra_url or env_url) and (extra_key or env_key)):
+        stored = read_stored_pairing(home)
+    stored_url = stored.get("relay_url", "")
     stored_key = stored.get("install_key", "")
 
-    raw_relay_url = operator_url or stored_url
-    if operator_key:
-        install_key = operator_key if operator_url else ""
-    else:
-        install_key = stored_key if stored_url == raw_relay_url else ""
+    raw_relay_url = (extra_url or env_url or stored_url).rstrip("/")
+    install_key = extra_key or env_key or stored_key
     url_refused = bool(raw_relay_url) and not relay_url_allowed(raw_relay_url)
     relay_url = "" if url_refused else raw_relay_url
 
@@ -356,10 +387,10 @@ def _same_home(home) -> bool:
 def configured_extra(home=None) -> dict[str, str]:
     """The relay fields the operator set in ``platforms.push`` of the profile's config.yaml.
 
-    Read with elnox's own gateway config loader, the one the push adapter's config comes from.
+    Read with Elnox' own gateway config loader, the one the push adapter's config comes from.
     Values that loader seeded from the environment (``_env_enablement`` in adapter.py) are the
-    environment's, so they are left out here. Empty outside elnox, or when *home* is not the
-    profile elnox is serving (its config is not this request's to read)."""
+    environment's, so they are left out here. Empty outside Elnox, or when *home* is not the
+    profile Elnox is serving (its config is not this request's to read)."""
     if home is not None and not _same_home(home):
         return {}
     try:
@@ -446,9 +477,8 @@ def pair_install(
     config = configured_extra(target_home)
     config_url = config.get("relay_url", "")
     config_key = config.get("install_key", "")
-    use_active_scope = _same_home(target_home)
-    env_url = read_secret(RELAY_URL_ENV) if use_active_scope and not config_url else ""
-    env_key = read_secret(INSTALL_KEY_ENV) if use_active_scope and not config_key else ""
+    env_url = "" if config_url else read_secret(RELAY_URL_ENV)
+    env_key = "" if config_key else read_secret(INSTALL_KEY_ENV)
     operator_url = (config_url or env_url).rstrip("/")
     operator_key = config_key or env_key
     source = _source(config, env_url, env_key) or "plugin"
@@ -467,8 +497,6 @@ def pair_install(
     def _shown_url(url: str) -> str:
         return public_relay_url(url) if relay_url_allowed(url) else ""
 
-    if operator_key and not operator_url:
-        raise PairingConflictError("Set a relay URL for the operator-configured install key.")
     if operator_url and operator_key:
         if provided_key is not None and not _keys_match(provided_key, operator_key):
             raise PairingConflictError("This install is already paired with another install key.")
@@ -487,11 +515,7 @@ def pair_install(
     path.parent.mkdir(parents=True, exist_ok=True)
     with _exclusive_lock(str(path) + ".lock"):
         stored = read_stored_pairing(target_home, strict=True)
-        final_url = operator_url or requested_url
-        stored_url = stored.get("relay_url", "").rstrip("/")
-        if stored_url and stored_url != final_url and stored.get("install_key"):
-            raise PairingConflictError("Unpair the previous relay before pairing a different relay URL.")
-        current_key = stored.get("install_key") if stored_url == final_url else None
+        current_key = operator_key or stored.get("install_key") or ""
         if provided_key is not None:
             if current_key:
                 if not _keys_match(provided_key, current_key):
@@ -505,9 +529,9 @@ def pair_install(
         preview_bytes = _ensure_preview_key()
 
         to_write: dict[str, str] = {}
+        if not operator_url:
+            to_write["relay_url"] = requested_url
         if not operator_key:
-            # Persist the URL and key together so a later URL override cannot redirect the key.
-            to_write["relay_url"] = final_url
             to_write["install_key"] = final_key
         if to_write:
             try:

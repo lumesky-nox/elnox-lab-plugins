@@ -4,7 +4,7 @@
 prompt_influence?, loop, model_id}`` and the ``xi-api-key`` header returns the audio bytes
 (https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert). The file lands in
 ``$ELNOX_HOME/cache/generated/audio/``, which the gateway may deliver from, and the result carries a
-``MEDIA:<path>`` line the model puts in its reply to send it. Every surface plays that line; elnox
+``MEDIA:<path>`` line the model puts in its reply to send it. Every surface plays that line; Elnox
 Desktop draws it as this plugin's sound card through its tool-media renderer seam (``src/plugin.tsx``).
 
 Model, format and endpoint are user settings (``plugins.entries.<id>.settings``), read per call so a

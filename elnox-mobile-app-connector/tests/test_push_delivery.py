@@ -21,7 +21,7 @@ def _hermes_send_path():
     try:
         from gateway.platform_registry import PlatformEntry, platform_registry
         try:
-            from gateway.outbound import send as send_message_tool  # elnox 0.23.6+
+            from gateway.outbound import send as send_message_tool  # Elnox 0.23.6+
         except ImportError:
             from tools import send_message_tool
         return PlatformEntry, platform_registry, send_message_tool
@@ -45,9 +45,9 @@ class RegistrationTests(unittest.TestCase):
         self.assertTrue(adapter.PushAdapter.splits_long_messages)
 
 
-@unittest.skipUnless(_hermes_send_path(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
+@unittest.skipUnless(_hermes_send_path(), "needs a Elnox checkout on PYTHONPATH (run on the test server)")
 class HermesSendPathTests(unittest.TestCase):
-    """The registration against elnox' real registry and send_message routing."""
+    """The registration against Elnox' real registry and send_message routing."""
 
     def test_a_long_cron_output_goes_out_as_one_push(self):
         PlatformEntry, platform_registry, send_message_tool = _hermes_send_path()
@@ -228,7 +228,7 @@ class PreviewRedactionTests(unittest.TestCase):
         self.assertEqual(approval["body"], "Reason: Call the API with ***\n"
                                            "Command: curl -H 'Authorization: Bearer ***' https://api")
         sudo = self.payload("sudo", {"command": "sudo env TOKEN=sk-live-123 make install"})
-        self.assertEqual(sudo["body"], "elnox needs your administrator password to continue.\n"
+        self.assertEqual(sudo["body"], "Elnox needs your administrator password to continue.\n"
                                        "Command: sudo env TOKEN=*** make install")
 
     def test_a_failing_redactor_never_shows_the_command(self):
@@ -240,7 +240,7 @@ class PreviewRedactionTests(unittest.TestCase):
         self.assertNotIn("sk-live-123", self.payload("sudo", {"command": "sudo TOKEN=sk-live-123 true"})["body"])
 
 
-@unittest.skipUnless(_hermes_redactor(), "needs an elnox checkout on PYTHONPATH (run on the test server)")
+@unittest.skipUnless(_hermes_redactor(), "needs a Elnox checkout on PYTHONPATH (run on the test server)")
 class HermesRedactionTests(unittest.TestCase):
     def test_hermes_redactor_masks_a_bearer_token_in_an_approval(self):
         adapter = load_module("adapter.py")

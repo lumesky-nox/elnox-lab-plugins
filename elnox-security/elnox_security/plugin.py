@@ -1,4 +1,4 @@
-"""elnox registration only; service imports and state creation are lazy."""
+"""Elnox registration only; service imports and state creation are lazy."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -36,9 +36,9 @@ def register(ctx):
                          args_hint="status | authorize-validation | revoke | help")
     if callable(getattr(ctx, "register_cli_command", None)):
         def cli_handler(args):
-            # elnox main.py propagates an integer func(args) return code.
+            # Elnox main.py propagates an integer func(args) return code.
             return cli.run_namespace(args, service_factory)
-        # elnox core already owns `elnox security` (supply-chain audit), which shadows plugin commands.
+        # Elnox core already owns `elnox security` (supply-chain audit), which shadows plugin commands.
         ctx.register_cli_command("security-review", "Local repository security review",
                                  cli.setup_parser, cli_handler)
     if callable(getattr(ctx, "register_hook", None)):

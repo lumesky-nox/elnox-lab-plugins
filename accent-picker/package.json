@@ -2,7 +2,7 @@
   "name": "elnox-desktop-accent-picker",
   "version": "1.0.0",
   "private": true,
-  "description": "OKLCH accent colour picker for the elnox desktop status bar — a theme-authoring tool that retints the whole app live.",
+  "description": "OKLCH accent colour picker for the Elnox Desktop status bar — a theme-authoring tool that retints the whole app live.",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -19,7 +19,7 @@ plugin = load_device_package("hermes_mobile_profiles_plugin")
 
 
 def hermes(monkeypatch, root, home, override=None):
-    """elnox' home helpers and plugin storage; override is the home elnox bound to the call."""
+    """Elnox' home helpers and plugin storage; override is the home Elnox bound to the call."""
     bound = [override]
     constants = types.ModuleType("elnox_constants")
     constants.get_default_elnox_root = lambda: root
@@ -57,7 +57,7 @@ def test_setup_lists_the_live_profiles(monkeypatch, root):
 
 
 def test_a_secondary_profiles_plugin_host_serves_its_own_profile(monkeypatch, root):
-    # elnox drops ?profile= when it forwards to the profile's plugin host, which runs in its home.
+    # Elnox drops ?profile= when it forwards to the profile's plugin host, which runs in its home.
     hermes(monkeypatch, root, root / "profiles" / "work")
     assert api.home(None) == root / "profiles" / "work"
 
@@ -99,7 +99,7 @@ def test_a_scheduled_reply_targets_its_profiles_home_via_cron_plugin_api(monkeyp
     assert job_id == "job-work-1"
     assert len(calls) == 1
     name, kwargs = calls[0]
-    assert name == "elnox-mobile-device-access-req-42"
+    assert name == "hermes-mobile-device-access-req-42"
     assert kwargs["home"] == work
     assert kwargs["schedule"] == "in 1m"
     assert kwargs["repeat"] == 1
@@ -147,7 +147,7 @@ def test_each_profile_keeps_its_store_in_its_own_plugin_data(monkeypatch, root):
     with pytest.raises(HTTPException):
         api.store("ghost")
     assert sys.modules["elnox_constants"].get_elnox_home_override() is None  # the lookup left no binding
-    # A tool call opens the store of the home elnox runs the turn in.
+    # A tool call opens the store of the home Elnox runs the turn in.
     hermes(monkeypatch, root, root, override=work)
     store = plugin.store()
     assert (store.path.parent, store.profile) == (work / "plugin-data" / api._bridge.NAME, "work")

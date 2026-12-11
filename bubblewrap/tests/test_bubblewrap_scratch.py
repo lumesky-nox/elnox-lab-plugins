@@ -1,7 +1,7 @@
 """Each sandbox gets its own scratch directory, in a real bwrap sandbox.
 
-elnox points TMPDIR at its scratch directory (ELNOX_HOME/cache/scratch),
-which every elnox process and session shares, and names that path in its
+Elnox points TMPDIR at its scratch directory (ELNOX_HOME/cache/scratch),
+which every Elnox process and session shares, and names that path in its
 system prompt. Inside a sandbox the sandbox's own scratch directory is
 mounted at that path: writable there, private, and without an environment
 key gone with the environment. These tests run real commands against a fake HOME with
@@ -42,7 +42,7 @@ def host_dir(tmp_path):
     if not str(tmp_path.resolve()).startswith("/tmp/"):
         yield tmp_path
         return
-    base = Path(tempfile.mkdtemp(prefix="elnox-bwrap-", dir="/var/tmp"))
+    base = Path(tempfile.mkdtemp(prefix="hermes-bwrap-", dir="/var/tmp"))
     try:
         yield base
     finally:
@@ -51,21 +51,21 @@ def host_dir(tmp_path):
 
 @pytest.fixture(params=["under-home", "elsewhere"])
 def scratch(request, host_dir, monkeypatch):
-    """A fake HOME and elnox home, with TMPDIR at the shared scratch dir as elnox exports it.
+    """A fake HOME and Elnox home, with TMPDIR at the shared scratch dir as Elnox exports it.
 
-    The elnox home sits under HOME (the default ~/.hermes) or elsewhere, where the overlay
+    The Elnox home sits under HOME (the default ~/.hermes) or elsewhere, where the overlay
     over it is a writable tmpfs rather than the read-only HOME layout.
     """
     from elnox_constants import SCRATCH_DIR_MARKER_ENV, SCRATCH_TMP_ENV_VARS, get_scratch_dir
 
     home = host_dir / "home"
     (home / "project").mkdir(parents=True)
-    elnox_home = home / ".elnox" if request.param == "under-home" else host_dir / "hermes"
+    hermes_home = home / ".hermes" if request.param == "under-home" else host_dir / "hermes"
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("ELNOX_REAL_HOME", raising=False)
-    monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
+    monkeypatch.delenv("HERMES_REAL_HOME", raising=False)
+    monkeypatch.setenv("ELNOX_HOME", str(hermes_home))
     monkeypatch.delenv("TERMINAL_SANDBOX_DIR", raising=False)
-    shared = get_scratch_dir(elnox_home, prune=False)
+    shared = get_scratch_dir(hermes_home, prune=False)
     for name in (*SCRATCH_TMP_ENV_VARS, SCRATCH_DIR_MARKER_ENV):
         monkeypatch.setenv(name, str(shared))
     return home, shared
@@ -128,7 +128,7 @@ def test_another_sessions_scratch_is_not_visible(scratch):
 
 
 def test_a_session_keeps_its_scratch_when_its_sandbox_is_made_again(scratch, bwrap_provider, monkeypatch):
-    """elnox drops an idle environment and makes a new one for the same session; another session's differs."""
+    """Elnox drops an idle environment and makes a new one for the same session; another session's differs."""
     home, _shared = scratch
     provider, _settings = bwrap_provider
     monkeypatch.setenv("TERMINAL_CWD", str(home / "project"))
@@ -198,16 +198,16 @@ def test_a_chat_attachment_staged_in_the_hermes_home_is_readable_not_writable(sc
     from tools.file_operations import ShellFileOperations
 
     home, _shared = scratch
-    elnox_home = get_elnox_home()
-    (elnox_home / ".env").write_text(f"{SECRET}\n")
+    hermes_home = get_elnox_home()
+    (hermes_home / ".env").write_text(f"{SECRET}\n")
     env = _env(home)
     try:
         # Staged after the sandbox was built, as an upload in a later turn is.
-        staged = elnox_home / "attachments" / "report.csv"
+        staged = hermes_home / "attachments" / "report.csv"
         staged.write_text("a,b\n1,2\n")
         seen = env.execute(f"cat {staged}")
         planted = env.execute(f"echo x > {staged.parent}/planted.csv")["returncode"]
-        env_file = env.execute(f"cat {elnox_home}/.env 2>&1")["output"]
+        env_file = env.execute(f"cat {hermes_home}/.env 2>&1")["output"]
         read = ShellFileOperations(env).read_file(str(staged))
     finally:
         env.cleanup()
@@ -224,14 +224,14 @@ def test_a_staging_dir_linked_into_the_rest_of_the_hermes_home_is_not_bound(scra
     from elnox_constants import get_elnox_home
 
     home, _shared = scratch
-    elnox_home = get_elnox_home()
-    sessions = elnox_home / "sessions"
+    hermes_home = get_elnox_home()
+    sessions = hermes_home / "sessions"
     sessions.mkdir()
     (sessions / "transcript.json").write_text(f"{SECRET}\n")
-    (elnox_home / "attachments").symlink_to(sessions)
+    (hermes_home / "attachments").symlink_to(sessions)
     env = _env(home)
     try:
-        seen = env.execute(f"cat {elnox_home}/attachments/transcript.json {sessions}/transcript.json 2>&1")["output"]
+        seen = env.execute(f"cat {hermes_home}/attachments/transcript.json {sessions}/transcript.json 2>&1")["output"]
     finally:
         env.cleanup()
     assert SECRET not in seen

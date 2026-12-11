@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
 
 import advanced_delegation_plugin  # noqa: E402
 
@@ -38,7 +38,7 @@ def test_slash_delegation_registers_through_the_real_plugin_manager(tmp_path, pl
     import elnox_yaml as yaml
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".elnox"
+    home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({"plugins": {"enabled": ["advanced-delegation"]}}),
@@ -61,7 +61,7 @@ def test_hermes_delegation_config_show_runs_through_the_real_cli(tmp_path, plugi
 
     import elnox_yaml as yaml
 
-    home = tmp_path / "os-home" / ".elnox"
+    home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({

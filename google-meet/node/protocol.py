@@ -11,38 +11,12 @@ disk on the server); mismatched tokens are rejected before dispatch.
 from __future__ import annotations
 
 import hmac
-from ipaddress import ip_address
 import json
 import uuid
 from typing import Any, Dict, Tuple
-from urllib.parse import SplitResult, urlsplit
 
 
 VALID_REQUEST_TYPES = frozenset({"start_bot", "stop", "status", "transcript", "say", "ping"})
-
-
-def is_loopback_literal(host: str) -> bool:
-    try:
-        return "%" not in host and ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
-def validate_node_url(url: str) -> SplitResult:
-    """Require verified TLS except for a direct loopback IP connection."""
-    if not isinstance(url, str) or not url or any(c.isspace() or ord(c) < 32 for c in url):
-        raise ValueError("invalid Meet node URL")
-    try:
-        parts = urlsplit(url)
-        port = parts.port
-    except ValueError:
-        raise ValueError("invalid Meet node URL") from None
-    if (not parts.hostname or parts.username is not None or parts.query or parts.fragment or port == 0
-            or "\\" in parts.netloc):
-        raise ValueError("invalid Meet node URL")
-    if parts.scheme != "wss" and not (parts.scheme == "ws" and is_loopback_literal(parts.hostname)):
-        raise ValueError("Meet node requires wss:// or ws:// on a loopback IP address")
-    return parts
 
 
 def _nonempty_str(value: Any) -> bool:

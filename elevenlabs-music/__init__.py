@@ -1,4 +1,4 @@
-"""ElevenLabs Music plugin: ElevenLabs Music as elnox tools.
+"""hermes-elevenlabs-music: ElevenLabs Music as Elnox tools.
 
 Wiring goes only through the public plugin API: ``ctx.register_tool`` for the tools, ``ctx.get_config``
 for the user's settings (read on every call, never cached at registration), ``ctx.session_surface`` /

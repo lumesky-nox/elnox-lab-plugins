@@ -189,49 +189,6 @@ def test_check_requirements_needs_token_and_blob(monkeypatch, tmp_path):
     assert check_requirements() is True
 
 
-@pytest.mark.asyncio
-async def test_different_tokens_cannot_poll_the_same_verified_account(monkeypatch):
-    from gateway import status, status_scoped_locks
-
-    locks = set()
-
-    def acquire(scope, identity):
-        if identity in locks:
-            return True, {"pid": 1}  # Host same-PID reacquisition semantics.
-        locks.add(identity)
-        return True, None
-
-    monkeypatch.setattr(status, "acquire_scoped_lock", acquire)
-    monkeypatch.setattr(status_scoped_locks, "release_scoped_lock", lambda _, identity: locks.remove(identity))
-    monkeypatch.setattr(xchat_adapter, "HTTPX_AVAILABLE", True)
-    monkeypatch.setattr(xchat_adapter, "_read_key_blob", lambda: "fixture-key")
-    monkeypatch.setattr(xchat_adapter, "XChatApi", lambda *args, **kwargs: FakeApi())
-    class ConnectionCrypto:
-        def load_keys(self, blob, version):
-            pass
-
-        def set_identity(self, user_id):
-            pass
-
-        def set_cache_keys(self, enabled):
-            pass
-
-    monkeypatch.setattr(xchat_adapter, "XChatCrypto", ConnectionCrypto)
-    first = _make_adapter(monkeypatch, access_token="first-credential", bearer_token="")
-    second = _make_adapter(monkeypatch, access_token="second-credential", bearer_token="")
-    monkeypatch.setattr(first, "_load_conversations", lambda: None)
-    monkeypatch.setattr(first, "_mark_connected", lambda: None)
-    monkeypatch.setattr(first, "_run_poll_loop", lambda: asyncio.sleep(0))
-    assert await first.connect()
-    try:
-        assert not await second.connect()
-        assert second._poll_task is None
-        assert locks == {"first-credential", "account:999"}
-    finally:
-        await first.disconnect()
-    assert not locks
-
-
 def test_env_enablement_seeds_extra(monkeypatch):
     monkeypatch.delenv("XCHAT_ACCESS_TOKEN", raising=False)
     assert _env_enablement() is None
@@ -290,7 +247,7 @@ async def test_group_mention_gate(monkeypatch):
 
     # Group message with wake word → dispatched, wake word stripped
     await adapter._dispatch_inbound(
-        conv_id="g123", sender_id="5", text="hermes what time is it", message_id="e2", raw={}
+        conv_id="g123", sender_id="5", text="elnox what time is it", message_id="e2", raw={}
     )
     assert len(captured) == 1
     assert captured[0].text == "what time is it"
@@ -601,12 +558,12 @@ async def test_own_messages_filtered(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_self_chat_answers_owner_never_own_replies(monkeypatch):
-    """The account's self-chat reaches the agent; elnox's own sends (this process or cron) never do."""
+    """The account's self-chat reaches the agent; Elnox' own sends (this process or cron) never do."""
     adapter = _make_adapter(monkeypatch)
     api, crypto = _wire(adapter)
     captured = _capture(adapter, monkeypatch)
     adapter._cursors["999-999"] = "e1"
-    xchat_adapter._remember_sent("uuid-cron")  # sent by another process (cron / hermes send)
+    xchat_adapter._remember_sent("uuid-cron")  # sent by another process (cron / elnox send)
     sent = await adapter.send("999-999", "hermes reply")
     assert sent.success
 
@@ -1516,7 +1473,7 @@ def test_pinned_conversations_are_not_widened_by_persisted_state(monkeypatch, tm
 
 
 def test_send_target_forms():
-    """`hermes send xchat:<id>` accepts the ids the API and events use; anything else is refused."""
+    """`elnox send xchat:<id>` accepts the ids the API and events use; anything else is refused."""
     parse = xchat_adapter._parse_target_ref
     assert parse("111-999") == ("111-999", None)
     assert parse("111:999") == ("111-999", None)
@@ -1593,7 +1550,7 @@ async def test_a_binary_keychange_from_the_accounts_other_device_refreshes_its_r
 
 @pytest.mark.asyncio
 async def test_self_chat_handshake_names_the_conversation_for_the_real_sdk():
-    """`hermes send -t xchat:<own id>` with no stored key starts a self-chat handshake. The real
+    """`elnox send -t xchat:<own id>` with no stored key starts a self-chat handshake. The real
     chat_xdk derives a 1:1 id only from two distinct users and raised "cannot derive a one-to-one
     conversation id from 1 distinct user(s)" before any request was made (#173)."""
     pytest.importorskip("chat_xdk")

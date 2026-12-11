@@ -20,7 +20,7 @@ MODES: dict[str, str] = {"default": "Default", "model_map": "Model routes", "pro
 MODE_BLURBS: dict[str, str] = {
     "default": "every subagent uses delegation.model / delegation.provider (else your main model)",
     "model_map": "the agent picks a named model route for each subagent",
-    "profile_routes": "the agent runs a subagent as one of your elnox profiles",
+    "profile_routes": "the agent runs a subagent as one of your Elnox profiles",
 }
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 #: Route keys the editor writes, in the order they are saved.
@@ -173,7 +173,7 @@ def offered_tier(route: Mapping[str, Any], tier: str) -> bool:
 def offered_daybreak(route: Mapping[str, Any]) -> bool:
     """Whether Daybreak (OpenAI's ``daybreak_blue`` trusted-access program) is offered for the route's model:
     the ``openai-codex`` route and this account's Codex catalog listing it, by the same check as the Desktop
-    switch. False on an elnox without Daybreak support or when the catalog cannot be read."""
+    switch. False on a Elnox without Daybreak support or when the catalog cannot be read."""
     try:
         from agent.codex_service_tiers import daybreak_offered
     except ImportError:
@@ -225,7 +225,7 @@ def _validate_route(route: Mapping[str, Any], others: Sequence[Mapping[str, Any]
     if not provider and not _text(route.get("base_url")):
         problems.append("A route needs a provider or a base_url.")
     elif runtime and provider and not _provider_known(provider):
-        problems.append(f"Unknown provider {provider!r} (see `elnox model` for the providers elnox knows).")
+        problems.append(f"Unknown provider {provider!r} (see `elnox model` for the providers Elnox knows).")
     effort = route.get("reasoning_effort")
     if effort not in (None, ""):
         from elnox_constants import VALID_REASONING_EFFORTS, parse_reasoning_effort

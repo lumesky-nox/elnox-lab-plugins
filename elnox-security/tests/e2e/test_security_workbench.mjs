@@ -245,7 +245,7 @@ test('the repository is picked by browsing folders on the gateway machine, not a
   }
 })
 
-test('elnox projects are offered as repositories, after the scanned ones and once per folder', async () => {
+test('Elnox projects are offered as repositories, after the scanned ones and once per folder', async () => {
   env.fixtures['/repositories'] = { items: [{ repoKey: 'r1', root: '/remote/repo' }], total: 1 }
   env.fixtures['/folders'] = { root: '/remote/repo', items: [] }
   const projects = { active_id: 'p1', projects: [

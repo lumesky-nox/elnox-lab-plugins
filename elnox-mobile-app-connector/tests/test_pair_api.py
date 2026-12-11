@@ -1,4 +1,4 @@
-"""Tests for one-call /pair dashboard routes, unified relay-settings reader, and live elnox flow."""
+"""Tests for one-call /pair dashboard routes, unified relay-settings reader, and live Elnox flow."""
 from __future__ import annotations
 
 import base64
@@ -60,7 +60,7 @@ def _make_hermes_stubs(monkeypatch, root: Path, home: Path, override: Path | Non
         monkeypatch.setitem(sys.modules, "agent", types.ModuleType("agent"))
         monkeypatch.setitem(sys.modules, "agent.secret_scope", secret_mod)
     else:
-        # Ensure real elnox secret_scope isn't leaking process env from another profile.
+        # Ensure real Elnox secret_scope isn't leaking process env from another profile.
         secret_mod = types.ModuleType("agent.secret_scope")
         secret_mod.get_secret = lambda name, default=None: os.getenv(name, default)
         monkeypatch.setitem(sys.modules, "agent", types.ModuleType("agent"))
@@ -71,7 +71,7 @@ def _make_hermes_stubs(monkeypatch, root: Path, home: Path, override: Path | Non
 
 
 def _stub_gateway_config(monkeypatch, push_extra=None):
-    """elnox' gateway config loader, answering *push_extra* as ``platforms.push`` extras
+    """Elnox' gateway config loader, answering *push_extra* as ``platforms.push`` extras
     (``None``: no push block), so no test reads a real config.yaml."""
     config_mod = types.ModuleType("gateway.config")
     config_mod.Platform = str
@@ -128,7 +128,7 @@ def test_post_pair_mints_key_stores_0600_and_get_hides_secrets(clean_env):
     assert data["source"] == "plugin"
     assert data["notifications_ready"] is True
 
-    pairing_file = clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json"
+    pairing_file = clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json"
     assert pairing_file.is_file()
     if os.name != "nt":
         assert stat.S_IMODE(pairing_file.stat().st_mode) == 0o600
@@ -188,7 +188,7 @@ def test_post_pair_returns_409_on_different_install_key_and_never_rotates(clean_
     assert conflict.status_code == 409
     assert "already paired" in conflict.json()["detail"].lower()
 
-    saved = json.loads((clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").read_text(encoding="utf-8"))
+    saved = json.loads((clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").read_text(encoding="utf-8"))
     assert saved["install_key"] == original_key
 
 
@@ -205,7 +205,7 @@ def test_post_pair_rejects_disallowed_relay_url_with_400(clean_env, bad_url):
     client, _ = _make_client()
     resp = client.post("/api/plugins/elnox-mobile-app-connector/pair", json={"relay_url": bad_url, "install_key": None})
     assert resp.status_code == 400
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
 
 
 def test_post_pair_allows_localhost_http(clean_env):
@@ -236,8 +236,8 @@ def test_env_wins_nothing_written_and_conflict_checked_against_env_key(monkeypat
     assert data["relay_url"] == "https://env-relay.example"
     assert data["source"] == "environment"
     assert data["notifications_ready"] is True
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json.lock").exists()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json.lock").exists()
 
 
 def test_partial_env_only_writes_non_env_field_and_reports_environment_source(monkeypatch, clean_env):
@@ -251,7 +251,7 @@ def test_partial_env_only_writes_non_env_field_and_reports_environment_source(mo
     assert data["relay_url"] == "https://env-only-url.example"
     assert data["source"] == "environment"
     assert data["notifications_ready"] is True
-    saved = json.loads((clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").read_text(encoding="utf-8"))
+    saved = json.loads((clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").read_text(encoding="utf-8"))
     assert "relay_url" not in saved
     assert saved == {"install_key": data["install_key"]}
 
@@ -259,8 +259,8 @@ def test_partial_env_only_writes_non_env_field_and_reports_environment_source(mo
 def test_delete_pair_removes_only_pairing_json_keeps_preview_key_and_env(monkeypatch, clean_env):
     client, _ = _make_client()
     assert client.post("/api/plugins/elnox-mobile-app-connector/pair", json={"relay_url": "https://relay.example", "install_key": None}).status_code == 200
-    pairing_file = clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json"
-    preview_file = clean_env / "plugin-data" / "elnox-mobile-app-connector" / "preview_key"
+    pairing_file = clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json"
+    preview_file = clean_env / "plugin-data" / "hermes-mobile-push" / "preview_key"
     preview_before = preview_file.read_bytes()
     assert pairing_file.is_file()
 
@@ -302,10 +302,10 @@ def test_profile_query_and_bound_override_match_device_api(monkeypatch, clean_en
     client, _ = _make_client()
     work_resp = client.post("/api/plugins/elnox-mobile-app-connector/pair", params={"profile": "work"}, json={"relay_url": "https://work.example"})
     assert work_resp.status_code == 200
-    assert (clean_env / "profiles" / "work" / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").is_file()
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
+    assert (clean_env / "profiles" / "work" / "plugin-data" / "hermes-mobile-push" / "pairing.json").is_file()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
     # Preview key stays shared at the installation root.
-    assert (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "preview_key").is_file()
+    assert (clean_env / "plugin-data" / "hermes-mobile-push" / "preview_key").is_file()
 
     assert client.get("/api/plugins/elnox-mobile-app-connector/pair", params={"profile": "../bad"}).status_code == 400
     assert client.get("/api/plugins/elnox-mobile-app-connector/pair", params={"profile": "missing"}).status_code == 404
@@ -423,7 +423,7 @@ def test_live_adapter_follows_repair_and_unpair(clean_env):
     key = first["install_key"]
     adapter_mod, _ = load_push_adapter(clean_env)
     seed = adapter_mod._env_enablement()
-    # The extras elnox commits for an env-enabled platform: the seed minus its home channel.
+    # The extras Elnox commits for an env-enabled platform: the seed minus its home channel.
     extra = {name: value for name, value in seed.items() if name != "home_channel"}
     _, _, sent, send = _live_adapter(clean_env, extra)
 
@@ -457,7 +457,7 @@ def test_pair_respects_platforms_push_config(monkeypatch, clean_env):
     config_key = "ConfigKey_0123456789abcdefghijklmnopqrstuv"
     _stub_gateway_config(monkeypatch, {"enabled": True, "relay_url": "https://operator.example/", "install_key": config_key})
     client, _ = _make_client()
-    pairing_file = clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json"
+    pairing_file = clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json"
 
     status = client.get(PAIR)
     assert status.json() == {
@@ -492,12 +492,12 @@ def test_pair_with_config_url_only_stores_just_the_key(monkeypatch, clean_env):
     data = client.post(PAIR, json={"relay_url": "https://phone.example"}).json()
     assert data["relay_url"] == "https://operator.example"
     assert data["source"] == "config"
-    saved = json.loads((clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").read_text(encoding="utf-8"))
+    saved = json.loads((clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").read_text(encoding="utf-8"))
     assert saved == {"install_key": data["install_key"]}
 
 
 def test_config_values_seeded_from_environment_still_report_environment(monkeypatch, clean_env):
-    """R2: extras elnox seeded from the environment are the environment's, not config's."""
+    """R2: extras Elnox seeded from the environment are the environment's, not config's."""
     env_key = "EnvConfiguredKey_0123456789abcdefghijklmno"
     _make_hermes_stubs(monkeypatch, clean_env, clean_env, secrets={
         "ELNOX_MOBILE_PUSH_RELAY_URL": "https://env-relay.example/",
@@ -539,7 +539,7 @@ def test_relay_url_with_userinfo_is_refused(clean_env):
         assert resp.status_code == 400
         assert "relay_url" in resp.json()["detail"]
         assert "hunter2pass" not in resp.text and "tokenonly" not in resp.text
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
 
 
 def test_operator_relay_url_userinfo_is_hidden_in_responses(monkeypatch, clean_env):
@@ -571,7 +571,7 @@ def test_a_relay_url_with_a_query_or_fragment_is_refused_and_never_echoed(clean_
         assert resp.status_code == 400, url
         assert "relay_url" in resp.json()["detail"]
         assert "QueryTokenNeverShown" not in resp.text and "FragmentNeverShown" not in resp.text
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
     assert client.get(PAIR).json()["notifications_ready"] is False
 
 
@@ -597,7 +597,7 @@ def test_post_pair_rejects_malformed_relay_url_with_400(clean_env, bad_url):
     resp = client.post(PAIR, json={"relay_url": bad_url})
     assert resp.status_code == 400, bad_url
     assert resp.json()["detail"].startswith("Invalid relay_url.")
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
     assert client.get(PAIR).json()["notifications_ready"] is False
 
 
@@ -642,7 +642,7 @@ def test_post_pair_that_is_not_json_is_a_415(clean_env, content_type):
     resp = client.post(PAIR, content=body, headers=headers)
     assert resp.status_code == 415, content_type
     assert "application/json" in resp.json()["detail"]
-    assert not (clean_env / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
+    assert not (clean_env / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
 
 
 @pytest.mark.parametrize("content_type", ["application/json", "application/json; charset=utf-8",
@@ -754,7 +754,7 @@ def test_post_pair_for_a_named_profile_names_that_profile(monkeypatch, clean_env
     fake = _install_reconcile_seam(monkeypatch, _FakeReconcileSeam({work: _RECONCILED}))
     client, _ = _make_client()
     assert client.post(PAIR + "?profile=work", json={"relay_url": "https://relay.example"}).status_code == 200
-    assert (work / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").is_file()
+    assert (work / "plugin-data" / "hermes-mobile-push" / "pairing.json").is_file()
     assert fake.calls == [("work", work, 15.0)]
 
 
@@ -777,7 +777,7 @@ def test_delete_pair_reconciles_the_running_gateway(monkeypatch, clean_env, prof
     fake = _install_reconcile_seam(monkeypatch, _FakeReconcileSeam({target: {"applied": True}}))
     resp = client.delete(PAIR + query)
     assert resp.status_code == 200 and resp.json()["paired"] is False
-    assert not (target / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists()
+    assert not (target / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists()
     assert fake.calls == [(profile or "default", target, 15.0)]
 
 
@@ -803,7 +803,7 @@ def test_no_running_gateway_is_not_an_error(monkeypatch, clean_env):
 
 @pytest.mark.parametrize("module", [None, types.ModuleType("elnox_cli.gateway_platform_live")])
 def test_without_the_reconcile_seam_pairing_still_works(monkeypatch, clean_env, module):
-    """Standalone (or a stubbed elnox): no seam to import (missing module or name) is not an error."""
+    """Standalone (or a stubbed Elnox): no seam to import (missing module or name) is not an error."""
     if "elnox_cli" not in sys.modules:
         monkeypatch.setitem(sys.modules, "elnox_cli", types.ModuleType("elnox_cli"))
     monkeypatch.setitem(sys.modules, "elnox_cli.gateway_platform_live", module)  # import fails
@@ -830,7 +830,7 @@ def _real_control_socket_module():
 
 
 def _seam_over_real_client(monkeypatch, real):
-    """A reconcile seam that asks the named home's socket through elnox' real control client."""
+    """A reconcile seam that asks the named home's socket through Elnox' real control client."""
     def reconcile(profile_name, home, *, timeout=15.0):
         return real.query_gateway_control(Path(home), "reconcile-platforms",
                                           params={"home": str(home)}, timeout=timeout)
@@ -839,9 +839,9 @@ def _seam_over_real_client(monkeypatch, real):
     return _install_reconcile_seam(monkeypatch, fake)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="listens on a Unix socket; elnox talks to its gateway over a named pipe on Windows")
+@pytest.mark.skipif(sys.platform == "win32", reason="listens on a Unix socket; Elnox talks to its gateway over a named pipe on Windows")
 def test_a_silent_gateway_socket_stays_within_the_deadline(monkeypatch, clean_env):
-    """Real elnox client, a listener that accepts and never answers: the nudge ends by the
+    """Real Elnox client, a listener that accepts and never answers: the nudge ends by the
     deadline (scaled to 1.5 s to keep the suite fast)."""
     import socket
     import tempfile
@@ -850,7 +850,7 @@ def test_a_silent_gateway_socket_stays_within_the_deadline(monkeypatch, clean_en
 
     real = _real_control_socket_module()
     if real is None:
-        pytest.skip("elnox gateway.control_socket is not importable here")
+        pytest.skip("Elnox gateway.control_socket is not importable here")
     work = clean_env / "profiles" / "work"
     short = Path(tempfile.mkdtemp(prefix="hmcs"))  # AF_UNIX paths stay under ~104 bytes
     if len(str(short)) > 80:
@@ -883,14 +883,14 @@ def test_a_silent_gateway_socket_stays_within_the_deadline(monkeypatch, clean_en
         for conn in accepted:
             conn.close()
         for thread in threading.enumerate():
-            if thread.name == "elnox-mobile-reconcile":
+            if thread.name == "hermes-mobile-reconcile":
                 thread.join(3)
         shutil.rmtree(short, ignore_errors=True)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="listens on a Unix socket; elnox talks to its gateway over a named pipe on Windows")
+@pytest.mark.skipif(sys.platform == "win32", reason="listens on a Unix socket; Elnox talks to its gateway over a named pipe on Windows")
 def test_a_trickling_gateway_answer_stays_within_the_wall_clock_deadline(monkeypatch, clean_env):
-    """Real elnox client, a profile socket that trickles a byte just inside each read timeout and
+    """Real Elnox client, a profile socket that trickles a byte just inside each read timeout and
     never ends its line: core's client restarts its read timeout per chunk, yet the nudge returns by
     the deadline (scaled to 2.0 s) and drops the answer. Unbounded, the read would run on as long as
     the trickle does."""
@@ -901,7 +901,7 @@ def test_a_trickling_gateway_answer_stays_within_the_wall_clock_deadline(monkeyp
 
     real = _real_control_socket_module()
     if real is None:
-        pytest.skip("elnox gateway.control_socket is not importable here")
+        pytest.skip("Elnox gateway.control_socket is not importable here")
     work = clean_env / "profiles" / "work"
     short = Path(tempfile.mkdtemp(prefix="hmcs"))
     if len(str(short)) > 80:
@@ -939,10 +939,10 @@ def test_a_trickling_gateway_answer_stays_within_the_wall_clock_deadline(monkeyp
         server.close()
         feeder.join(2)
         for thread in threading.enumerate():
-            if thread.name == "elnox-mobile-reconcile":
+            if thread.name == "hermes-mobile-reconcile":
                 thread.join(3)
         shutil.rmtree(short, ignore_errors=True)
-    assert not any(t.name == "elnox-mobile-reconcile" for t in threading.enumerate())
+    assert not any(t.name == "hermes-mobile-reconcile" for t in threading.enumerate())
 
 
 def test_abandoned_nudges_are_capped_and_never_pile_up(monkeypatch, clean_env):
@@ -967,11 +967,11 @@ def test_abandoned_nudges_are_capped_and_never_pile_up(monkeypatch, clean_env):
     try:
         assert [api.pair_api.reconcile_running_gateway(clean_env) for _ in range(5)] == [None] * 5
         assert len(fake.calls) == 2  # two abandoned workers; the other three nudges were skipped
-        assert sum(t.name == "elnox-mobile-reconcile" for t in threading.enumerate()) <= 2
+        assert sum(t.name == "hermes-mobile-reconcile" for t in threading.enumerate()) <= 2
     finally:
         release.set()
         for thread in threading.enumerate():
-            if thread.name == "elnox-mobile-reconcile":
+            if thread.name == "hermes-mobile-reconcile":
                 thread.join(2)
     monkeypatch.setattr(api.pair_api, "_RECONCILE_TIMEOUT_SECS", 5.0)
     assert api.pair_api.reconcile_running_gateway(clean_env) == _RECONCILED  # workers ended: asks again
@@ -1109,8 +1109,8 @@ out = {
     "hook_delivered": hook_delivered,
     "recorded_count": len(recorded),
     "recorded_auth_matches": all(r["auth"] == f"Bearer {pair_data['install_key']}" for r in recorded),
-    "preview_key_kept": (home / "plugin-data" / "elnox-mobile-app-connector" / "preview_key").is_file(),
-    "pairing_file_deleted": not (home / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json").exists(),
+    "preview_key_kept": (home / "plugin-data" / "hermes-mobile-push" / "preview_key").is_file(),
+    "pairing_file_deleted": not (home / "plugin-data" / "hermes-mobile-push" / "pairing.json").exists(),
 }
 srv.shutdown()
 Path(sys.argv[1]).write_text(json.dumps(out))
@@ -1118,7 +1118,7 @@ os._exit(0)
 """
 
 
-@pytest.mark.skipif(not _hermes_available(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _hermes_available(), reason="needs a Elnox checkout on PYTHONPATH (run on the test server)")
 def test_real_hermes_pair_enables_push_and_delivers_without_restart(tmp_path):
     home = tmp_path / "home"
     home.mkdir(parents=True)
@@ -1241,7 +1241,7 @@ def settled_push_state(expected, seconds=20.0):
 
 
 url = "/api/plugins/elnox-mobile-app-connector/pair" + (f"?profile={profile}" if profile else "")
-pairing = target / "plugin-data" / "elnox-mobile-app-connector" / "pairing.json"
+pairing = target / "plugin-data" / "hermes-mobile-push" / "pairing.json"
 steps = {}
 for name, call, expected in (
     ("pair", lambda: client.post(url, headers=headers, json={"relay_url": relay_url}), "connected"),
@@ -1265,7 +1265,7 @@ def _sandbox_home(home: Path) -> None:
     shutil.copytree(ROOT, home / "plugins" / PLUGIN_NAME, ignore=shutil.ignore_patterns("tests", "__pycache__"))
 
 
-@pytest.mark.skipif(not _hermes_available(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _hermes_available(), reason="needs a Elnox checkout on PYTHONPATH (run on the test server)")
 @pytest.mark.skipif(sys.platform == "win32", reason="drives a real gateway over its POSIX control socket")
 def test_real_gateway_starts_and_stops_push_on_pair_without_restart(tmp_path):
     """A running gateway starts push when the dashboard pairs and stops it when it unpairs: before
@@ -1314,11 +1314,376 @@ def test_real_gateway_starts_and_stops_push_on_pair_without_restart(tmp_path):
     assert answers["unpair"]["stopped"] == ["push"], out
 
 
+# A stand-in for the legacy push plugin (the real one is not available to CI). Like the real one it
+# registers the ``push`` platform under its own plugin name and the turn hooks, and sends a finished
+# turn's reply to the relay only with a URL and install key from the environment or the profile's
+# secrets: it never reads the pairing this plugin stores.
+OLD_PUSH_STUB = """
+import json, os, urllib.request
+
+_replies = {}
+
+
+def _secret(name):
+    try:
+        from gateway.platforms._shared import get_scoped_secret
+        return get_scoped_secret(name) or ""
+    except ImportError:
+        return os.getenv(name, "")
+
+
+def _on_turn_reply(**kwargs):
+    _replies[kwargs.get("session_id")] = kwargs.get("assistant_response")
+
+
+def _on_session_end(**kwargs):
+    reply = _replies.pop(kwargs.get("session_id"), None)
+    url, key = _secret("ELNOX_MOBILE_PUSH_RELAY_URL"), _secret("ELNOX_MOBILE_PUSH_INSTALL_KEY")
+    if reply and url and key:
+        request = urllib.request.Request(
+            url.rstrip("/") + "/notify", data=json.dumps({"body": reply}).encode("utf-8"), method="POST",
+            headers={"Authorization": "Bearer " + key, "Content-Type": "application/json",
+                     "User-Agent": "hermes-mobile-push/1.12.0"})
+        urllib.request.urlopen(request, timeout=10).read()
+
+
+def _adapter(config):
+    from gateway.config import Platform
+    from gateway.platforms.base import BasePlatformAdapter, SendResult
+
+    class OldPushAdapter(BasePlatformAdapter):
+        def __init__(self, config):
+            super().__init__(config=config, platform=Platform("push"))
+
+        async def connect(self, *, is_reconnect=False):
+            self._mark_connected()
+            return True
+
+        async def disconnect(self):
+            self._mark_disconnected()
+
+        async def send(self, chat_id, content, reply_to=None, metadata=None):
+            return SendResult(success=False, error="stand-in")
+
+        async def get_chat_info(self, chat_id):
+            return {"name": "Push", "type": "push"}
+
+    return OldPushAdapter(config)
+
+
+def register(ctx):
+    ctx.register_platform(name="push", label="Old push", adapter_factory=_adapter, check_fn=lambda: True)
+    ctx.register_hook("post_llm_call", _on_turn_reply)
+    ctx.register_hook("on_session_end", _on_session_end)
+"""
+OLD_PUSH_MANIFEST = 'name: hermes-mobile-push\nversion: "1.12.0"\nkind: platform\n'
+
+# A test plugin that finishes a turn inside the gateway on request: Elnox' own hook dispatch, in the
+# scope the gateway runs that profile's turns in. The driver asks by writing <home>/mobile-test-turns/fire.
+TURNS_PLUGIN = "mobile-test-turns"
+TURNS_PLUGIN_SOURCE = """
+import contextlib, os, threading
+from pathlib import Path
+
+
+def register(ctx):
+    if not os.environ.get("MOBILE_TEST_TURNS"):
+        return  # only the gateway finishes turns, not the driver's dashboard process
+    from elnox_constants import get_elnox_home
+    home = Path(get_elnox_home())
+    box = home / "mobile-test-turns"
+    box.mkdir(exist_ok=True)
+    stop = threading.Event()
+
+    def finish_turn(turn):
+        from elnox_cli.plugins import invoke_hook
+        fields = dict(session_id="20261204_09" + turn.zfill(4) + "_abcdef", task_id="task", turn_id="turn-" + turn,
+                      model="test/model", platform="desktop")
+        invoke_hook("post_llm_call", **fields, user_message="Hello", assistant_response="Reply " + turn,
+                    conversation_history=[])
+        invoke_hook("on_session_end", **fields, completed=True, failed=False, interrupted=False,
+                    turn_exit_reason="text_response(stop)")
+
+    def run():
+        while not stop.wait(0.1):
+            fire = box / "fire"
+            if not fire.exists():
+                continue
+            turn = fire.read_text().strip()
+            fire.unlink()
+            try:
+                if home.parent.name == "profiles":
+                    from gateway.run import _profile_runtime_scope
+                    scope = _profile_runtime_scope(home)
+                else:
+                    scope = contextlib.nullcontext()
+                with scope:
+                    finish_turn(turn)
+                outcome = "ok"
+            except Exception as error:
+                outcome = repr(error)
+            # Written whole, then renamed: the driver polls for the name and reads it at once.
+            (box / ("done-" + turn + ".tmp")).write_text(outcome)
+            (box / ("done-" + turn + ".tmp")).replace(box / ("done-" + turn))
+
+    threading.Thread(target=run, daemon=True).start()
+    ctx.on_unload(stop.set)
+"""
+
+
+def _sandbox_turns(home: Path, relay_url: str, install_key: str) -> None:
+    """Relay settings in the profile's ``.env`` (where a legacy push plugin reads them too) and the
+    plugin that finishes turns on request."""
+    plugin = home / "plugins" / TURNS_PLUGIN
+    plugin.mkdir()
+    (plugin / "plugin.yaml").write_text(f'name: {TURNS_PLUGIN}\nversion: "1.0.0"\ndescription: "Finishes test turns"\n')
+    (plugin / "__init__.py").write_text(TURNS_PLUGIN_SOURCE)
+    (home / "config.yaml").write_text(f"plugins:\n  enabled: [{PLUGIN_NAME}, {TURNS_PLUGIN}]\n")
+    (home / ".env").write_text(
+        f"ELNOX_MOBILE_PUSH_RELAY_URL={relay_url}\nELNOX_MOBILE_PUSH_INSTALL_KEY={install_key}\n")
+
+
+REAL_GATEWAY_LEGACY_DRIVER = r"""
+import http.server, json, os, shutil, sys, threading, time
+from pathlib import Path
+
+out_path, profile = sys.argv[1], sys.argv[2] or None
+root = Path(os.environ["ELNOX_HOME"])
+target = root if profile is None else root / "profiles" / profile
+CONNECTOR, OLD = "elnox-mobile-app-connector", "hermes-mobile-push"
+posts = []
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        posts.append((self.path, self.headers.get("User-Agent", ""), self.headers.get("Authorization", "")))
+        reply = b'{"status":"delivered","delivered":1}'
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+    def log_message(self, *args):
+        pass
+
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("MOBILE_TEST_RELAY_PORT") or 0)), Handler)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+from gateway.control_socket import query_gateway_control
+
+
+def status():
+    return query_gateway_control(root, "status", timeout=5.0) or {}
+
+
+def push_state():
+    key = "push" if profile is None else f"{profile}:push"
+    return ((status().get("platforms") or {}).get(key) or {}).get("state")
+
+
+def wait_until(ready, seconds):
+    deadline = time.monotonic() + seconds
+    while not ready() and time.monotonic() < deadline:
+        time.sleep(0.25)
+    return ready()
+
+
+def serving():
+    current = status()
+    return current.get("gateway_state") == "running" and (
+        profile is None or profile in (current.get("served_profiles") or []))
+
+
+if not wait_until(serving, 120):
+    raise SystemExit("gateway never came up: " + json.dumps(status()))
+time.sleep(2.0)  # past the startup platform pass
+
+from fastapi.testclient import TestClient
+import elnox_cli.web_server as server
+
+client = TestClient(server.app)
+client.__enter__()
+headers = {"Authorization": f"Bearer {server._SESSION_TOKEN}", "Host": "127.0.0.1"}
+url = "/api/plugins/elnox-mobile-app-connector/pair" + (f"?profile={profile}" if profile else "")
+paired = client.post(url, headers=headers, json={"relay_url": f"http://127.0.0.1:{srv.server_address[1]}"})
+wait_until(lambda: push_state() == "connected", 20)
+pushed = push_state()
+
+
+def reload(home):
+    # The gateway's own answer: the hooks each mobile plugin it loaded for *home* holds now.
+    answer = query_gateway_control(root, "reload-plugins", params={"home": str(home)}, timeout=60.0) or {}
+    hooks = {a.get("name"): sorted((a.get("activated_now") or {}).get("hooks") or [])
+             for a in answer.get("activations") or [] if a.get("name") in (CONNECTOR, OLD)}
+    return {"reloaded": answer.get("reloaded"), "hooks": hooks, "gateway_pid": status().get("answering_pid")}
+
+
+steps = {}
+turns = [0]
+
+
+def finish_turn(home):
+    # One finished turn inside the gateway, in *home*'s profile: who sent its notification to the
+    # relay, as "<plugin> <install key's first letter>" per /notify request.
+    turns[0] += 1
+    turn, box, seen = str(turns[0]), home / "mobile-test-turns", len(posts)
+    (box / "fire.tmp").write_text(turn)
+    (box / "fire.tmp").replace(box / "fire")
+    done = box / ("done-" + turn)
+    if not wait_until(done.exists, 30) or done.read_text() != "ok":
+        raise SystemExit("turn not finished: " + (done.read_text() if done.exists() else "no answer"))
+    wait_until(lambda: len(posts) > seen, 10)
+    time.sleep(1.5)  # anything a second plugin sends has arrived by now
+    return sorted(agent.split("/")[0] + " " + auth[len("Bearer "):][:1]
+                  for path, agent, auth in posts[seen:] if path == "/notify")
+
+
+def switch_on_legacy(home):
+    # What a released app does: it installs the legacy push plugin and switches it on.
+    old = home / "plugins" / OLD
+    old.mkdir(parents=True)
+    (old / "plugin.yaml").write_text(__OLD_PUSH_MANIFEST__, encoding="utf-8")
+    (old / "__init__.py").write_text(__OLD_PUSH_STUB__, encoding="utf-8")
+    config = home / "config.yaml"
+    listed = config.read_text(encoding="utf-8")
+    flow, item = f"enabled: [{CONNECTOR}, ", f"- {CONNECTOR}\n"
+    if flow in listed:
+        listed = listed.replace(flow, f"enabled: [{CONNECTOR}, {OLD}, ")
+    elif item in listed:  # Elnox wrote the selection back as a block list
+        indent = listed[:listed.index(item)].rsplit("\n", 1)[-1]
+        listed = listed.replace(item, item + indent + f"- {OLD}\n", 1)
+    else:
+        raise SystemExit("unexpected config.yaml: " + listed)
+    config.write_text(listed, encoding="utf-8")
+
+
+sends = {}
+steps["connector_alone"] = reload(target)
+sends["connector_alone"] = finish_turn(target)
+switch_on_legacy(target)
+steps["legacy_on"] = reload(target)
+sends["legacy_on"] = finish_turn(target)
+if profile:
+    steps["root_meanwhile"] = reload(root)
+    sends["root_meanwhile"] = finish_turn(root)
+# What the app's update does: it removes the legacy plugin's folder.
+shutil.rmtree(target / "plugins" / OLD)
+steps["legacy_removed"] = reload(target)
+sends["legacy_removed"] = finish_turn(target)
+if profile:
+    # The other way round: the legacy plugin lives in the root profile only.
+    switch_on_legacy(root)
+    steps["legacy_on_at_root"] = reload(root)
+    sends["root_with_legacy"] = finish_turn(root)
+    sends["profile_meanwhile"] = finish_turn(target)
+srv.shutdown()
+Path(out_path).write_text(json.dumps({"pair_status": paired.status_code, "push": pushed, "steps": steps, "sends": sends}))
+os._exit(0)
+"""
+
+
 def _free_port() -> int:
     import socket
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]
+
+
+@pytest.mark.skipif(not _hermes_available(), reason="needs a Elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(sys.platform == "win32", reason="drives a real gateway over its POSIX control socket")
+@pytest.mark.parametrize("profile", ["", "work"])
+def test_real_gateway_reload_hands_push_to_a_legacy_plugin_and_back_without_restart(tmp_path, profile):
+    """On a running gateway, a legacy push plugin that appears switched on sends the notifications
+    from the next ``reload-plugins`` on and this plugin stops; once its folder is removed and plugins
+    reload, this plugin sends again. The gateway never restarts, and under a multiplexed gateway
+    another profile's legacy plugin never quiets a profile (legacy in the named profile only, then
+    in the root profile only)."""
+    root = tmp_path / "home"
+    port = _free_port()
+    _sandbox_home(root)
+    _sandbox_turns(root, f"http://127.0.0.1:{port}", "r" * 43)
+    if profile:
+        _sandbox_home(root / "profiles" / profile)
+        _sandbox_turns(root / "profiles" / profile, f"http://127.0.0.1:{port}", "p" * 43)
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith(("HERMES_", "GATEWAY_")) and key not in ("TMPDIR", "TMP", "TEMP")}
+    # No default-plugin fetch at gateway start: it rewrites plugins.enabled under the driver's own edit.
+    env.update({"ELNOX_HOME": str(root), "HOME": str(tmp_path / "user"), "TMPDIR": str(tmp_path),
+                "PYTHONDONTWRITEBYTECODE": "1", "HERMES_DISABLE_LAZY_INSTALLS": "1"})
+    if profile:
+        env["GATEWAY_MULTIPLEX_PROFILES"] = "1"
+    (tmp_path / "user").mkdir()
+    log = (tmp_path / "gateway.log").open("w")
+    gateway = subprocess.Popen([sys.executable, "-m", "elnox_cli.main", "gateway", "run"],
+                               env={**env, "MOBILE_TEST_TURNS": "1"},
+                               cwd=tmp_path, stdout=log, stderr=subprocess.STDOUT)
+    try:
+        result_path = tmp_path / "result.json"
+        driver = (REAL_GATEWAY_LEGACY_DRIVER.replace("__OLD_PUSH_STUB__", repr(OLD_PUSH_STUB))
+                  .replace("__OLD_PUSH_MANIFEST__", repr(OLD_PUSH_MANIFEST)))
+        done = subprocess.run([sys.executable, "-c", driver, str(result_path), profile],
+                              env={**{k: v for k, v in env.items() if k != "GATEWAY_MULTIPLEX_PROFILES"},
+                                   "MOBILE_TEST_RELAY_PORT": str(port)},
+                              cwd=tmp_path, capture_output=True, text=True, timeout=240, check=False)
+        still_running = gateway.poll() is None
+    finally:
+        gateway.terminate()
+        try:
+            gateway.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            gateway.kill()
+            gateway.wait(timeout=10)
+        log.close()
+    gateway_log = (tmp_path / "gateway.log").read_text(errors="replace")[-2000:]
+    assert done.returncode == 0 and result_path.exists(), done.stderr[-2000:] + gateway_log
+    out = json.loads(result_path.read_text())
+    steps, sends = out["steps"], out["sends"]
+    assert all(step["reloaded"] is True for step in steps.values()), out
+    # Who sent each finished turn's notification: "<plugin> <first letter of the profile's install key>".
+    key = "p" if profile else "r"
+    this_plugin, legacy = [f"{PLUGIN_NAME} {key}"], [f"hermes-mobile-push {key}"]
+    assert sends["connector_alone"] == this_plugin, out
+    # The legacy plugin is on and loaded: it sends, this plugin does not, though both hold the hooks.
+    assert "post_llm_call" in steps["legacy_on"]["hooks"][PLUGIN_NAME], out
+    assert sends["legacy_on"] == legacy, out
+    # Its folder is gone: this plugin sends again.
+    assert sends["legacy_removed"] == this_plugin, out
+    if profile:
+        # The legacy plugin lived in the named profile only: the root profile's turns were this plugin's.
+        assert sends["root_meanwhile"] == [f"{PLUGIN_NAME} r"], out
+        # Then in the root profile only: the named profile's turns stay this plugin's.
+        assert sends["root_with_legacy"] == ["hermes-mobile-push r"], out
+        assert sends["profile_meanwhile"] == this_plugin, out
+    # One gateway process answered throughout.
+    assert still_running and len({step["gateway_pid"] for step in steps.values()}) == 1, out
+    assert steps["connector_alone"]["gateway_pid"] == gateway.pid, out
+
+
+@pytest.mark.skipif(not _hermes_available(), reason="needs a Elnox checkout on PYTHONPATH (run on the test server)")
+def test_real_hermes_pair_notifies_next_to_a_loaded_legacy_push_plugin_without_relay_settings(tmp_path):
+    """A legacy push plugin that is on and loaded, with no relay settings of its own: a phone paired
+    through this plugin's ``/pair`` still gets the finished turn's notification, from this plugin."""
+    home = tmp_path / "home"
+    old = home / "plugins" / "hermes-mobile-push"
+    old.mkdir(parents=True)
+    (old / "plugin.yaml").write_text(OLD_PUSH_MANIFEST)
+    (old / "__init__.py").write_text(OLD_PUSH_STUB)
+    (home / "config.yaml").write_text(f"plugins:\n  enabled: [{PLUGIN_NAME}, hermes-mobile-push]\n")
+    (home / ".env").write_text("")
+    shutil.copytree(ROOT, home / "plugins" / PLUGIN_NAME, ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    env = {**os.environ, "ELNOX_HOME": str(home), "PYTHONDONTWRITEBYTECODE": "1"}
+    env.pop("ELNOX_MOBILE_PUSH_RELAY_URL", None)
+    env.pop("ELNOX_MOBILE_PUSH_INSTALL_KEY", None)
+    result_path = tmp_path / "result.json"
+    done = subprocess.run([sys.executable, "-c", REAL_HERMES_DRIVER, str(result_path)], env=env, cwd=tmp_path,
+                          capture_output=True, text=True, timeout=180, check=False)
+    assert done.returncode == 0 and result_path.exists(), done.stderr[-2000:]
+    out = json.loads(result_path.read_text())
+    assert out["get_after"]["paired"] is True
+    assert out["hook_delivered"] is True, out
+    assert out["recorded_count"] == 1 and out["recorded_auth_matches"] is True, out
 
 
 @pytest.mark.parametrize("name,status", [
@@ -1327,7 +1692,7 @@ def _free_port() -> int:
     ("work.x", 400), ("wörk", 400), ("wo\nrk", 400), ("", 400),
 ])
 def test_without_hermes_constants_profile_names_follow_the_fallback_rule(monkeypatch, tmp_path, name, status):
-    """Outside elnox the /pair routes check a profile name with their own copy of elnox' rule
+    """Outside Elnox the /pair routes check a profile name with their own copy of Elnox' rule
     (lowercase letter or digit first, then up to 63 of [a-z0-9_-]) before touching the disk."""
     from fastapi import HTTPException
     monkeypatch.setitem(sys.modules, "elnox_constants", None)  # import fails: the fallback path
@@ -1347,14 +1712,14 @@ def test_profile_name_handles_default_root_under_profiles_parent_and_symlinks(mo
     """_profile_name delegates to elnox_constants (so a default root under a directory named
     'profiles' stays 'default', and symlinks/relative paths to named profiles resolve to their name)."""
     profiles_parent = tmp_path / "profiles"
-    default_root = profiles_parent / ".elnox"
+    default_root = profiles_parent / ".hermes"
     work_home = default_root / "profiles" / "work"
     work_home.mkdir(parents=True)
     monkeypatch.setenv("HOME", str(profiles_parent))
     monkeypatch.setenv("USERPROFILE", str(profiles_parent))
     monkeypatch.setenv("ELNOX_HOME", str(default_root))
     api = load_dashboard_api("hermes_mobile_pair_api_profile_names").pair_api
-    # Works both with elnox_constants (when elnox is on PYTHONPATH) and on the fallback path.
+    # Works both with elnox_constants (when Elnox is on PYTHONPATH) and on the fallback path.
     work_link = tmp_path / "work-link"
     try:
         work_link.symlink_to(work_home)

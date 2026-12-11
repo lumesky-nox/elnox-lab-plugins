@@ -1,7 +1,7 @@
 [project]
 name = "elnox-elevenlabs-music"
 version = "1.0.1"
-description = "ElevenLabs Music tools for elnox agent"
+description = "ElevenLabs Music tools for Elnox Agent (official plugin)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -11,4 +11,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/elevenlabs-music"
+Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/elevenlabs-music"

@@ -25,7 +25,7 @@ import pytest
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(autouse=True)
-def _isolate_elnox_home(tmp_path, monkeypatch):
+def _isolate_hermes_home(tmp_path, monkeypatch):
     """Redirect ELNOX_HOME to a temp directory. The env var only: patching
     ``elnox_constants.get_elnox_home`` would leak into every core module that first imports the
     name during the test (``from elnox_constants import get_elnox_home``)."""
@@ -763,7 +763,7 @@ class TestMCPToolParameterCoercion:
 
 class TestE2EMessagesSend:
     def test_send_dispatches_to_current_sender(self, fake_mcp_server, _event_loop, monkeypatch):
-        outbound_send = pytest.importorskip("gateway.outbound.send", reason="requires the current elnox sender layout")
+        outbound_send = pytest.importorskip("gateway.outbound.send", reason="requires the current Elnox sender layout")
 
         sender = MagicMock(return_value='{"success": true}')
         monkeypatch.setattr(outbound_send, "send_message_tool", sender)

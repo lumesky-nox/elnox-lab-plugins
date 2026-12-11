@@ -31,7 +31,7 @@ def pinned(monkeypatch, payload):
 
 
 def test_download_once_then_cache_and_refetch_tampered_copy(tmp_path, monkeypatch):
-    monkeypatch.delenv('ELNOX_SECURITY_OSV_SCANNER', raising=False)
+    monkeypatch.delenv('HERMES_SECURITY_OSV_SCANNER', raising=False)
     opener, calls = pinned(monkeypatch, b'scanner-bytes')
     path, info = osv.ensure_scanner(tmp_path, opener=opener, key=('testos', 'amd64'))
     assert info['source'] == 'downloaded' and path.read_bytes() == b'scanner-bytes'
@@ -43,7 +43,7 @@ def test_download_once_then_cache_and_refetch_tampered_copy(tmp_path, monkeypatc
 
 
 def test_hash_mismatch_is_never_kept(tmp_path, monkeypatch):
-    monkeypatch.delenv('ELNOX_SECURITY_OSV_SCANNER', raising=False)
+    monkeypatch.delenv('HERMES_SECURITY_OSV_SCANNER', raising=False)
     opener, _ = pinned(monkeypatch, b'expected')
     monkeypatch.setitem(osv.BINARIES, ('testos', 'amd64'), ('osv-scanner_test', hashlib.sha256(b'other').hexdigest()))
     with pytest.raises(osv.ScannerUnavailable, match='hash check'):
@@ -109,21 +109,21 @@ def test_runtime_declarations_and_end_of_life(tmp_path):
 def test_turned_off_by_environment_or_option(tmp_path, monkeypatch):
     args = dict(root=tmp_path, inventory=[], data_dir=tmp_path, work_dir=tmp_path / 'w', read=lambda p: None)
     assert dependencies.check_dependencies(**args)['status'] == 'disabled'   # conftest sets the env var
-    monkeypatch.delenv('ELNOX_SECURITY_DEPENDENCY_CHECK')
+    monkeypatch.delenv('HERMES_SECURITY_DEPENDENCY_CHECK')
     assert dependencies.check_dependencies(enabled=False, **args)['reason'] == 'turned off for this scan'
 
 
 def test_unavailable_scanner_is_not_run_never_clean(tmp_path, monkeypatch):
-    monkeypatch.delenv('ELNOX_SECURITY_DEPENDENCY_CHECK')
-    monkeypatch.setenv('ELNOX_SECURITY_OSV_SCANNER', str(tmp_path / 'missing.exe'))
+    monkeypatch.delenv('HERMES_SECURITY_DEPENDENCY_CHECK')
+    monkeypatch.setenv('HERMES_SECURITY_OSV_SCANNER', str(tmp_path / 'missing.exe'))
     receipt = dependencies.check_dependencies(root=tmp_path, inventory=[], data_dir=tmp_path, work_dir=tmp_path / 'w',
                                               read=lambda p: None, opener=lambda *a, **k: (_ for _ in ()).throw(OSError('offline')))
-    assert receipt['status'] == 'not_run' and 'ELNOX_SECURITY_OSV_SCANNER' in receipt['reason']
+    assert receipt['status'] == 'not_run' and 'HERMES_SECURITY_OSV_SCANNER' in receipt['reason']
     assert dependencies.describe(receipt).startswith('Dependency check did not run')
 
 
 def test_a_scope_without_manifests_is_not_reported_clean(tmp_path, monkeypatch):
-    monkeypatch.delenv('ELNOX_SECURITY_DEPENDENCY_CHECK')
+    monkeypatch.delenv('HERMES_SECURITY_DEPENDENCY_CHECK')
     monkeypatch.setattr(osv, 'ensure_scanner', lambda data_dir, opener=None: ('osv', {'source': 'cached'}))
     monkeypatch.setattr(osv, 'run_scanner', lambda exe, root, work: (report_for(tmp_path), {'exitCode': 1}))
     receipt = dependencies.check_dependencies(root=tmp_path, inventory=[{'path': 'tools/a.py'}], data_dir=tmp_path,
@@ -192,7 +192,7 @@ def area_leads(service, scan_id):
 
 
 def test_background_check_answers_at_once_and_holds_review_until_leads_are_saved(tmp_path, monkeypatch):
-    monkeypatch.delenv('ELNOX_SECURITY_DEPENDENCY_CHECK')
+    monkeypatch.delenv('HERMES_SECURITY_DEPENDENCY_CHECK')
     release = threading.Event()
 
     def slow(**kwargs):
@@ -214,7 +214,7 @@ def test_background_check_answers_at_once_and_holds_review_until_leads_are_saved
 
 
 def test_a_check_lost_to_a_gateway_restart_runs_again_on_the_next_read(tmp_path, monkeypatch):
-    monkeypatch.delenv('ELNOX_SECURITY_DEPENDENCY_CHECK')
+    monkeypatch.delenv('HERMES_SECURITY_DEPENDENCY_CHECK')
     calls = []
 
     def check(**kwargs):
@@ -232,7 +232,7 @@ def test_a_check_lost_to_a_gateway_restart_runs_again_on_the_next_read(tmp_path,
 
 
 def test_a_crashed_background_check_is_recorded_not_run_and_review_goes_on(tmp_path, monkeypatch):
-    monkeypatch.delenv('ELNOX_SECURITY_DEPENDENCY_CHECK')
+    monkeypatch.delenv('HERMES_SECURITY_DEPENDENCY_CHECK')
 
     def broken(**kwargs):
         raise RuntimeError('boom')

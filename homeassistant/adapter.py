@@ -2,7 +2,7 @@
 or cross-platform delivery (``deliver``/``deliver_mode`` per entity/domain).
 
 Requires aiohttp, HASS_TOKEN (Long-Lived Access Token) and HASS_URL (default http://homeassistant.local:8123).
-Lives in the standalone ``homeassistant`` plugin (moved out of hermes-agent core); registration
+Lives in the standalone ``hermes-homeassistant`` plugin (moved out of hermes-agent core); registration
 lives in the package ``__init__``.
 """
 
@@ -39,7 +39,7 @@ from .tools import url_scheme_problem
 logger = logging.getLogger(__name__)
 
 # Title of the persistent notification outbound replies are posted as.
-NOTIFICATION_TITLE = "elnox agent"
+NOTIFICATION_TITLE = "Elnox Agent"
 # A notify service name (``notify.<name>``): the form cron delivery targets take.
 _NOTIFY_SERVICE = re.compile(r"[a-z0-9_]+")
 
@@ -452,7 +452,7 @@ class HomeAssistantAdapter(BasePlatformAdapter):
         missing = _missing_gateway_internals(getattr(self, "gateway_runner", None))
         if missing:
             logger.warning(
-                "[%s] This elnox core lacks gateway internals that cross-platform deliver uses (%s); "
+                "[%s] This Elnox core lacks gateway internals that cross-platform deliver uses (%s); "
                 "deliver falls back to the Home Assistant notification until the plugin is updated",
                 self.name, ", ".join(missing),
             )
@@ -1132,8 +1132,8 @@ class HomeAssistantAdapter(BasePlatformAdapter):
                 metadata={
                     "gateway_session_key": entry.session_key,
                     "gateway_session_id": entry.session_id,
-                    "elnox_cross_platform_delivery": True,
-                    "elnox_ha_entity_id": entity_id,
+                    "hermes_cross_platform_delivery": True,
+                    "hermes_ha_entity_id": entity_id,
                 },
             )
             await admit_internal_event(adapter, synth_event)

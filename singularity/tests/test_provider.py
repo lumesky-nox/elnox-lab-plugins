@@ -27,8 +27,8 @@ def test_classification_matches_the_former_built_in():
     assert p.env_description == "a Singularity container (Linux)"
 
 
-def test_config_yaml_image_wins_over_the_env_var(_elnox_home, monkeypatch):
-    _write_config(_elnox_home, "terminal:\n  singularity_image: docker://ubuntu:24.04\n")
+def test_config_yaml_image_wins_over_the_env_var(_hermes_home, monkeypatch):
+    _write_config(_hermes_home, "terminal:\n  singularity_image: docker://ubuntu:24.04\n")
     monkeypatch.setenv("TERMINAL_SINGULARITY_IMAGE", "docker://alpine:3")
     assert resolve_image(None) == "docker://ubuntu:24.04"
 
@@ -39,14 +39,14 @@ def test_env_var_image_when_config_has_none(monkeypatch):
     assert resolve_image("") == "/images/tools.sif"
 
 
-def test_default_requires_an_explicit_image(monkeypatch):
+def test_default_is_hermes_sandbox_image(monkeypatch):
+    from elnox_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
     monkeypatch.setattr(provider_mod, "_terminal_config", dict)
-    with pytest.raises(ValueError, match="requires an image"):
-        resolve_image(None)
+    assert resolve_image(None) == f"docker://{DEFAULT_SANDBOX_IMAGE}"
 
 
-def test_per_task_override_wins(_elnox_home):
-    _write_config(_elnox_home, "terminal:\n  singularity_image: docker://ubuntu:24.04\n")
+def test_per_task_override_wins(_hermes_home):
+    _write_config(_hermes_home, "terminal:\n  singularity_image: docker://ubuntu:24.04\n")
     assert resolve_image("docker://python:3.12") == "docker://python:3.12"
 
 
@@ -87,8 +87,6 @@ def test_requirements_and_probe_follow_the_binary(monkeypatch):
     assert p.doctor_checks()[0][0] is False
     monkeypatch.setattr(provider_mod.shutil, "which", lambda name: f"/usr/bin/{name}" if name == "apptainer" else None)
     monkeypatch.setattr(provider_mod.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0))
-    assert p.probe()[0] == "needs_setup"
-    monkeypatch.setattr(provider_mod, "configured_image", lambda: "/images/tools.sif")
     assert p.is_available() and p.check_requirements({}) and p.probe() == ("ready", "")
     monkeypatch.setattr(provider_mod.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1))
     assert not p.check_requirements({})

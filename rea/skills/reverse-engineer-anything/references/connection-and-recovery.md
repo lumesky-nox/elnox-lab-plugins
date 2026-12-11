@@ -9,9 +9,9 @@ operation and the next useful step; after repair, continue the investigation.
 | Observation | Meaning and next step |
 | --- | --- |
 | `tool_search` finds no REA tools | The plugin is disabled or the server failed to start. Ask the user to run `elnox plugins list` (the `rea` row must say enabled), then start a new session; a `mcp_servers.rea` entry in `config.yaml` replaces the plugin's server. Inspect whether it is an accidental setup-generated duplicate or an intentional engine configuration before proposing changes; preserve deliberate user settings. Do not run `rea setup`. |
-| The server fails to start | REA runs through `npx -y rea-agents@6.7.0 mcp` and needs Node.js 22.19+, 24.11+ or 26+ (not 23 or 25) with `npx` on PATH. The first start downloads the package into npm's cache. Check `node --version` and `npx --version` in the shell elnox uses. |
+| The server fails to start | REA runs through `npx -y rea-agents@6.7.0 mcp` and needs Node.js 22.19+, 24.11+ or 26+ (not 23 or 25) with `npx` on PATH. The first start downloads the package into npm's cache. Check `node --version` and `npx --version` in the shell Elnox uses. |
 | REA returns `provider_unavailable` or an unavailable tool entry | Read that operation's provider diagnostics or `binary_session.result.tool_availability`. Expand each group's tool names and inherit the shared client requirements unless a group overrides them. Use the operation's availability, reason and remediation; resolve only the prerequisite the task needs. A complete tool catalog does not mean every operation is available. |
-| A call is refused by elnox | elnox policy (a disabled toolset, a cron run, a profile restriction) blocked it before REA ran. Report it; do not retry the same call. |
+| A call is refused by Elnox | Elnox policy (a disabled toolset, a cron run, a profile restriction) blocked it before REA ran. Report it; do not retry the same call. |
 
 Static JavaScript and ordinary ZIP inventory need neither Hopper nor Ghidra.
 HAR inspection is offline and does not require a live browser. Native
@@ -25,18 +25,18 @@ such; only actual REA output supplies REA Evidence.
 
 ## Supply native engine locations explicitly
 
-elnox filters arbitrary inherited environment variables before launching MCP
+Elnox filters arbitrary inherited environment variables before launching MCP
 servers. Exporting `GHIDRA_INSTALL_DIR` in the shell alone is not sufficient for
 this pinned REA build. The plugin forwards `GHIDRA_INSTALL_DIR`, `JAVA_HOME`,
 `REA_ANALYSIS_PROVIDER`, `REA_KUNA_COMMAND`, `REA_TSHARK_COMMAND`,
 `REA_CAPINFOS_COMMAND`, `REA_SIGROK_COMMAND`, `REA_WABT_BIN_DIRECTORY` and
-`REA_PWNTOOLS_PYTHON` when elnox itself has them: in `~/.elnox/.env` (or the
+`REA_PWNTOOLS_PYTHON` when Elnox itself has them: in `~/.elnox/.env` (or the
 profile's `.env`) or in the environment the gateway starts from. An unset one
 is left out. After the user adds one, a new session restarts the server. Do not
-weaken elnox's environment filter.
+weaken Elnox' environment filter.
 
 To pin values per machine instead, set a complete native `mcp_servers.rea`
-entry with the normal elnox configuration interface. This is an intentional
+entry with the normal Elnox configuration interface. This is an intentional
 override, not the duplicate registration made by `rea setup`:
 
 ```yaml
@@ -64,13 +64,13 @@ only validates the target; repeated opens do not make analysis faster. Keep one
 session for related questions and explain the initial wait before starting it.
 
 This plugin sets `REA_GHIDRA_STARTUP_TIMEOUT_MS` to `900000` in its server
-environment and declares a 1000-second elnox call deadline for REA, so a large
+environment and declares a 1000-second Elnox call deadline for REA, so a large
 executable's first native query can run past the normal 300-second MCP tool
 deadline. A query that still runs past 1000 seconds times out; explain the
 limit, and offer a native `mcp_servers.rea` entry with a larger `timeout` only
 if the user wants to wait longer.
 
-Distinguish REA's structured `provider_timeout` from a Hermes/client timeout.
+Distinguish REA's structured `provider_timeout` from a Elnox/client timeout.
 The client deadline must exceed the backend startup deadline so the backend can
 finish and return its result. If a user's same-name `mcp_servers.rea` entry
 replaces the plugin configuration, it must retain the pinned launch command,

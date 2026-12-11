@@ -29,7 +29,7 @@ def sender(monkeypatch):
 def home(tmp_path, monkeypatch):
     path = tmp_path / "profile with spaces"
     path.mkdir()
-    monkeypatch.setattr(bridge, "_elnox_home", lambda: path)
+    monkeypatch.setattr(bridge, "_hermes_home", lambda: path)
     return path
 
 

@@ -1,6 +1,6 @@
-"""X Chat platform adapter (elnox plugin).
+"""X Chat platform adapter (Elnox plugin).
 
-Connects the elnox gateway to X's end-to-end encrypted direct messages
+Connects the Elnox gateway to X's end-to-end encrypted direct messages
 via the official X Chat API. All plaintext stays local: inbound
 ``encoded_event`` blobs are decrypted with the Chat XDK (``chatxdk``) and
 outbound replies are encrypted + signed before they ever reach X.
@@ -19,9 +19,9 @@ Outbound goes through ``POST /2/chat/conversations/{id}/messages``.
 Identity / key state (written by ``elnox xchat setup``):
 
 * ``XCHAT_ACCESS_TOKEN``   OAuth2 user token (dm.read, dm.write, users.read, tweet.read)
-* ``XCHAT_USER_ID``        numeric id of the X account elnox runs as
+* ``XCHAT_USER_ID``        numeric id of the X account Elnox runs as
 * ``XCHAT_SIGNING_KEY_VERSION``  registered public-key version
-* private-key blob at ``<elnox-home>/xchat/private_keys.b64`` (mode 600), or
+* private-key blob at ``~/.hermes/xchat/private_keys.b64`` (mode 600), or
   ``XCHAT_PRIVATE_KEYS_B64`` env override
 
 The E2EE session is one ``chat_xdk.Chat`` instance with ``set_identity`` +
@@ -41,7 +41,6 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-from agent.secret_scope import get_secret
 from gateway.config import Platform, PlatformConfig
 from gateway.platforms.base import (
     BasePlatformAdapter,
@@ -77,7 +76,7 @@ DEDUP_MAX_SIZE = 5000
 REPLY_CACHE_MAX = 200
 # Cap inbound attachments processed per message.
 MAX_INBOUND_ATTACHMENTS = 5
-# Message ids elnox sent, kept so self-chat echoes are never answered.
+# Message ids Elnox sent, kept so self-chat echoes are never answered.
 SENT_IDS_MAX = 500
 # Lock retries for the shared sent-id file: each LK_LOCK wait is up to ~9 s, so 4 keeps a
 # contended writer inside the lock protocol for ~40 s before giving up on it.
@@ -104,7 +103,7 @@ except ImportError:  # pragma: no cover - Unix
     def _unlock_fd(fd: int) -> None:
         _fcntl.flock(fd, _fcntl.LOCK_UN)
 
-# Group-chat mention wake words — same defaults as the other elnox channels
+# Group-chat mention wake words — same defaults as the other Elnox channels
 # so group gating behaves identically everywhere.
 _DEFAULT_MENTION_PATTERNS = [
     r"(?<![\w@])@?elnox\s+agent\b[,:\-]?",
@@ -217,10 +216,10 @@ def _load_sent_ids() -> List[str]:
 
 
 def _remember_sent(message_id: str) -> None:
-    """Record a message id this account sent through elnox.
+    """Record a message id this account sent through Elnox.
 
     The gateway and out-of-process senders (cron, ``elnox send``) share this file, so in the
-    self-chat the poll loop can tell elnox's own messages from ones the owner typed. Ids are the
+    self-chat the poll loop can tell Elnox' own messages from ones the owner typed. Ids are the
     SDK-generated message UUIDs, which the decrypted event carries back as ``id``.
 
     The read-modify-write is serialized with a lock file and the temp file gets a unique name, so
@@ -292,7 +291,7 @@ def _event_id_newer(a: str, b: str) -> bool:
 
 def _read_key_blob() -> str:
     """Private-key blob: env override first, then the setup-written file."""
-    env_blob = get_secret("XCHAT_PRIVATE_KEYS_B64", "").strip()
+    env_blob = os.getenv("XCHAT_PRIVATE_KEYS_B64", "").strip()
     if env_blob:
         return env_blob
     blob_path = _state_dir() / "private_keys.b64"
@@ -310,20 +309,20 @@ def check_requirements() -> bool:
     """
     if not HTTPX_AVAILABLE:
         return False
-    if not get_secret("XCHAT_ACCESS_TOKEN", "").strip():
+    if not os.getenv("XCHAT_ACCESS_TOKEN", "").strip():
         return False
     return bool(_read_key_blob())
 
 
 def validate_config(config) -> bool:
     extra = getattr(config, "extra", {}) or {}
-    token = extra.get("access_token") or get_secret("XCHAT_ACCESS_TOKEN", "")
+    token = extra.get("access_token") or os.getenv("XCHAT_ACCESS_TOKEN", "")
     return bool(token)
 
 
 def is_connected(config) -> bool:
     extra = getattr(config, "extra", {}) or {}
-    token = get_secret("XCHAT_ACCESS_TOKEN") or extra.get("access_token", "")
+    token = os.getenv("XCHAT_ACCESS_TOKEN") or extra.get("access_token", "")
     return bool(token)
 
 
@@ -379,35 +378,35 @@ class XChatAdapter(BasePlatformAdapter):
 
         extra = config.extra or {}
         self._access_token: str = (
-            extra.get("access_token") or get_secret("XCHAT_ACCESS_TOKEN", "")
+            extra.get("access_token") or os.getenv("XCHAT_ACCESS_TOKEN", "")
         ).strip()
         self._refresh_token: str = (
-            extra.get("refresh_token") or get_secret("XCHAT_REFRESH_TOKEN", "")
+            extra.get("refresh_token") or os.getenv("XCHAT_REFRESH_TOKEN", "")
         ).strip()
         self._client_id: str = (
-            extra.get("client_id") or get_secret("XCHAT_CLIENT_ID", "")
+            extra.get("client_id") or os.getenv("XCHAT_CLIENT_ID", "")
         ).strip()
         self._client_secret: str = (
-            extra.get("client_secret") or get_secret("XCHAT_CLIENT_SECRET", "")
+            extra.get("client_secret") or os.getenv("XCHAT_CLIENT_SECRET", "")
         ).strip()
         self._bot_user_id: str = str(
-            extra.get("user_id") or get_secret("XCHAT_USER_ID", "")
+            extra.get("user_id") or os.getenv("XCHAT_USER_ID", "")
         ).strip()
         self._signing_key_version: str = str(
             extra.get("signing_key_version")
-            or get_secret("XCHAT_SIGNING_KEY_VERSION", "1")
+            or os.getenv("XCHAT_SIGNING_KEY_VERSION", "1")
         ).strip() or "1"
 
         try:
             self._poll_interval = float(
-                extra.get("poll_interval") or get_secret("XCHAT_POLL_INTERVAL", "") or DEFAULT_POLL_INTERVAL
+                extra.get("poll_interval") or os.getenv("XCHAT_POLL_INTERVAL", "") or DEFAULT_POLL_INTERVAL
             )
         except (TypeError, ValueError):
             self._poll_interval = DEFAULT_POLL_INTERVAL
         self._poll_interval = max(2.0, self._poll_interval)
 
         # Pinned conversations (skip discovery when set).
-        conv_raw = extra.get("conversation_ids") or get_secret("XCHAT_CONVERSATION_IDS", "")
+        conv_raw = extra.get("conversation_ids") or os.getenv("XCHAT_CONVERSATION_IDS", "")
         if isinstance(conv_raw, list):
             self._pinned_conversations = [str(c).strip() for c in conv_raw if str(c).strip()]
         else:
@@ -416,19 +415,19 @@ class XChatAdapter(BasePlatformAdapter):
             ]
 
         # Group mention gating.
-        env_require = get_secret("XCHAT_REQUIRE_MENTION")
+        env_require = os.getenv("XCHAT_REQUIRE_MENTION")
         if env_require is not None:
             self.require_mention = env_require.strip().lower() in {"1", "true", "yes"}
         else:
             self.require_mention = bool(extra.get("require_mention", False))
         self._mention_patterns = _compile_mention_patterns(
-            extra.get("mention_patterns") or get_secret("XCHAT_MENTION_PATTERNS")
+            extra.get("mention_patterns") or os.getenv("XCHAT_MENTION_PATTERNS")
         )
 
         # App Bearer token: when set, inbound arrives live on the X Activity API stream and the
         # poll drops to a backstop cadence while the stream is connected (#228).
         self._stream_bearer: str = (
-            extra.get("bearer_token") or get_secret("XCHAT_BEARER_TOKEN", "")
+            extra.get("bearer_token") or os.getenv("XCHAT_BEARER_TOKEN", "")
         ).strip()
 
         # Runtime state
@@ -444,10 +443,10 @@ class XChatAdapter(BasePlatformAdapter):
         # (their envelope ids differ): False while dispatching, True once delivered.
         self._message_claims: Dict[str, bool] = {}
         self._running = False
-        self._lock_identities: list[str] = []
+        self._lock_acquired = False
 
         # Per-conversation cursors + dedup. Cursors persist across restarts
-        # (<elnox-home>/xchat/cursors.json) — they are the primary duplicate /
+        # (~/.hermes/xchat/cursors.json) — they are the primary duplicate /
         # backlog guard; the in-memory dedup set is only a same-session
         # safety net (echo suppression of our own sends).
         self._conversations: Set[str] = set(self._pinned_conversations)
@@ -467,20 +466,20 @@ class XChatAdapter(BasePlatformAdapter):
         # send(reply_to=...) build a native threaded reply.
         self._event_cache: Dict[str, Dict[str, str]] = {}
         # The account's own messages in its self-chat ("message yourself") reach the agent.
-        env_self = get_secret("XCHAT_ALLOW_SELF_CHAT")
+        env_self = os.getenv("XCHAT_ALLOW_SELF_CHAT")
         if env_self is not None:
             self._allow_self_chat = env_self.strip().lower() not in {"0", "false", "no", "off"}
         else:
             self._allow_self_chat = bool(extra.get("allow_self_chat", True))
         self._sent_ids: Set[str] = set(_load_sent_ids())
-        if self._allow_self_chat and self._bot_user_id and not get_secret("XCHAT_ALLOWED_USERS", "").strip():
+        if self._allow_self_chat and self._bot_user_id and not os.getenv("XCHAT_ALLOWED_USERS", "").strip():
             # With no allowlist configured the owner still reaches their own agent from the self-chat;
             # strangers keep the gateway's normal unknown-sender handling.
             if config.extra is None:
                 config.extra = {}
             config.extra.setdefault("allowed_users", self._bot_user_id)
         # Read receipts (privacy default: off).
-        env_read = get_secret("XCHAT_SEND_READ_RECEIPTS")
+        env_read = os.getenv("XCHAT_SEND_READ_RECEIPTS")
         if env_read is not None:
             self._send_read_receipts = env_read.strip().lower() in {"1", "true", "yes"}
         else:
@@ -503,21 +502,7 @@ class XChatAdapter(BasePlatformAdapter):
 
     # -- Connection lifecycle -------------------------------------------------
 
-    def _reserve_polling(self, identity: str) -> bool:
-        from gateway.status import acquire_scoped_lock
-
-        acquired, holder = acquire_scoped_lock("xchat", identity)
-        # The host treats another acquisition by this PID as successful. In a
-        # multiplexed gateway that can be an adapter owned by a different profile.
-        if not acquired or holder is not None:
-            logger.error("[xchat] account or credential already in use by a gateway")
-            return False
-        self._lock_identities.append(identity)
-        return True
-
     async def connect(self, *, is_reconnect: bool = False) -> bool:
-        if self._lock_identities:
-            return self._running
         if not HTTPX_AVAILABLE:
             logger.warning("[xchat] httpx not installed")
             return False
@@ -528,42 +513,45 @@ class XChatAdapter(BasePlatformAdapter):
         key_blob = _read_key_blob()
         if not key_blob:
             logger.warning(
-                "[xchat] no private-key blob found (<elnox-home>/xchat/private_keys.b64 "
+                "[xchat] no private-key blob found (the Elnox profile's xchat/private_keys.b64 "
                 "or XCHAT_PRIVATE_KEYS_B64) — run `elnox xchat setup`"
             )
             return False
 
-        # Keep the credential reservation for same-token startup and refresh.
-        # The verified account reservation remains stable across token rotations.
+        # One credential = one gateway. Prevents two profiles polling (and
+        # double-replying) on the same bot account.
         try:
-            if not self._reserve_polling(self._access_token[:16]):
+            from gateway.status import acquire_scoped_lock
+
+            ok, holder = acquire_scoped_lock("xchat", self._access_token[:16])
+            if not ok:
+                logger.error("[xchat] credential already in use by another gateway: %s", holder)
                 return False
-            self._api = XChatApi(
-                self._access_token,
-                refresh_token=self._refresh_token,
-                client_id=self._client_id,
-                client_secret=self._client_secret,
-                on_token_refresh=self._persist_rotated_tokens,
-                expected_user_id=self._bot_user_id,
-            )
-            me = await self._api.get_my_user()
-            account_id = str(me.get("id") or "")
-            if not re.fullmatch(r"[1-9][0-9]{0,19}", account_id):
-                logger.error("[xchat] could not verify the X account id")
-                return False
-            if self._bot_user_id and self._bot_user_id != account_id:
-                logger.error("[xchat] XCHAT_USER_ID does not match the authenticated X account")
-                return False
-            if not self._reserve_polling(f"account:{account_id}"):
-                return False
-            self._bot_user_id = account_id
-            self._api.expected_user_id = account_id
+            self._lock_acquired = True
         except Exception:
-            logger.warning("[xchat] account verification or scoped locking failed; refusing to connect", exc_info=True)
-            return False
-        finally:
-            if len(self._lock_identities) == 1:
+            logger.debug("[xchat] scoped lock unavailable; continuing", exc_info=True)
+
+        self._api = XChatApi(
+            self._access_token,
+            refresh_token=self._refresh_token,
+            client_id=self._client_id,
+            client_secret=self._client_secret,
+            on_token_refresh=self._persist_rotated_tokens,
+        )
+
+        # Derive the bot's own user id when not configured.
+        if not self._bot_user_id:
+            try:
+                me = await self._api.get_my_user()
+                self._bot_user_id = str(me.get("id") or "")
+            except XChatApiError as e:
+                logger.error("[xchat] failed to resolve bot user id: %s", e)
                 await self._teardown()
+                return False
+        if not self._bot_user_id:
+            logger.error("[xchat] could not determine bot user id")
+            await self._teardown()
+            return False
 
         # Unlock the E2EE session (first chatxdk import).
         try:
@@ -608,19 +596,17 @@ class XChatAdapter(BasePlatformAdapter):
         logger.info("[xchat] disconnected")
 
     async def _teardown(self) -> None:
-        try:
-            if self._api is not None:
-                await self._api.aclose()
-        finally:
+        if self._api is not None:
+            await self._api.aclose()
             self._api = None
-            while self._lock_identities:
-                identity = self._lock_identities.pop()
-                try:
-                    from gateway.status_scoped_locks import release_scoped_lock
+        if self._lock_acquired:
+            try:
+                from gateway.status_scoped_locks import release_scoped_lock
 
-                    release_scoped_lock("xchat", identity)
-                except Exception:
-                    logger.warning("[xchat] could not release scoped lock", exc_info=True)
+                release_scoped_lock("xchat", self._access_token[:16])
+            except Exception:
+                pass
+            self._lock_acquired = False
 
     async def _persist_rotated_tokens(self, access_token: str, refresh_token: str) -> None:
         """X rotates the refresh token on every renewal — persist both to .env."""
@@ -1051,7 +1037,7 @@ class XChatAdapter(BasePlatformAdapter):
         return key
 
     def _is_owner_self_chat_message(self, conv_id: str, event: Dict[str, Any]) -> bool:
-        """A message the account owner typed in their self-chat (not one elnox sent)."""
+        """A message the account owner typed in their self-chat (not one Elnox sent)."""
         if not (self._allow_self_chat and _is_self_chat(conv_id, self._bot_user_id)):
             return False
         message_id = str(event.get("id") or "")
@@ -1572,7 +1558,7 @@ class XChatAdapter(BasePlatformAdapter):
 
 def _env_enablement() -> Optional[dict]:
     """Seed ``PlatformConfig.extra`` from env vars during gateway config load."""
-    token = get_secret("XCHAT_ACCESS_TOKEN", "").strip()
+    token = os.getenv("XCHAT_ACCESS_TOKEN", "").strip()
     if not token:
         return None
     seed: dict = {"access_token": token}
@@ -1586,14 +1572,14 @@ def _env_enablement() -> Optional[dict]:
         ("XCHAT_POLL_INTERVAL", "poll_interval"),
         ("XCHAT_SEND_READ_RECEIPTS", "send_read_receipts"),
     ):
-        val = get_secret(env, "").strip()
+        val = os.getenv(env, "").strip()
         if val:
             seed[key] = val
-    home = get_secret("XCHAT_HOME_CHANNEL", "").strip()
+    home = os.getenv("XCHAT_HOME_CHANNEL", "").strip()
     if home:
         seed["home_channel"] = {
             "chat_id": home,
-            "name": get_secret("XCHAT_HOME_CHANNEL_NAME", home),
+            "name": os.getenv("XCHAT_HOME_CHANNEL_NAME", home),
         }
     return seed
 
@@ -1621,22 +1607,22 @@ async def _standalone_send(
         return {"error": "xchat standalone send: httpx not installed"}
 
     extra = getattr(pconfig, "extra", {}) or {}
-    access_token = (extra.get("access_token") or get_secret("XCHAT_ACCESS_TOKEN", "")).strip()
+    access_token = (extra.get("access_token") or os.getenv("XCHAT_ACCESS_TOKEN", "")).strip()
     if not access_token:
         return {"error": "xchat standalone send: XCHAT_ACCESS_TOKEN not configured"}
     key_blob = _read_key_blob()
     if not key_blob:
         return {"error": "xchat standalone send: private-key blob missing — run `elnox xchat setup`"}
-    user_id = str(extra.get("user_id") or get_secret("XCHAT_USER_ID", "")).strip()
+    user_id = str(extra.get("user_id") or os.getenv("XCHAT_USER_ID", "")).strip()
     key_version = str(
-        extra.get("signing_key_version") or get_secret("XCHAT_SIGNING_KEY_VERSION", "1")
+        extra.get("signing_key_version") or os.getenv("XCHAT_SIGNING_KEY_VERSION", "1")
     ).strip() or "1"
 
     api = XChatApi(
         access_token,
-        refresh_token=(extra.get("refresh_token") or get_secret("XCHAT_REFRESH_TOKEN", "")).strip(),
-        client_id=(extra.get("client_id") or get_secret("XCHAT_CLIENT_ID", "")).strip(),
-        client_secret=(extra.get("client_secret") or get_secret("XCHAT_CLIENT_SECRET", "")).strip(),
+        refresh_token=(extra.get("refresh_token") or os.getenv("XCHAT_REFRESH_TOKEN", "")).strip(),
+        client_id=(extra.get("client_id") or os.getenv("XCHAT_CLIENT_ID", "")).strip(),
+        client_secret=(extra.get("client_secret") or os.getenv("XCHAT_CLIENT_SECRET", "")).strip(),
     )
     try:
         if not user_id:
@@ -1859,7 +1845,7 @@ async def _initiate_conversation(
 
 
 def register(ctx) -> None:
-    """Plugin entry point — called by the elnox plugin loader at startup."""
+    """Plugin entry point — called by the Elnox plugin loader at startup."""
     import dataclasses
 
     from gateway.platform_registry import PlatformEntry

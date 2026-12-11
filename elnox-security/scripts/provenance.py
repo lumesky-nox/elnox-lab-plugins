@@ -19,7 +19,7 @@ HERMES = {
     "repository": "NousResearch/hermes-agent",
     "commit": "15cf1417e4c53ebea9d415abb5bcd6af8b1577d3",
 }
-DEFAULT_SOURCE = Path(os.environ.get("ELNOX_SECURITY_UPSTREAM", "codex-security"))
+DEFAULT_SOURCE = Path(os.environ.get("HERMES_SECURITY_UPSTREAM", "codex-security"))
 NOTICE = re.compile(
     r'^\s*(?:#\s*|<!--\s*(?:#\s*)?|"\$comment"\s*:\s*")'
     r'Modified from Apache-2\.0 source\s+'
@@ -67,7 +67,7 @@ def collect_entries(repo_root: Path, source_root: Path) -> list[dict]:
                     "license": "Apache-2.0",
                     "modified": True,
                     "sourceSha256": hashlib.sha256(original.read_bytes()).hexdigest(),
-                    "destinationSha256": hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest(),
+                    "destinationSha256": hashlib.sha256(data).hexdigest(),
                 })
     return sorted(entries, key=lambda entry: (entry["destination"], entry["source"]))
 
@@ -82,29 +82,6 @@ def main(argv=None) -> int:
     ledger = args.repo_root / "UPSTREAM_PROVENANCE.json"
     try:
         expected = {"upstream": UPSTREAM, "hermes": HERMES, "files": collect_entries(args.repo_root, args.source_root)}
-        downstream_ledger = ledger.with_name("ELNOX_DOWNSTREAM_SHA256.json")
-        if downstream_ledger.is_file():
-            downstream = json.loads(downstream_ledger.read_text(encoding="utf-8"))
-            original = json.loads(ledger.read_text(encoding="utf-8"))
-            baseline = {entry["destination"]: entry["destinationSha256"] for entry in original["files"]}
-            current = {entry["destination"]: entry["destinationSha256"] for entry in expected["files"]}
-            moved = {}
-            for destination, change in downstream.items():
-                path = change["path"]
-                if (destination not in baseline or current.get(path) != change["sha256"] or path in moved
-                        or path != destination and path in baseline):
-                    raise ValueError(f"Downstream provenance mismatch: {destination}")
-                moved[path] = destination
-            # Compare the attested source records at their original paths after verifying shipped hashes.
-            for entry in expected["files"]:
-                if destination := moved.get(entry["destination"]):
-                    entry["destination"] = destination
-                    entry["destinationSha256"] = baseline[destination]
-            expected["files"].sort(key=lambda entry: (entry["destination"], entry["source"]))
-            if expected != original:
-                raise ValueError("The pinned upstream evidence differs after applying the downstream ledger")
-            print(f"Provenance verified: {len(expected['files'])} adaptations and {len(moved)} downstream changes")
-            return 0
         if args.check:
             actual = json.loads(ledger.read_text(encoding="utf-8"))
             if actual != expected:

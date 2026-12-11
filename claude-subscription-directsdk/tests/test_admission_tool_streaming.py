@@ -8,8 +8,8 @@ import json
 
 from admission import Capture, stream_tool_input
 
-TOOLS = [{'name': 'mcp__elnox__write_file', 'input_schema': {'type': 'object'}},
-         {'name': 'mcp__elnox__read_file', 'input_schema': {'type': 'object'}, 'eager_input_streaming': False}]
+TOOLS = [{'name': 'mcp__hermes__write_file', 'input_schema': {'type': 'object'}},
+         {'name': 'mcp__hermes__read_file', 'input_schema': {'type': 'object'}, 'eager_input_streaming': False}]
 
 
 def test_every_tool_asks_for_streamed_arguments_and_native_values_win():
@@ -29,7 +29,7 @@ def sse(*events):
 
 def test_a_tool_call_cut_off_mid_argument_is_dropped_and_the_stream_still_captures():
     """Streamed input is unvalidated: a max_tokens cut leaves partial JSON. The relay must keep going
-    (it forwards each chunk after capturing it) and must never hand elnox a call with guessed arguments."""
+    (it forwards each chunk after capturing it) and must never hand Elnox a call with guessed arguments."""
     capture = Capture()
     capture.feed(sse(
         {'type': 'message_start', 'message': {'id': 'm', 'role': 'assistant', 'content': [], 'usage': {'input_tokens': 1}}},
@@ -48,7 +48,7 @@ def test_a_tool_call_cut_off_mid_argument_is_dropped_and_the_stream_still_captur
 
 def test_a_complete_call_with_a_raw_control_character_in_a_string_is_kept():
     """#538: a literal tab or newline inside an argument string is a finished call, not a cut-off one; strict
-    parsing dropped it and elnox re-sent the request with finish length on every retry."""
+    parsing dropped it and Elnox re-sent the request with finish length on every retry."""
     capture = Capture()
     capture.feed(sse(
         {'type': 'message_start', 'message': {'id': 'm', 'role': 'assistant', 'content': [], 'usage': {'input_tokens': 1}}},

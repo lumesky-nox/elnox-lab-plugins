@@ -2,7 +2,7 @@
   "name": "elnox-elevenlabs-sound-effects-desktop",
   "version": "1.2.0",
   "private": true,
-  "description": "ElevenLabs sound effects for elnox desktop: inline sound cards and a sound library tab.",
+  "description": "ElevenLabs sound effects for Elnox Desktop: inline sound cards and a sound library tab.",
   "license": "MIT",
   "type": "module",
   "scripts": {

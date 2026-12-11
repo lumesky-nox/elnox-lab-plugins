@@ -99,10 +99,10 @@ export function SoundLibrary({ ctx, refreshSignal }: { ctx: PluginContext; refre
 
   const where =
     remote === true
-      ? `on ${data?.host ?? 'the remote elnox host'} (remote). Playback and downloads stream through Hermes.`
+      ? `on ${data?.host ?? 'the remote Elnox host'} (remote). Playback and downloads stream through Elnox.`
       : remote === false
         ? 'on this computer.'
-        : `on ${data?.host ?? 'the elnox host'}, the machine running this profile’s Hermes.`
+        : `on ${data?.host ?? 'the Elnox host'}, the machine running this profile’s Elnox.`
 
   return (
     <div data-sfx-library="" style={L.pane as React.CSSProperties}>
@@ -166,7 +166,7 @@ export function SoundLibrary({ ctx, refreshSignal }: { ctx: PluginContext; refre
           </div>
           {data.total === 0 ? (
             <span style={S.muted}>
-              No sounds yet in this profile. Ask elnox for one (“a short retro coin pickup sound”); every sound the
+              No sounds yet in this profile. Ask Elnox for one (“a short retro coin pickup sound”); every sound the
               ElevenLabs tool makes from now on is listed here with the prompt and settings that made it.
             </span>
           ) : shown.length === 0 ? (

@@ -55,7 +55,7 @@ def _load_chat_xdk():
     except ImportError as exc:
         raise ImportError(
             "X Chat needs the chatxdk package. Reinstall the plugin with its dependencies "
-            "(elnox plugins install xchat), or run: elnox pm repair"
+            "(elnox plugins install xchat), or run: hermes pm repair"
         ) from exc
     return chat_xdk
 

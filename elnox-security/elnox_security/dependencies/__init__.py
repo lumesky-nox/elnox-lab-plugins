@@ -21,7 +21,7 @@ _DISABLED = {'0', 'off', 'false', 'no', 'disabled'}
 
 
 def disabled_by_environment():
-    return os.environ.get('ELNOX_SECURITY_DEPENDENCY_CHECK', '').strip().lower() in _DISABLED
+    return os.environ.get('HERMES_SECURITY_DEPENDENCY_CHECK', '').strip().lower() in _DISABLED
 
 
 def _relative(source, root, paths):
@@ -196,7 +196,7 @@ def check_dependencies(*, root, inventory, data_dir, work_dir, read, enabled=Tru
         receipt['reason'] = 'turned off for this scan'
         return receipt
     if disabled_by_environment():
-        receipt['reason'] = 'turned off by ELNOX_SECURITY_DEPENDENCY_CHECK'
+        receipt['reason'] = 'turned off by HERMES_SECURITY_DEPENDENCY_CHECK'
         return receipt
     paths = {f['path'] for f in inventory}
     try:

@@ -24,12 +24,12 @@ DETAILED_FIELDS = {"prompt", "composition_plan", "music_length_ms", "model_id", 
                    "finetune_id", "respect_sections_durations", "store_for_inpainting", "with_timestamps",
                    "with_waveform_visual", "sign_with_c2pa"}
 BOUNDARY = "----boundarytest"
-PLAN = {"chunks": [{"text": "[Hook]\nhello from elnox", "duration_ms": 6000, "positive_styles": ["acoustic"],
+PLAN = {"chunks": [{"text": "[Hook]\nhello from Elnox", "duration_ms": 6000, "positive_styles": ["acoustic"],
                     "negative_styles": []}, {"text": "[Outro]", "duration_ms": 4000, "positive_styles": ["fade"]}]}
 
 
 def detailed_reply(audio: bytes) -> tuple[int, dict, bytes]:
-    meta = {"composition_plan": PLAN, "song_metadata": {"title": "Hello From elnox", "genres": ["folk"]},
+    meta = {"composition_plan": PLAN, "song_metadata": {"title": "Hello From Elnox", "genres": ["folk"]},
             "words_timestamps": [{"word": "hello", "start_ms": 200, "end_ms": 600}]}
     body = (f"--{BOUNDARY}\r\nContent-Type: application/json\r\n\r\n{json.dumps(meta)}\r\n"
             f"--{BOUNDARY}\r\nContent-Type: audio/mpeg\r\nContent-Disposition: attachment; filename=\"music.mp3\"\r\n\r\n"
@@ -91,7 +91,7 @@ class StandIn:
 
 
 @pytest.fixture
-def loaded(_elnox_home, plugin_root, monkeypatch, audio):
+def loaded(_hermes_home, plugin_root, monkeypatch, audio):
     """The plugin copied into the temp home, enabled with settings pointing at a stand-in, and loaded by a
     fresh PluginManager; yields (dispatch, stand_in, home)."""
     from elnox_cli import plugins as plugins_mod
@@ -99,14 +99,14 @@ def loaded(_elnox_home, plugin_root, monkeypatch, audio):
     from tools.registry import registry
 
     stand_in = StandIn(audio.mp3(40))
-    shutil.copytree(plugin_root, _elnox_home / "plugins" / PLUGIN,
+    shutil.copytree(plugin_root, _hermes_home / "plugins" / PLUGIN,
                     ignore=shutil.ignore_patterns("node_modules", "tests", "__pycache__"))
-    (_elnox_home / "config.yaml").write_text(yaml.safe_dump({"plugins": {
+    (_hermes_home / "config.yaml").write_text(yaml.safe_dump({"plugins": {
         "enabled": [PLUGIN],
         "entries": {PLUGIN: {"settings": {"api_base_url": stand_in.url, "chat_app_wait_seconds": 0}}}}}))
-    (_elnox_home / ".env").write_text("ELEVENLABS_API_KEY=xi-test-key\n")
+    (_hermes_home / ".env").write_text("ELEVENLABS_API_KEY=xi-test-key\n")
     monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test-key")
-    empty_bundled = _elnox_home.parent / "bundled"
+    empty_bundled = _hermes_home.parent / "bundled"
     empty_bundled.mkdir()
     monkeypatch.setattr(plugins_mod, "get_bundled_plugins_dir", lambda: empty_bundled)
     manager = PluginManager()
@@ -117,7 +117,7 @@ def loaded(_elnox_home, plugin_root, monkeypatch, audio):
         return json.loads(registry.dispatch(tool, args, scope=manager.scope_key))
 
     try:
-        yield dispatch, stand_in, _elnox_home
+        yield dispatch, stand_in, _hermes_home
     finally:
         manager.unload()
         stand_in.close()
@@ -136,7 +136,7 @@ def test_compose_saves_the_song_and_its_library_record(loaded):
     path = Path(result["file_path"])
     assert result["media_tag"] == f"MEDIA:{path}" and path.parent == home / "cache" / "generated" / "audio"
     assert path.read_bytes().startswith(b"ID3") and path.name.endswith(f"_{result['track_id']}.mp3")
-    assert result["title"] == "Hello From elnox" and result["elevenlabs_song_id"] == "SongIdFromStandIn01"
+    assert result["title"] == "Hello From Elnox" and result["elevenlabs_song_id"] == "SongIdFromStandIn01"
     assert [s["label"] for s in result["sections"]] == ["Hook", "Outro"]
     # The Desktop card's record and details, from the profile's own plugin data dir.
     from elevenlabs_music_plugin import provenance

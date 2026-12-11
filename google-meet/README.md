@@ -1,8 +1,9 @@
+<p align="center"><img src="../assets/google-meet.jpg" alt="Google Meet: official Elnox Agent plugin" width="100%"></p>
+
 # google-meet plugin
 
-> Part of [elnox plugins](../README.md). Formerly bundled with Hermes core as `google_meet`.
 
-Let the elnox agent join a Google Meet call, transcribe it, optionally speak
+Let the Elnox Agent join a Google Meet call, transcribe it, optionally speak
 in it, and do the followup work afterwards.
 
 ## What ships
@@ -16,11 +17,11 @@ in it, and do the followup work afterwards.
 ## Architecture
 
 ```
-┌─ gateway (Linux box, where elnox runs) ────────────────────────────┐
+┌─ gateway (Linux box, where hermes runs) ────────────────────────────┐
 │                                                                      │
 │   agent → meet_join(url, node='my-mac')                              │
 │         │                                                            │
-│         └─ NodeClient ─── wss ───┐                                   │
+│         └─ NodeClient ─── ws ────┐                                   │
 │                                  │                                   │
 └──────────────────────────────────┼───────────────────────────────────┘
                                    │ ws (shared token, no TLS)
@@ -68,7 +69,7 @@ Without v2: the "realtime" path is skipped; transcribe runs alone.
 ## Local quick start
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#google-meet
+elnox plugins install google-meet
 elnox meet install                                      # Chromium
 elnox meet setup                                        # preflight
 elnox meet auth                                         # optional
@@ -94,7 +95,7 @@ echo 'OPENAI_API_KEY=sk-...' >> ~/.elnox/.env
 elnox meet join https://meet.google.com/abc-defg-hij --mode realtime
 ```
 
-On macOS, elnox will **not** switch your system audio input automatically — the
+On macOS, hermes will **not** switch your system audio input automatically — the
 user has to do it. This is deliberate: switching default input on a whim would
 be a surprising side effect.
 
@@ -111,23 +112,18 @@ Transcribe mode turns the camera and the mic off before joining and never unmute
 
 On the node machine (e.g. user's Mac with a signed-in Chrome):
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#google-meet
+elnox plugins install google-meet
 elnox meet install
-elnox meet node run --display-name my-mac --host 0.0.0.0 --port 18789 \
-  --certfile /path/to/cert-chain.pem --keyfile /path/to/private-key.pem
-# transfer the token from the printed token-file path over a trusted channel
+elnox meet node run --display-name my-mac --host 0.0.0.0 --port 18789
+# prints the bearer token on first run; copy it
 ```
 
 On the gateway:
 ```bash
-elnox meet node approve my-mac wss://<node-dns-name>:18789
+elnox meet node approve my-mac ws://<mac-ip>:18789 <token>
 elnox meet node ping my-mac
 # now any meet_* tool call accepts node='my-mac' (or 'auto')
 ```
-
-The gateway verifies the certificate against its trust store and the URL hostname.
-For local development use `ws://127.0.0.1:18789`; plaintext binds and URLs accept only loopback IP literals.
-Re-approve existing remote nodes with their TLS URL and rotate tokens that were used over plaintext.
 
 ## What leaves your machine
 
@@ -140,14 +136,14 @@ Read off the code at this commit (paths are in this directory):
 | Captions | Nowhere by themselves. The bot reads Meet's live captions in the page and appends them to `transcript.txt` in the profile's `workspace/meetings/<meeting-id>/`. They leave the machine only when the agent reads them with `meet_transcript`: the tool result goes to your configured model provider like any tool output | `meet_bot.py` `_CAPTION_OBSERVER_JS`, `_BotState.record_caption`; `process_manager.py` `transcript` |
 | Realtime mode: the session instructions, the voice name and each `meet_say` text | OpenAI, over `wss://api.openai.com/v1/realtime`, with `ELNOX_MEET_REALTIME_KEY` (or `OPENAI_API_KEY`). OpenAI sends back synthesized speech (PCM), which is written to `speaker.pcm` and played into the virtual microphone, so it reaches the meeting through Google Meet | `realtime/openai_client.py` `RealtimeSession.connect` (`session.update`), `speak` (`conversation.item.create` with `input_text`, `response.create`); `meet_bot.py` `_start_pcm_pump` |
 | Meeting audio | Never sent to OpenAI or anywhere else by the plugin: no audio is read from the call. Barge-in sends only `response.cancel`, triggered by a caption | `realtime/openai_client.py` `cancel_response` |
-| Remote node mode: requests (Meet URL, guest name, duration, `meet_say` text) and replies (status, transcript lines) | The node you approved, over verified TLS (or direct loopback WebSocket) with the shared token in every request. The node then does all of the above from its own machine | `node/client.py`, `node/protocol.py`, `node/server.py` |
-| Installation | `elnox meet install` downloads Chromium through elnox and, with `--realtime`, asks before running `apt-get` or `brew` for audio tools | `cli.py` `_cmd_install` |
+| Remote node mode: requests (Meet URL, guest name, duration, `meet_say` text) and replies (status, transcript lines) | The node you approved, over a plain WebSocket (`ws://`, no TLS built in) with the shared token in every request. The node then does all of the above from its own machine | `node/client.py`, `node/protocol.py`, `node/server.py` |
+| Installation | `elnox meet install` downloads Chromium through Elnox and, with `--realtime`, asks before running `apt-get` or `brew` for audio tools | `cli.py` `_cmd_install` |
 
 ## Caption language
 
 Meet picks a caption language for each participant. Set the exact name shown in Meet's English
 caption settings (for example, `French`) in the profile that runs Chromium. For a remote node,
-set it in the node's elnox profile.
+set it in the node's Elnox profile.
 
 ```yaml
 plugins:

@@ -73,7 +73,7 @@ MOUNT_FLAGS = {
 # What a sandbox lists at the top of ELNOX_HOME: the directories chat
 # input is staged in (read-only), the scratch dir parent and the state dir
 # parent. The documents cached from messaging platforms stay hidden.
-ELNOX_VISIBLE = ["attachments", "cache", "composer-pastes", "images", "sandboxes"]
+HERMES_VISIBLE = ["attachments", "cache", "composer-pastes", "images", "sandboxes"]
 # Sensitive entries that sit below an entry the default allowlist shows.
 # The top-level entries are hidden by the HOME layout and get no mount.
 BELOW_VISIBLE = (
@@ -142,7 +142,7 @@ def host_dir(tmp_path):
         yield tmp_path
         return
     try:
-        base = Path(tempfile.mkdtemp(prefix="elnox-bwrap-", dir=Path.home()))
+        base = Path(tempfile.mkdtemp(prefix="hermes-bwrap-", dir=Path.home()))
     except OSError:
         pytest.skip("no writable directory outside /tmp for the fake HOME")
     try:
@@ -167,18 +167,18 @@ def paths(tmp_path):
     home.mkdir()
     work = tmp_path / "work"
     work.mkdir()
-    elnox_home = home / ".elnox"
+    hermes_home = home / ".hermes"
     return {
         "initial_cwd": str(work),
-        "state_dir": str(elnox_home / "sandboxes" / "bwrap-abc123"),
+        "state_dir": str(hermes_home / "sandboxes" / "bwrap-abc123"),
         "home": str(home),
-        "elnox_home": str(elnox_home),
+        "hermes_home": str(hermes_home),
         "tracked_cwd": str(work),
     }
 
 
 @pytest.fixture
-def elnox_home(host_dir, monkeypatch):
+def hermes_home(host_dir, monkeypatch):
     """A fake ELNOX_HOME the sandbox can see, holding marker files."""
     hh = host_dir / "hermes"
     hh.mkdir()
@@ -195,7 +195,7 @@ class TestOverlayArgs:
     """The builder emits one overlay per sensitive path that exists on the host."""
 
     def _overlays(self, paths):
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])
         return _mounts(sensitive_overlay_args(hidden, paths["state_dir"]))
 
     def test_empty_file_is_a_sibling_of_the_state_dir(self, paths):
@@ -221,10 +221,10 @@ class TestOverlayArgs:
     def test_hermes_home_gets_tmpfs_after_the_home_set(self, paths):
         home = Path(paths["home"])
         (home / ".ssh").mkdir()
-        Path(paths["elnox_home"]).mkdir(parents=True)
+        Path(paths["hermes_home"]).mkdir(parents=True)
         assert self._overlays(paths) == [
             ("--tmpfs", str(home / ".ssh")),
-            ("--tmpfs", paths["elnox_home"]),
+            ("--tmpfs", paths["hermes_home"]),
         ]
 
     def test_symlinked_entries_follow_the_target_type(self, paths, tmp_path):
@@ -246,7 +246,7 @@ class TestOverlayArgs:
     def test_overlays_sit_after_operator_binds_and_before_the_state_dir(self, paths, tmp_path):
         home = Path(paths["home"])
         populate_home(home)
-        Path(paths["elnox_home"]).mkdir(parents=True)
+        Path(paths["hermes_home"]).mkdir(parents=True)
         shared = tmp_path / "shared"
         shared.mkdir()
         config = BubblewrapConfig(binds=(BindMount(src=str(shared), dest=str(shared)),))
@@ -502,33 +502,33 @@ class TestSymlinkedBindDestIntegration:
 
 @needs_bwrap
 class TestHermesHomeIntegration:
-    def test_hidden_and_lists_only_the_state_and_scratch_dirs(self, work_dir, elnox_home):
+    def test_hidden_and_lists_only_the_state_and_scratch_dirs(self, work_dir, hermes_home):
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
             state_dir = Path(env.get_temp_dir())
-            assert state_dir.parent == elnox_home / "sandboxes"
-            out = env.execute(f"cat {elnox_home}/config.yaml {elnox_home}/.env; ls -A {elnox_home}")["output"]
+            assert state_dir.parent == hermes_home / "sandboxes"
+            out = env.execute(f"cat {hermes_home}/config.yaml {hermes_home}/.env; ls -A {hermes_home}")["output"]
             assert MARKER not in out
-            assert env.execute(f"ls -A {elnox_home}")["output"].split() == ELNOX_VISIBLE
-            assert env.execute(f"ls -A {elnox_home}/sandboxes")["output"].split() == [state_dir.name]
+            assert env.execute(f"ls -A {hermes_home}")["output"].split() == HERMES_VISIBLE
+            assert env.execute(f"ls -A {hermes_home}/sandboxes")["output"].split() == [state_dir.name]
             # The scratch dir shows this environment's own scratch dir, writable;
             # nothing else under cache does.
-            assert env.execute(f"ls -A {elnox_home}/cache")["output"].split() == ["scratch"]
+            assert env.execute(f"ls -A {hermes_home}/cache")["output"].split() == ["scratch"]
             own = Path(env._scratch_private)
-            assert env.execute(f"ls -A {elnox_home}/cache/scratch")["output"].split() == []
-            assert env.execute(f"touch {elnox_home}/cache/scratch/probe")["returncode"] == 0
+            assert env.execute(f"ls -A {hermes_home}/cache/scratch")["output"].split() == []
+            assert env.execute(f"touch {hermes_home}/cache/scratch/probe")["returncode"] == 0
             assert (own / "probe").exists()
-            assert not (elnox_home / "cache" / "scratch" / "probe").exists()
+            assert not (hermes_home / "cache" / "scratch" / "probe").exists()
         finally:
             env.cleanup()
-        assert (elnox_home / "config.yaml").read_text() == f"# {MARKER}\n"
-        assert (elnox_home / ".env").read_text() == f"HERMES_MARKER={MARKER}\n"
+        assert (hermes_home / "config.yaml").read_text() == f"# {MARKER}\n"
+        assert (hermes_home / ".env").read_text() == f"HERMES_MARKER={MARKER}\n"
 
-    def test_default_home_is_hidden_when_hermes_home_is_relocated(self, work_dir, elnox_home, fake_home):
+    def test_default_home_is_hidden_when_hermes_home_is_relocated(self, work_dir, hermes_home, fake_home):
         # With ELNOX_HOME elsewhere, HOME/.hermes (the default home, with
         # its .env and auth.json) is hidden as well; a live test read both
         # files from inside before this.
-        default_home = fake_home / ".elnox"
+        default_home = fake_home / ".hermes"
         default_home.mkdir(exist_ok=True)
         (default_home / ".env").write_text(f"DEFAULT_MARKER={MARKER}\n")
         (default_home / "auth.json").write_text(f'{{"token": "{MARKER}"}}\n')
@@ -538,7 +538,7 @@ class TestHermesHomeIntegration:
             assert MARKER not in out
             # Off the allowlist, so it does not exist in the sandbox at all.
             assert env.execute(f"ls -A {default_home} 2>/dev/null")["output"].split() == []
-            assert env.execute(f"ls -A {elnox_home}")["output"].split() == ELNOX_VISIBLE
+            assert env.execute(f"ls -A {hermes_home}")["output"].split() == HERMES_VISIBLE
         finally:
             env.cleanup()
         assert (default_home / ".env").read_text() == f"DEFAULT_MARKER={MARKER}\n"
@@ -592,8 +592,8 @@ class TestHomeModeCarveOut:
 
     @pytest.mark.parametrize("mode", ["profile", "isolated", "profile_home", "profile-home"])
     def test_home_mode_profile_binds_profile_home_between_overlay_and_state_dir(self, paths, mode):
-        elnox_home = Path(paths["elnox_home"])
-        profile_home = elnox_home / "home"
+        hermes_home = Path(paths["hermes_home"])
+        profile_home = hermes_home / "home"
         profile_home.mkdir(parents=True)
         (Path(paths["home"]) / ".ssh").mkdir()
         mounts = _mounts(build_bwrap_args(BubblewrapConfig(home_mode=mode), **paths))
@@ -610,29 +610,29 @@ class TestHomeModeCarveOut:
 
     @pytest.mark.parametrize("mode", ["auto", "real"])
     def test_home_mode_auto_and_real_add_no_profile_home_bind(self, paths, mode):
-        elnox_home = Path(paths["elnox_home"])
-        (elnox_home / "home").mkdir(parents=True)
+        hermes_home = Path(paths["hermes_home"])
+        (hermes_home / "home").mkdir(parents=True)
         argv = build_bwrap_args(BubblewrapConfig(home_mode=mode), **paths)
-        assert str(elnox_home / "home") not in argv
+        assert str(hermes_home / "home") not in argv
         assert ("--tmpfs", paths["home"]) in _mounts(argv)
 
     def test_home_mode_profile_without_the_dir_adds_no_bind(self, paths):
-        elnox_home = Path(paths["elnox_home"])
-        elnox_home.mkdir(parents=True)
+        hermes_home = Path(paths["hermes_home"])
+        hermes_home.mkdir(parents=True)
         argv = build_bwrap_args(BubblewrapConfig(home_mode="profile"), **paths)
-        assert str(elnox_home / "home") not in argv
+        assert str(hermes_home / "home") not in argv
         assert ("--tmpfs", paths["home"]) in _mounts(argv)
 
 
 @needs_bwrap
 class TestHomeModeIntegration:
     @pytest.fixture
-    def profile_home(self, elnox_home):
-        ph = elnox_home / "home"
+    def profile_home(self, hermes_home):
+        ph = hermes_home / "home"
         ph.mkdir()
         return ph
 
-    def test_home_mode_profile_home_writable_and_rest_of_hermes_home_hidden(self, work_dir, elnox_home, profile_home, monkeypatch):
+    def test_home_mode_profile_home_writable_and_rest_of_hermes_home_hidden(self, work_dir, hermes_home, profile_home, monkeypatch):
         monkeypatch.setenv("TERMINAL_HOME_MODE", "profile")
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
@@ -641,19 +641,19 @@ class TestHomeModeIntegration:
             result = env.execute("touch $HOME/probe")
             assert result["returncode"] == 0, result["output"]
             assert (profile_home / "probe").is_file()
-            assert set(env.execute(f"ls -A {elnox_home}")["output"].split()) == {"home", *ELNOX_VISIBLE}
-            out = env.execute(f"cat {elnox_home}/config.yaml {elnox_home}/.env 2>/dev/null")["output"]
+            assert set(env.execute(f"ls -A {hermes_home}")["output"].split()) == {"home", *HERMES_VISIBLE}
+            out = env.execute(f"cat {hermes_home}/config.yaml {hermes_home}/.env 2>/dev/null")["output"]
             assert MARKER not in out
         finally:
             env.cleanup()
 
     @pytest.mark.parametrize("mode", ["auto", "real"])
-    def test_home_mode_auto_and_real_keep_profile_home_hidden(self, work_dir, elnox_home, profile_home, monkeypatch, mode):
+    def test_home_mode_auto_and_real_keep_profile_home_hidden(self, work_dir, hermes_home, profile_home, monkeypatch, mode):
         monkeypatch.setenv("TERMINAL_HOME_MODE", mode)
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
             assert str(profile_home) not in env._wrap_popen_args(["bash"])
-            assert env.execute(f"ls -A {elnox_home}")["output"].split() == ELNOX_VISIBLE
+            assert env.execute(f"ls -A {hermes_home}")["output"].split() == HERMES_VISIBLE
             # The dir is absent inside the ELNOX_HOME tmpfs; a write there stays in the tmpfs.
             assert env.execute(f"test -e {profile_home}")["returncode"] != 0
             assert env.execute(f"mkdir -p {profile_home} && touch {profile_home}/probe")["returncode"] == 0
@@ -661,12 +661,12 @@ class TestHomeModeIntegration:
         finally:
             env.cleanup()
 
-    def test_home_mode_profile_with_the_profile_home_linked_outside_keeps_the_hidden_set_hidden(self, work_dir, elnox_home, fake_home, host_dir, monkeypatch):
+    def test_home_mode_profile_with_the_profile_home_linked_outside_keeps_the_hidden_set_hidden(self, work_dir, hermes_home, fake_home, host_dir, monkeypatch):
         # The same layout with the link pointing at a clean directory: the
         # bind follows the link, and the hidden set stays hidden.
         target = host_dir / "elsewhere" / "home"
         target.mkdir(parents=True)
-        (elnox_home / "home").symlink_to(target)
+        (hermes_home / "home").symlink_to(target)
         monkeypatch.setenv("TERMINAL_HOME_MODE", "profile")
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
@@ -680,7 +680,7 @@ class TestHomeModeIntegration:
                 if MARKER in out or "secret" in out.split():
                     leaks[rel] = out
             assert leaks == {}
-            out = env.execute(f"cat {elnox_home}/config.yaml {elnox_home}/.env 2>/dev/null")["output"]
+            out = env.execute(f"cat {hermes_home}/config.yaml {hermes_home}/.env 2>/dev/null")["output"]
             assert MARKER not in out
         finally:
             env.cleanup()
@@ -692,7 +692,7 @@ class TestHomeModeIntegration:
         No TERMINAL_SANDBOX_DIR: the state dir lands in ELNOX_HOME/sandboxes,
         two overlays deep (HOME/.hermes, then ELNOX_HOME inside it).
         """
-        default_home = fake_home / ".elnox"
+        default_home = fake_home / ".hermes"
         default_home.mkdir(exist_ok=True)
         (default_home / ".env").write_text(f"DEFAULT_MARKER={MARKER}\n")
         (default_home / "auth.json").write_text(f'{{"token": "{MARKER}"}}\n')
@@ -707,14 +707,14 @@ class TestHomeModeIntegration:
     def test_profile_layout_under_the_default_home_keeps_the_profile_reachable(self, work_dir, fake_home, profile_layout, monkeypatch):
         # The profile home and the state dir are bound back through
         # both overlays; the default home and the rest of the profile stay hidden.
-        elnox_home = profile_layout
-        profile_home = elnox_home / "home"
-        default_home = fake_home / ".elnox"
+        hermes_home = profile_layout
+        profile_home = hermes_home / "home"
+        default_home = fake_home / ".hermes"
         monkeypatch.setenv("TERMINAL_HOME_MODE", "profile")
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30)
         try:
             state_dir = Path(env.get_temp_dir())
-            assert state_dir.parent == elnox_home / "sandboxes"
+            assert state_dir.parent == hermes_home / "sandboxes"
             assert env.execute("echo $HOME")["output"].strip() == str(profile_home)
             result = env.execute("touch $HOME/probe")
             assert result["returncode"] == 0, result["output"]
@@ -723,9 +723,9 @@ class TestHomeModeIntegration:
             assert env.execute("cd sub")["returncode"] == 0
             assert env.execute("pwd")["output"].strip() == str(work_dir / "sub")
             assert env.execute(f"ls -A {default_home}")["output"].split() == ["profiles"]
-            assert set(env.execute(f"ls -A {elnox_home}")["output"].split()) == {"home", *ELNOX_VISIBLE}
+            assert set(env.execute(f"ls -A {hermes_home}")["output"].split()) == {"home", *HERMES_VISIBLE}
             out = env.execute(
-                f"cat {default_home}/.env {default_home}/auth.json {elnox_home}/config.yaml {elnox_home}/.env 2>/dev/null"
+                f"cat {default_home}/.env {default_home}/auth.json {hermes_home}/config.yaml {hermes_home}/.env 2>/dev/null"
             )["output"]
             assert MARKER not in out
         finally:
@@ -1106,8 +1106,8 @@ class TestHideUnderHermesHomeIntegration:
     """A hide entry under ELNOX_HOME where the backend binds a directory back
     on top of the ELNOX_HOME overlay."""
 
-    def test_hide_entry_equal_to_the_scratch_dir_leaves_the_sandbox_its_own_scratch(self, work_dir, elnox_home):
-        scratch = elnox_home / "cache" / "scratch"
+    def test_hide_entry_equal_to_the_scratch_dir_leaves_the_sandbox_its_own_scratch(self, work_dir, hermes_home):
+        scratch = hermes_home / "cache" / "scratch"
         _write(scratch / "secret.txt")
         env = BubblewrapEnvironment(cwd=str(work_dir), timeout=30, config=BubblewrapConfig(hide=(str(scratch),)))
         try:
@@ -1118,10 +1118,10 @@ class TestHideUnderHermesHomeIntegration:
             env.cleanup()
         assert not (scratch / "probe").exists()
 
-    def test_hide_entry_inside_the_profile_home_is_refused(self, work_dir, elnox_home):
+    def test_hide_entry_inside_the_profile_home_is_refused(self, work_dir, hermes_home):
         # The profile home is bound read-write on top of the overlay, so a
         # hidden path inside it would show again: the backend does not start.
-        keys = elnox_home / "home" / "a" / "keys"
+        keys = hermes_home / "home" / "a" / "keys"
         _write(keys / "id")
         config = BubblewrapConfig(home_mode="profile", hide=(str(keys),))
         with pytest.raises(ValueError, match="terminal.home_mode"):

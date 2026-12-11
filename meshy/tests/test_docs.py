@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
-SCHEMA = MANIFEST["extensions"]["io.github.lumesky-nox.elnox"]["config_schema"]
+SCHEMA = MANIFEST["extensions"]["com.nousresearch.elnox"]["config_schema"]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 SKILL_DIR = ROOT / "skills" / "meshy-3d"
 SKILL_DOCS = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")

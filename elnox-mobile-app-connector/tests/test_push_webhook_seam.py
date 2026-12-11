@@ -1,5 +1,5 @@
-"""A webhook run's reply skips its own push only when elnox says the route already delivers to push
-(``webhook_delivery_platforms``). Anything else, an elnox without the seam included, notifies; the
+"""A webhook run's reply skips its own push only when Elnox says the route already delivers to push
+(``webhook_delivery_platforms``). Anything else, a Elnox without the seam included, notifies; the
 route's files (which hold every route's secret) are never read."""
 import builtins
 import json
@@ -62,7 +62,7 @@ class WebhookDeliverySeamTests(unittest.TestCase):
         self.assertEqual([path for path in self.opened if "webhook" in path or "config.yaml" in path], [])
 
     def test_without_the_seam_the_reply_notifies_and_no_route_file_is_read(self):
-        """elnox before the seam (no ``ctx`` accessor and no ``plugin_session`` function)."""
+        """Elnox before the seam (no ``ctx`` accessor and no ``plugin_session`` function)."""
         for ctx in [None, types.SimpleNamespace(), types.SimpleNamespace(webhook_delivery_platforms=None)]:
             with self.subTest(ctx=ctx):
                 self.adapter._ctx = ctx

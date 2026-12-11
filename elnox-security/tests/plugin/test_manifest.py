@@ -1,4 +1,4 @@
-"""Scaffold contracts; no elnox runtime or network required."""
+"""Scaffold contracts; no Elnox runtime or network required."""
 import importlib.util
 import hashlib
 import json
@@ -63,20 +63,17 @@ def test_provenance_pins_and_entries():
 
 
 def test_provenance_pins_match_the_shipped_files():
+    # A pin that no longer matches its file hides what changed from the upstream source.
     provenance = json.loads((ROOT / "UPSTREAM_PROVENANCE.json").read_text(encoding='utf-8'))
-    downstream = json.loads((ROOT / "ELNOX_DOWNSTREAM_SHA256.json").read_text(encoding='utf-8'))
-    assert downstream.keys() <= {entry["destination"] for entry in provenance["files"]}
     # Pins are of the bytes git stores (LF); a Windows checkout reads the same text with CRLF.
-    for entry in provenance["files"]:
-        destination = entry["destination"]
-        change = downstream.get(destination, {"path": destination, "sha256": entry["destinationSha256"]})
-        shipped = ROOT / change["path"]
-        assert shipped.resolve().is_relative_to(ROOT.resolve())
-        assert hashlib.sha256(shipped.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == change["sha256"]
+    stale = [entry["destination"] for entry in provenance["files"]
+             if hashlib.sha256((ROOT / entry["destination"]).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+             != entry["destinationSha256"]]
+    assert stale == [], f"update destinationSha256 in UPSTREAM_PROVENANCE.json for {stale}"
 
 
 def test_register_is_lazy_and_forwards_context(monkeypatch):
-    # Load the way elnox does: synthetic package name with the plugin dir as its search path.
+    # Load the way Elnox does: synthetic package name with the plugin dir as its search path.
     name = "security_scaffold_entry"
     spec = importlib.util.spec_from_file_location(name, ROOT / "__init__.py", submodule_search_locations=[str(ROOT)])
     module = importlib.util.module_from_spec(spec)

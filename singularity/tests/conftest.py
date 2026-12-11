@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``singularity_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``agent``, ``tools``, ``elnox_cli``) must be importable: run with an elnox checkout on ``PYTHONPATH``.
+The Elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Elnox core
+(``agent``, ``tools``, ``elnox_cli``) must be importable: run with a hermes-agent checkout on ``PYTHONPATH``.
 """
 
 from __future__ import annotations
@@ -35,14 +35,13 @@ _load_plugin_package()
 
 
 @pytest.fixture(autouse=True)
-def _elnox_home(tmp_path, monkeypatch):
+def _hermes_home(tmp_path, monkeypatch):
     """Every test gets its own profile home and scratch dir, never the real ones."""
-    home = tmp_path / "elnox"
+    home = tmp_path / "hermes"
     home.mkdir()
     monkeypatch.setenv("ELNOX_HOME", str(home))
     for var in ("TERMINAL_SINGULARITY_IMAGE", "TERMINAL_SCRATCH_DIR", "TERMINAL_SANDBOX_DIR",
-                "APPTAINER_CACHEDIR", "SINGULARITY_CACHEDIR", "SINGULARITY_REGISTRY_HOST",
-                "TERMINAL_DISK_WARNING_GB"):
+                "APPTAINER_CACHEDIR", "TERMINAL_DISK_WARNING_GB"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("TERMINAL_SCRATCH_DIR", str(tmp_path / "scratch"))
     return home

@@ -52,7 +52,7 @@ def host_dir(tmp_path):
     if not str(tmp_path.resolve()).startswith("/tmp/"):
         yield tmp_path
         return
-    base = Path(tempfile.mkdtemp(prefix="elnox-bwrap-", dir="/var/tmp"))
+    base = Path(tempfile.mkdtemp(prefix="hermes-bwrap-", dir="/var/tmp"))
     try:
         yield base
     finally:
@@ -61,32 +61,32 @@ def host_dir(tmp_path):
 
 @pytest.fixture
 def home(host_dir, monkeypatch):
-    """A fake HOME with dummy credentials, a fake elnox home and the Python env elnox runs from."""
+    """A fake HOME with dummy credentials, a fake Elnox home and the Python env Elnox runs from."""
     home = host_dir / "home"
     secrets = (".ssh/id_ed25519", ".unlisted-tool/token", ".hermes/.env", ".hermes/auth.json")
     for rel in secrets:
         path = home / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"{SECRET} {rel}\n")
-    pyenv = home / "elnox" / "venv"
+    pyenv = home / ".hermes" / "hermes-agent" / "venv"
     bundle = pyenv / "lib" / "certifi" / "cacert.pem"
     bundle.parent.mkdir(parents=True)
     bundle.write_text(f"{ANCHORS}\n")
     (home / "project").mkdir()
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("ELNOX_REAL_HOME", raising=False)
-    monkeypatch.setenv("ELNOX_HOME", str(home / ".elnox"))
+    monkeypatch.delenv("HERMES_REAL_HOME", raising=False)
+    monkeypatch.setenv("ELNOX_HOME", str(home / ".hermes"))
     monkeypatch.delenv("TERMINAL_SANDBOX_DIR", raising=False)
     for name in CA_BUNDLE_VARS:
         monkeypatch.delenv(name, raising=False)
-    # Inside the hidden elnox home only the Python environment elnox runs from may be bound back;
+    # Inside the hidden Elnox home only the Python environment Elnox runs from may be bound back;
     # here that is the fake venv above, not the interpreter running the tests.
     monkeypatch.setattr(sandbox, "python_env_roots", lambda: (str(pyenv),), raising=False)
     return home
 
 
 def _bundle(home: Path) -> Path:
-    return home / "elnox" / "venv" / "lib" / "certifi" / "cacert.pem"
+    return home / ".hermes" / "hermes-agent" / "venv" / "lib" / "certifi" / "cacert.pem"
 
 
 def _env(home: Path, settings: dict | None = None) -> BubblewrapEnvironment:
@@ -98,7 +98,7 @@ def _refusals(caplog) -> list[str]:
 
 
 def test_ca_bundle_in_the_hermes_python_env_is_bound_and_readable(home, monkeypatch, caplog):
-    """The trust anchors elnox runs with come back read-only; the rest of the elnox home stays hidden."""
+    """The trust anchors Elnox runs with come back read-only; the rest of the Elnox home stays hidden."""
     monkeypatch.setenv("SSL_CERT_FILE", str(_bundle(home)))
     caplog.set_level(logging.WARNING)
     env = _env(home)
@@ -119,7 +119,7 @@ def test_ca_bundle_in_the_hermes_python_env_is_bound_and_readable(home, monkeypa
     (".hermes/certs/ca.pem", ".hermes/.env"),
 ])
 def test_ca_variable_resolving_into_a_hidden_path_is_skipped(home, monkeypatch, caplog, spelled, target):
-    """A CA path that links into a credential store, a hidden dot entry or the elnox home's secrets."""
+    """A CA path that links into a credential store, a hidden dot entry or the Elnox home's secrets."""
     link = home.parent / spelled if not spelled.startswith(".hermes") else home / spelled
     link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(home / target)
@@ -136,7 +136,7 @@ def test_ca_variable_resolving_into_a_hidden_path_is_skipped(home, monkeypatch, 
 
 
 def test_ca_directory_variable_naming_the_hermes_home_is_skipped(home, monkeypatch, caplog):
-    monkeypatch.setenv("SSL_CERT_DIR", str(home / ".elnox"))
+    monkeypatch.setenv("SSL_CERT_DIR", str(home / ".hermes"))
     caplog.set_level(logging.WARNING)
     env = _env(home)
     try:
@@ -151,7 +151,7 @@ def test_ca_file_in_a_directory_the_sandbox_writes_is_skipped(home, monkeypatch,
     """The bundle resolves into the writable working directory, where a command could swap it."""
     in_cwd = home / "project" / "ca.pem"
     in_cwd.write_text(f"{ANCHORS}\n")
-    link = home / ".elnox" / "certs" / "ca.pem"
+    link = home / ".hermes" / "certs" / "ca.pem"
     link.parent.mkdir(parents=True)
     link.symlink_to(in_cwd)
     monkeypatch.setenv("SSL_CERT_FILE", str(link))
@@ -184,7 +184,7 @@ def test_a_ca_link_the_sandbox_rewrites_cannot_steer_the_next_mount(home, monkey
 
 
 def test_unset_and_missing_ca_variables_bind_nothing_and_warn_nothing(home, monkeypatch, caplog):
-    monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(home / ".elnox" / "missing.pem"))
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(home / ".hermes" / "missing.pem"))
     caplog.set_level(logging.WARNING)
     env = _env(home)
     try:
@@ -329,7 +329,7 @@ def test_profile_home_linked_into_the_writable_directory_is_refused(home):
     """A command could rename the link target and plant a link to ~/.ssh for the next spawn's HOME bind."""
     target = home / "project" / "phome"
     target.mkdir()
-    (home / ".elnox" / "home").symlink_to(target)
+    (home / ".hermes" / "home").symlink_to(target)
     with pytest.raises(ValueError, match="terminal.home_mode=profile") as exc:
         env = BubblewrapEnvironment(cwd=str(home / "project"), timeout=30, config=load_bubblewrap_config({}, "profile"))
         try:
@@ -346,7 +346,7 @@ def test_profile_home_is_bound_from_the_directory_it_resolved_to(home, host_dir)
     first, second = host_dir / "phome", host_dir / "elsewhere"
     first.mkdir()
     second.mkdir()
-    link = home / ".elnox" / "home"
+    link = home / ".hermes" / "home"
     link.symlink_to(first)
     env = BubblewrapEnvironment(cwd=str(home / "project"), timeout=30, config=load_bubblewrap_config({}, "profile"))
     try:

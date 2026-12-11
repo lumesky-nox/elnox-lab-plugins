@@ -38,7 +38,7 @@ def _sanitized_system_config():
         if value:
             section, name = key.split('.')
             lines.append(f'[{section}]\n\t{name} = {value}\n')
-    fd, path = tempfile.mkstemp(prefix='elnox-security-git-', suffix='.config')
+    fd, path = tempfile.mkstemp(prefix='hermes-security-git-', suffix='.config')
     with os.fdopen(fd, 'w', encoding='utf-8') as handle:
         handle.write(''.join(lines))
     atexit.register(lambda: os.path.exists(path) and os.unlink(path))

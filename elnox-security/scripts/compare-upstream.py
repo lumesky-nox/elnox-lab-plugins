@@ -35,7 +35,7 @@ def compare(path):
                     bundle = import_codex_bundle(directory)
                 else:
                     bundle = read_hermes_bundle(directory)
-                    if bundle['scan-manifest.json']['status'] != 'completed': raise ValueError('elnox scan is not completed')
+                    if bundle['scan-manifest.json']['status'] != 'completed': raise ValueError('Elnox scan is not completed')
                 validate_case_target(bundle['scan-manifest.json'], by_id[cid])
                 findings = bundle['findings.json']
                 sides[side].append({'caseId': cid, 'status': 'ok', 'findings': findings['findings'], 'retained': len(findings.get('retained', []))})

@@ -4,7 +4,7 @@ description: "Use when explicitly asked to verify a security fix."
 version: 0.1.0
 license: Apache-2.0
 metadata:
-  elnox:
+  hermes:
     tags: [security, evidence, elnox-security]
 ---
 <!-- # Modified from Apache-2.0 source skills/verify-fix/SKILL.md; references/static-finding-assessment.md (see NOTICE). -->

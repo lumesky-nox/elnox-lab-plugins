@@ -8,9 +8,8 @@ OK="${GREEN}✔${NC}"; FAIL="${RED}✘${NC}"; WARN="${YELLOW}⚠${NC}"
 
 TWOZERO_URL="https://www.404zero.com/pisang/twozero.tox"
 TOX_PATH="$HOME/Downloads/twozero.tox"
-if ! ELNOX_CFG="$(elnox config path 2>/dev/null)" || [[ -z "$ELNOX_CFG" ]]; then
-    ELNOX_CFG="${ELNOX_HOME:-$HOME/.elnox${ELNOX_DATA_DIR_SUFFIX:-}}/config.yaml"
-fi
+ELNOX_HOME_DIR="${ELNOX_HOME:-$HOME/.elnox${ELNOX_DATA_DIR_SUFFIX:-}}"
+ELNOX_CFG="${ELNOX_HOME_DIR}/config.yaml"
 MCP_PORT=40404
 MCP_ENDPOINT="http://localhost:${MCP_PORT}/mcp"
 

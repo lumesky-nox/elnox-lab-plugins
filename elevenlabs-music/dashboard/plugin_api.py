@@ -1,7 +1,7 @@
-"""ElevenLabs Music backend: what the Desktop half needs from the machine elnox runs on.
+"""ElevenLabs Music backend: what the Desktop half needs from the machine Elnox runs on.
 
 Mounted at ``/api/plugins/elevenlabs-music/`` once the plugin is in ``plugins.enabled``. The Desktop
-renderer never reads files itself (Desktop may be connected to a remote elnox, where the music lives
+renderer never reads files itself (Desktop may be connected to a remote Elnox, where the music lives
 on another machine), so audio is streamed from here as a ``data:`` URL. The host scopes each request to
 the requesting profile; every path below is resolved per request, never at import.
 
@@ -41,7 +41,7 @@ _KINDS = ("song", "stem", "score")
 def _load_provenance():
     """``provenance.py`` beside this folder. The plugin host imports this file standalone (no package),
     so a relative import is not available."""
-    name = "elnox_elevenlabs_music_provenance"
+    name = "hermes_elevenlabs_music_provenance"
     spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / "provenance.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -162,7 +162,7 @@ def audio(id: str = Query(""), format: str = Query("original")) -> dict:
     row = _record(id)
     if format != "original" and format not in _CONVERSIONS:
         raise HTTPException(status_code=400, detail=f"format must be original or one of {', '.join(sorted(_CONVERSIONS))}")
-    gone = HTTPException(status_code=410, detail="the track file is no longer on the elnox host")
+    gone = HTTPException(status_code=410, detail="the track file is no longer on the Elnox host")
     path = _prov.audio_path(row)
     if path is None:
         raise _refused(row) or gone
@@ -182,7 +182,7 @@ def audio(id: str = Query(""), format: str = Query("original")) -> dict:
     else:
         ffmpeg = _ffmpeg()
         if not ffmpeg:
-            raise HTTPException(status_code=409, detail="ffmpeg is not installed on the elnox host, so only the original "
+            raise HTTPException(status_code=409, detail="ffmpeg is not installed on the Elnox host, so only the original "
                                                         "format can be downloaded")
         data, ext = _convert(ffmpeg, path, format), format
     mime = _MIME.get(ext, "application/octet-stream")

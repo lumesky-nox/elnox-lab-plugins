@@ -1,4 +1,4 @@
-"""The push plugin's Live Activity reports (activity.py and its hooks), without elnox or a relay."""
+"""The push plugin's Live Activity reports (activity.py and its hooks), without Elnox or a relay."""
 import io
 import logging
 import os
@@ -27,14 +27,14 @@ HMAC_VECTORS = [
     ("session", "20261010_120000_abcdef", "81cf1782621b413d"),
 ]
 
-# elnox' plugin hook names at the pinned release (elnox_cli/plugins.py
+# Elnox' plugin hook names at the pinned release (elnox_cli/plugins.py
 # VALID_HOOKS, v0.21.5), for the hooks this plugin uses.
-ELNOX_HOOKS = {
+HERMES_HOOKS = {
     "pre_api_request", "post_llm_call", "on_session_end", "pre_approval_request",
     "post_approval_response", "on_tool_start", "pre_tool_call", "post_tool_call", "on_stream_start",
-    # tools/human_input_hooks.py, elnox 0.22.1+ (VALID_HOOKS in elnox_cli/plugins.py).
+    # tools/human_input_hooks.py, Elnox 0.22.1+ (VALID_HOOKS in elnox_cli/plugins.py).
     "on_human_input_request", "on_human_input_resolved",
-    # gateway/session_prompt_hooks.py: registered only on an elnox that has it (an older one would
+    # gateway/session_prompt_hooks.py: registered only on a Elnox that has it (an older one would
     # warn at every start that it does not know them).
     "on_session_prompt", "on_session_prompt_settled",
 }
@@ -322,7 +322,7 @@ class TrackerTests(unittest.TestCase):
 
 
 class LifetimeTests(unittest.TestCase):
-    """A turn leaves the activity even when elnox never says it ended."""
+    """A turn leaves the activity even when Elnox never says it ended."""
 
     def test_a_turn_compressed_into_a_new_session_ends_under_it(self):
         # Context compression rotates the session id mid-turn; the turn id stays.
@@ -445,7 +445,7 @@ class LifetimeTests(unittest.TestCase):
 
 
 class HookTests(unittest.TestCase):
-    """The adapter's hooks drive the tracker as elnox calls them."""
+    """The adapter's hooks drive the tracker as Elnox calls them."""
 
     def setUp(self):
         self.tracker, self.clock, self.relay = tracker()
@@ -562,7 +562,7 @@ class ManifestTests(unittest.TestCase):
             return adapter, bindings
 
     def test_every_hook_exists_in_hermes(self):
-        self.assertLessEqual(self.registered_hooks(), ELNOX_HOOKS)
+        self.assertLessEqual(self.registered_hooks(), HERMES_HOOKS)
 
     def test_the_session_prompt_hooks_are_registered_only_where_hermes_fires_them(self):
         prompt_hooks = {"on_session_prompt", "on_session_prompt_settled"}
@@ -577,13 +577,13 @@ class ManifestTests(unittest.TestCase):
     def test_tool_start_prefers_on_tool_start_when_core_exposes_it(self):
         for attr in ("VALID_HOOKS", "AVAILABLE_HOOKS"):
             with self.subTest(attr=attr):
-                adapter, bindings = self._register_with_core_hooks(attr, ELNOX_HOOKS)
+                adapter, bindings = self._register_with_core_hooks(attr, HERMES_HOOKS)
                 self.assertIn("on_tool_start", bindings)
                 self.assertIs(bindings["on_tool_start"], adapter._on_tool_start)
                 self.assertNotIn("pre_tool_call", bindings)
 
     def test_tool_start_falls_back_to_pre_tool_call_on_older_core(self):
-        older_hooks = ELNOX_HOOKS - {"on_tool_start"}
+        older_hooks = HERMES_HOOKS - {"on_tool_start"}
         for attr, core_hooks in (("VALID_HOOKS", older_hooks), ("AVAILABLE_HOOKS", older_hooks), (None, None)):
             with self.subTest(attr=attr):
                 adapter, bindings = self._register_with_core_hooks(attr, core_hooks)

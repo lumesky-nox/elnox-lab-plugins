@@ -1,5 +1,5 @@
-"""``--tools``: the elnox tool surface on the MCP wire, gated off by default and limited to the
-curated allowlist (never terminal/file/kanban), dispatched through elnox' real tool registry."""
+"""``--tools``: the Elnox tool surface on the MCP wire, gated off by default and limited to the
+curated allowlist (never terminal/file/kanban), dispatched through Elnox' real tool registry."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def test_tools_mode_adds_only_allowlisted_available_tools(real_tools):
     assert set(listed) == _BRIDGE_TOOLS | {"web_search", "skills_list", "web_extract", "vision_analyze",
                                            "text_to_speech"}
     assert "terminal" not in listed and "kanban_create" not in listed
-    schema = listed["web_search"].input_schema  # elnox's own schema, descriptions included
+    schema = listed["web_search"].input_schema  # Elnox' own schema, descriptions included
     assert schema["required"] == ["query"] and schema["properties"]["query"]["description"] == "what to look for"
     assert "output_path" not in listed["text_to_speech"].input_schema["properties"]
 
@@ -61,7 +61,7 @@ def test_tools_mode_dispatches_through_handle_function_call(real_tools):
 
 
 def test_tools_only_mode_serves_the_face_without_the_bridge(real_tools):
-    """--tools-only: the curated elnox tools, none of the ten messaging/approval bridge tools."""
+    """--tools-only: the curated Elnox tools, none of the ten messaging/approval bridge tools."""
     server = bridge.create_mcp_server(tools_only=True)
     listed = _listed(server)
     with_bridge = _listed(bridge.create_mcp_server(event_bridge=bridge.EventBridge(), include_tools=True))
@@ -85,7 +85,7 @@ def _call(server, name, args):
 @pytest.mark.parametrize(("tool", "args"), [
     ("vision_analyze", {"query": "q", "image_url": "file:///home/me/notes.txt"}),
     ("vision_analyze", {"query": "q", "image_url": "javascript:alert(1)"}),
-    ("vision_analyze", {"query": "q", "image_url": "/home/me/.elnox/.env"}),
+    ("vision_analyze", {"query": "q", "image_url": "/home/me/.hermes/.env"}),
     ("vision_analyze", {"query": "q", "image_url": "~/secret.png"}),
     ("vision_analyze", {"query": "q", "image_url": "secret.png"}),
     ("vision_analyze", {"query": "q", "image_url": "screenshots/secret.png"}),
@@ -153,7 +153,7 @@ def test_tools_mode_offers_tool_search_deferred_tools(monkeypatch, require_mcp_2
 
 def test_tools_mode_follows_the_profiles_cli_toolsets(tmp_path, monkeypatch, require_mcp_2_sdk):
     """Real registry: a profile that enabled only the skills toolset for the CLI exposes no web tools."""
-    (tmp_path / "elnox" / "config.yaml").write_text("platform_toolsets:\n  cli: [skills]\n", encoding="utf-8")
+    (tmp_path / "hermes" / "config.yaml").write_text("platform_toolsets:\n  cli: [skills]\n", encoding="utf-8")
     names = set(elnox_tools.available_tool_specs())
     assert "skills_list" in names
     assert not names & {"web_search", "web_extract", "text_to_speech", "image_generate"}

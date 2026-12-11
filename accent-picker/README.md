@@ -1,8 +1,9 @@
-# Accent Picker — elnox desktop plugin
+<p align="center"><img src="../assets/accent-picker.jpg" alt="Accent Picker: official Elnox Desktop plugin" width="100%"></p>
 
-> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-desktop-accent-picker`](https://github.com/NousResearch/hermes-desktop-accent-picker).
+# Accent Picker — Elnox Desktop plugin
 
-An OKLCH colour wheel in the elnox desktop status bar. Drag it and the whole
+
+An OKLCH colour wheel in the Elnox Desktop status bar. Drag it and the whole
 theme retints live; the palette re-derives from the one colour you pick. The
 pick is saved in the plugin's own storage (and a copy in its data folder) and
 restored on the next launch; *reset* returns to the theme's own accent, and
@@ -15,10 +16,10 @@ users want.
 
 ## Install
 
-From the upstream plugin catalog: elnox desktop → **Capabilities → Plugins**, search **accent-picker**, install. Or from a terminal:
+From the Elnox plugin catalog: Elnox Desktop → **Capabilities → Plugins**, search **accent-picker**, install. Or from a terminal:
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#accent-picker
+elnox plugins install accent-picker
 ```
 
 The app copies `desktop/plugin.js` into `~/.elnox/desktop-plugins/` and loads it within a few seconds; flip the switch in Capabilities → Plugins to enable it.

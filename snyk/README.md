@@ -1,8 +1,9 @@
-# Snyk for elnox
+<p align="center"><img src="../assets/snyk.jpg" alt="Snyk: official Elnox Agent plugin" width="100%"></p>
 
-> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-plugin-snyk`](https://github.com/NousResearch/hermes-plugin-snyk).
+# hermes-plugin-snyk
 
-Scan code, dependencies, container images, IaC and SBOMs from elnox agent
+
+Scan code, dependencies, container images, IaC and SBOMs from Elnox Agent
 through [Snyk](https://snyk.io)'s first-party MCP server. Snyk ships the
 server *inside* the Snyk CLI (`snyk mcp` is a vendor subcommand, not a
 community wrapper), so this plugin is a pinned `npx` stdio launch plus a
@@ -20,22 +21,22 @@ install ships:
 ## Install
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#snyk
+elnox plugins install snyk       # from the Nous plugin catalog
 elnox plugins enable snyk
 ```
 
-Then start a new elnox session. The skill is available as
+Then start a new Elnox session. The skill is available as
 `agent-plugin-snyk-8cb0f11d:snyk-security-scan` via `skill_view` (`skills_list`
 shows the exact name). Node.js/npm must be on `PATH` (the server is
 launched with `npx -y snyk@1.1306.0 mcp -t stdio --profile full`). The first
 launch downloads the pinned CLI.
 
-No credentials are needed at install time. Ask elnox to run the `snyk_auth`
+No credentials are needed at install time. Ask Elnox to run the `snyk_auth`
 tool before the first scan: it opens Snyk's browser login and stores the token
-in the Snyk CLI's own config, never in elnox. A free Snyk account covers the
+in the Snyk CLI's own config, never in Elnox. A free Snyk account covers the
 code (SAST) and open-source (SCA) scanners.
 
-Health check without elnox:
+Health check without Elnox:
 
 ```bash
 npx -y snyk@1.1306.0 mcp -t stdio --profile full --DISABLE_ANALYTICS <<'EOF'
@@ -51,7 +52,7 @@ EOF
 `snyk_breakability_check`, `snyk_auth`, `snyk_trust`, `snyk_logout`,
 `snyk_version`, `snyk_send_feedback`.
 
-elnox exposes them as `mcp__agent_plugin_snyk_8cb0f11d__sn__<tool>` (the hash
+Elnox exposes them as `mcp__agent_plugin_snyk_8cb0f11d__sn__<tool>` (the hash
 is derived from the install directory name `snyk`). The
 server key is `sn` rather than `snyk` because the longest tool name
 (`snyk_package_health_check`) lands exactly on the 64-character function-name
@@ -74,7 +75,7 @@ name at 62 or less.
 
 `mcp.json` pins `snyk@1.1306.0` (published 2026-07-09). Bumping the pin is a
 commit to this repo followed by a reviewed SHA bump in the
-See the [elnox plugins collection](../README.md) for the source available here.
+[hermes-agent plugin catalog](https://github.com/NousResearch/hermes-agent/tree/main/plugin-catalog).
 `@latest` is deliberately not used.
 
 ## Attribution

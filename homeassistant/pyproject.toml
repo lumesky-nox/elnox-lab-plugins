@@ -1,7 +1,7 @@
 [project]
 name = "elnox-homeassistant"
 version = "2.0.5"
-description = "Home Assistant gateway platform and smart-home tools for elnox agent"
+description = "Home Assistant gateway platform and smart-home tools for Elnox Agent (official plugin)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -15,4 +15,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/homeassistant"
+Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/homeassistant"

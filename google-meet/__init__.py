@@ -56,7 +56,7 @@ def _on_session_finalize(session_id: str = "", **kwargs) -> None:
 
 
 def _core_ships_google_meet() -> bool:
-    """True on an elnox core that still bundles this plugin as ``plugins/google_meet``.
+    """True on a Elnox core that still bundles this plugin as ``plugins/google_meet``.
 
     That copy registers the same tools, ``elnox meet`` command and session hook; registering here too would
     collide with it. Looks only inside the imported ``plugins`` package's own ``__path__``."""
@@ -71,7 +71,7 @@ def _core_ships_google_meet() -> bool:
 def register(ctx) -> None:
     """Register tools, CLI, and lifecycle hooks (called once by the plugin loader)."""
     if _core_ships_google_meet():
-        logger.info("google-meet: this elnox core still ships Google Meet built in; "
+        logger.info("google-meet: this Elnox core still ships Google Meet built in; "
                     "the plugin stays inactive until core drops it")
         return
     # Windows: no tested audio-routing path and flaky guest-join Chromium — refuse rather than half-work.
@@ -85,6 +85,6 @@ def register(ctx) -> None:
     ctx.register_cli_command(
         name="meet", help="Google Meet bot (join, transcribe, follow up)",
         setup_fn=_register_meet_cli, handler_fn=_meet_command,
-        description=("Let the elnox agent join a Google Meet call and scrape live "
+        description=("Let the Elnox agent join a Google Meet call and scrape live "
                      "captions into a transcript. See: elnox meet setup"))
     ctx.register_hook("on_session_finalize", _on_session_finalize)

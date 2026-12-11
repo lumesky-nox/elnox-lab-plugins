@@ -1,7 +1,7 @@
 [project]
 name = "elnox-xchat"
 version = "0.1.2"
-description = "X Chat (end-to-end encrypted X DMs) gateway platform for elnox agent"
+description = "X Chat (end-to-end encrypted X DMs) gateway platform for Elnox Agent (official plugin)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -12,4 +12,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/xchat"
+Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/xchat"

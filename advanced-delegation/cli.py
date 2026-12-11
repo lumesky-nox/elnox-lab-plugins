@@ -377,7 +377,7 @@ def _profile_routes() -> None:
     me = get_active_profile_name()
     names = [n for n in list_profile_names() if n != me]
     if not names:
-        print("There are no other profiles to route to yet. Create one with `elnox profile create <name>`, "
+        print("There are no other profiles to route to yet. Create one with `hermes profile create <name>`, "
               "give it a model, then run this again.")
         return
     items = [f"{n}  {listed[n]}".rstrip() if listed.get(n) else n for n in names]

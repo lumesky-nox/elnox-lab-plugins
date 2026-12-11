@@ -45,7 +45,7 @@ class ClaudeExtraUsageBlocked(RuntimeError):
     def __init__(self, message, resets_at=None, window=None):
         super().__init__(message)
         self.resets_at = resets_at
-        # Where elnox reads a limit's reset (body) and its scope (the rejected window's headers, as the relay's own
+        # Where Elnox reads a limit's reset (body) and its scope (the rejected window's headers, as the relay's own
         # 429 carries them): a pooled login is then benched as a whole until the reset, not cooled for one model.
         self.body = {"resets_at": resets_at} if resets_at else None
         if window:

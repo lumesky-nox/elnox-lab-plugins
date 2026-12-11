@@ -130,12 +130,12 @@ def test_only_first_nonempty_user_text_supplies_unquoted_chinese(memory_wiki_cor
     assert [c.name for c in candidates] == ["示例甲检索核对"]
 
 
-def test_chinese_subject_http_roundtrip_is_read_only(plugin_api, elnox_home):
+def test_chinese_subject_http_roundtrip_is_read_only(plugin_api, hermes_home):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
     from elnox_state import SessionDB
 
-    db_path = elnox_home / "state.db"
+    db_path = hermes_home / "state.db"
     db = SessionDB(db_path=db_path)
     original = "示例甲检索核对"
     try:

@@ -30,19 +30,19 @@ tells you how to remediate them.
 
 ## Prerequisites
 
-- The `snyk` plugin installed and enabled (`elnox plugins install lumesky-nox/elnox-lab-plugins#snyk`, `elnox plugins enable snyk`,
-  then a NEW elnox session so the MCP tools load). The server is launched with
+- The `snyk` plugin installed and enabled (`elnox plugins install snyk`, `elnox plugins enable snyk`,
+  then a NEW Elnox session so the MCP tools load). The server is launched with
   `npx -y snyk@<pinned> mcp -t stdio --profile full --DISABLE_ANALYTICS`, so Node.js/npm must be
   on `PATH`. Usage analytics are disabled in the manifest; the scans themselves are network calls.
 - A Snyk account (free tier covers code + open-source scanning). Nothing is prompted at install:
   the `snyk_auth` tool runs Snyk's browser login on demand and stores the token in the Snyk CLI's
-  own config, never in elnox.
+  own config, never in Elnox.
 - For SCA, the project's package manager (npm, pip/uv, maven, gradle, ...) must be installed so
   Snyk can resolve the dependency tree.
 
 ## How to Run
 
-Tool names are prefixed by elnox: `mcp__agent_plugin_snyk_8cb0f11d__sn__<tool>` when installed
+Tool names are prefixed by Elnox: `mcp__agent_plugin_snyk_8cb0f11d__sn__<tool>` when installed
 from the catalog (the hash derives from the install directory name; `tool_search` for "snyk"
 finds them either way). The suffix after `__sn__` is the Snyk tool name used below.
 

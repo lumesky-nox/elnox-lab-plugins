@@ -54,7 +54,7 @@ def _structural(kind, doc):
     issues = []
     if not isinstance(doc, dict):
         return [f'{kind} must be an object']
-    if doc.get('documentType') != 'elnox-security.' + kind:
+    if doc.get('documentType') != 'hermes-security.' + kind:
         issues.append(f'{kind}.documentType is invalid')
     if doc.get('schemaVersion') != '1.0':
         issues.append(f'{kind}.schemaVersion is invalid')
@@ -104,7 +104,7 @@ def finalize_bundle(*, manifest: dict, findings_doc: dict, coverage: dict, chain
     def validate(kind, doc):
         problems = _structural(kind, doc)
         if validate_document is not None:
-            problems.extend(validate_document('elnox-security.' + kind, doc))
+            problems.extend(validate_document('hermes-security.' + kind, doc))
         if problems:
             raise ReportError('; '.join(problems))
     # Non-reportable candidates survive in retained rather than disappearing.

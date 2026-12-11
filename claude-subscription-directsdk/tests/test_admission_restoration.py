@@ -220,7 +220,7 @@ def test_unprovable_restoration_forwards_the_native_payload_unchanged(queried, n
             pass
         finally:
             conn.close()
-        assert gate.unrestored == "Native request does not uniquely match elnox tool results"
+        assert gate.unrestored == "Native request does not uniquely match Elnox tool results"
         assert gate.failure is None
         # Nothing is dropped or rewritten: native's own frame goes upstream (only a marker may move).
         assert len(received) == 1
@@ -307,8 +307,8 @@ def test_actual_client_replays_restored_parallel_rounds_after_recreation(tmp_pat
             blocks = [
                 {"type": "thinking", "thinking": "fixture reasoning", "signature": f"signed-{turn}"},
                 {"type": "text", "text": "Calling parallel tools."},
-                {"type": "tool_use", "id": f"r{turn}a", "name": "mcp__elnox__probe", "input": {"lane": "a"}},
-                {"type": "tool_use", "id": f"r{turn}b", "name": "mcp__elnox__probe", "input": {"lane": "b"}},
+                {"type": "tool_use", "id": f"r{turn}a", "name": "mcp__hermes__probe", "input": {"lane": "a"}},
+                {"type": "tool_use", "id": f"r{turn}b", "name": "mcp__hermes__probe", "input": {"lane": "b"}},
             ]
             for index, block in enumerate(blocks):
                 events.extend([{"type": "content_block_start", "index": index, "content_block": block},

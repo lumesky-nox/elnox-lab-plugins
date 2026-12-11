@@ -1,14 +1,14 @@
 """
-elnox MCP Server — expose messaging conversations as MCP tools (`elnox mcp-serve`).
+Elnox MCP Server — expose messaging conversations as MCP tools (`elnox mcp-serve`).
 
 A stdio MCP server letting any MCP client (Claude Code, Cursor, Codex, ...) list
 conversations, read history, send messages, poll live events, and manage approvals.
-Matches OpenClaw's 9-tool channel bridge surface plus the elnox-specific
-channels_list. Client config: {"mcpServers": {"elnox": {"command": "elnox", "args": ["mcp-serve"]}}}
+Matches OpenClaw's 9-tool channel bridge surface plus the Hermes-specific
+channels_list. Client config: {"mcpServers": {"hermes": {"command": "hermes", "args": ["mcp-serve"]}}}
 
 Formerly ``mcp_serve.py`` in hermes-agent core (``hermes mcp serve``); the tool names, schemas and
 descriptions are unchanged. ``--tools`` (see :mod:`.elnox_tools`) also exposes a curated slice of
-elnox's own tool surface; ``--tools-only`` serves that slice alone, with no messaging bridge.
+Elnox' own tool surface; ``--tools-only`` serves that slice alone, with no messaging bridge.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from typing import Optional
 
 from typing_extensions import NotRequired, TypedDict
 
-logger = logging.getLogger("elnox.mcp_serve")
+logger = logging.getLogger("hermes.mcp_serve")
 
 # mcp 2.0 removed `mcp.server.fastmcp`; `mcp.server.MCPServer` keeps the same
 # `@server.tool()` / `run_stdio_async()` surface (docstring -> description,
@@ -48,14 +48,16 @@ except ImportError:
 
 # --- Helpers -----------------------------------------------------------------
 
-def _elnox_home() -> Path:
-    from elnox_constants import get_elnox_home
-
-    return get_elnox_home()
+def _hermes_home() -> Path:
+    try:
+        from elnox_constants import get_elnox_home
+        return get_elnox_home()
+    except ImportError:
+        return Path(os.environ.get("ELNOX_HOME", Path.home() / ".hermes"))
 
 
 def _get_sessions_dir() -> Path:
-    return _elnox_home() / "sessions"
+    return _hermes_home() / "sessions"
 
 
 class _StateDbVersion:
@@ -72,7 +74,7 @@ class _StateDbVersion:
         self._conn: Optional[sqlite3.Connection] = None
 
     def read(self) -> Optional[int]:
-        path = _elnox_home() / "state.db"
+        path = _hermes_home() / "state.db"
         try:
             conn = self._conn
             if conn is None or self._path != path:
@@ -221,7 +223,7 @@ def _load_sessions_index_from_json() -> dict:
 
 def _load_channel_directory() -> dict:
     """Load the cached channel directory for available targets."""
-    return _read_json(_elnox_home() / "channel_directory.json")
+    return _read_json(_hermes_home() / "channel_directory.json")
 
 
 def _coerce_int(value, *, default: int, minimum: int, maximum: int) -> int:
@@ -304,7 +306,7 @@ def _latest_ts(messages) -> float:
 
 class EventBridge:
     """Background poller watching SessionDB for new messages, feeding an in-memory
-    event queue with waiter support (the elnox analogue of OpenClaw's WebSocket
+    event queue with waiter support (the Elnox analogue of OpenClaw's WebSocket
     gateway bridge, polling SQLite instead)."""
 
     def __init__(self):
@@ -589,7 +591,7 @@ def _send_with_attachments(sender, target: str, message: str, files: list[tuple[
     if not files:
         return sender({"action": "send", "target": target, "message": message})
     # The native sender applies platform limits and media delivery policy.
-    cache = _elnox_home() / "cache"
+    cache = _hermes_home() / "cache"
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mcp-send-", dir=cache) as temp:
         paths = []
@@ -783,11 +785,11 @@ class _ToolHandlers:
             try:
                 from gateway.outbound.send import send_message_tool
             except ModuleNotFoundError as exc:
-                # Older elnox versions keep the sender in tools. Do not mask a
+                # Older Elnox versions keep the sender in tools. Do not mask a
                 # missing dependency inside the new sender by falling back.
                 if exc.name not in ("gateway.outbound", "gateway.outbound.send"):
                     raise
-                from gateway.outbound.send import send_message_tool
+                from tools.send_message_tool import send_message_tool
         except ImportError as exc:
             return json.dumps({"error": f"Send message tool not available: {exc}"})
         try:
@@ -864,16 +866,16 @@ _TOOL_NAMES = (
 # The plugin's pyproject declares mcp; a reinstall prepares its dependencies again.
 _MCP_INSTALL_HINT = "Reinstall the plugin: elnox plugins install mcp-serve --force"
 _BRIDGE_INSTRUCTIONS = (
-    "elnox agent messaging bridge. Use these tools to interact with "
+    "Elnox Agent messaging bridge. Use these tools to interact with "
     "conversations across Telegram, Discord, Slack, WhatsApp, Signal, "
     "Matrix, and other connected platforms."
 )
 _TOOLS_INSTRUCTIONS = (
-    " Also exposes elnox's own capabilities (web search/extract, "
+    " Also exposes Elnox' own capabilities (web search/extract, "
     "vision analysis, image generation, skills and text-to-speech) as directly callable tools."
 )
 _TOOLS_ONLY_INSTRUCTIONS = (
-    "elnox agent tool face. Exposes elnox's own capabilities (web search/extract, vision "
+    "Elnox Agent tool face. Exposes Elnox' own capabilities (web search/extract, vision "
     "analysis, image generation, skills and text-to-speech) as directly callable tools. No "
     "messaging, conversation or approval tools are served in this mode."
 )
@@ -904,31 +906,31 @@ def _wrap_mcp_error_result(fn):
 
 def create_mcp_server(event_bridge: Optional[EventBridge] = None, include_tools: bool = False,
                       tools_only: bool = False) -> MCPServer:
-    """Create and return the elnox MCP server.
+    """Create and return the Elnox MCP server.
 
-    *include_tools* (``--tools``) adds the curated elnox tool surface
+    *include_tools* (``--tools``) adds the curated Elnox tool surface
     (:data:`.elnox_tools.EXPOSED_TOOLS`) after the messaging bridge; *tools_only*
     (``--tools-only``) serves that surface **instead of** the bridge — the safe face
     without ``messages_send`` and the approval tools."""
     if not _MCP_SERVER_AVAILABLE:
         raise ImportError(f"MCP server requires the 'mcp' package. {_MCP_INSTALL_HINT}")
     if tools_only:
-        mcp = MCPServer("elnox", instructions=_TOOLS_ONLY_INSTRUCTIONS)
+        mcp = MCPServer("hermes", instructions=_TOOLS_ONLY_INSTRUCTIONS)
     else:
-        mcp = MCPServer("elnox", instructions=_BRIDGE_INSTRUCTIONS + (_TOOLS_INSTRUCTIONS if include_tools else ""))
+        mcp = MCPServer("hermes", instructions=_BRIDGE_INSTRUCTIONS + (_TOOLS_INSTRUCTIONS if include_tools else ""))
         handlers = _ToolHandlers(event_bridge or EventBridge())
         for name in _TOOL_NAMES:
             mcp.tool()(_wrap_mcp_error_result(getattr(handlers, name)))
     if tools_only or include_tools:
         from .elnox_tools import register_elnox_tools
         reserved = () if tools_only else _TOOL_NAMES
-        logger.info("exposed %d elnox tools over MCP", register_elnox_tools(mcp, reserved=reserved))
+        logger.info("exposed %d Elnox tools over MCP", register_elnox_tools(mcp, reserved=reserved))
     return mcp
 
 
 def run_mcp_server(verbose: bool = False, include_tools: bool = False, accept_hooks: bool = False,
                    tools_only: bool = False) -> None:
-    """Start the elnox MCP server on stdio."""
+    """Start the Elnox MCP server on stdio."""
     if not _MCP_SERVER_AVAILABLE:
         print(f"Error: MCP server requires the 'mcp' package.\n{_MCP_INSTALL_HINT}", file=sys.stderr)
         sys.exit(1)

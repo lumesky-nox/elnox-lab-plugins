@@ -8,7 +8,7 @@ import logging
 
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
 
 from advanced_delegation_plugin.profile_routes import ProfilesDelegationProvider, _warned  # noqa: E402
 
@@ -42,7 +42,7 @@ def test_profile_parameter_is_an_enum_of_the_listed_profiles_with_their_descript
     assert profile["type"] == "string"
     assert profile["enum"] == ["coder", "researcher"]
     first, *entries = profile["description"].split("\n")
-    assert "elnox profiles" in first and "model" in first and "credentials" in first
+    assert "Elnox profiles" in first and "model" in first and "credentials" in first
     assert entries == ["coder: Writes and refactors code; runs tests.",
                        "researcher: Web research and long-form summaries."]
     # Part of the cached prompt prefix: same config, same bytes.

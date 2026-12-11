@@ -9,7 +9,7 @@ Subcommands:
 
 Key registration is a rare, rate-limited write (only a few per 24h per
 account). ``setup`` is safe to re-run: the private-key blob and the
-registration payload are persisted to ``<elnox-home>/xchat/`` BEFORE any
+registration payload are persisted to ``~/.hermes/xchat/`` BEFORE any
 network call, so an interrupted run resumes the same identity instead of
 minting a new one and burning the daily budget.
 """
@@ -138,15 +138,23 @@ def gateway_setup() -> None:
 
 
 def _get_env(key: str) -> str:
-    from elnox_cli.config import get_env_value
+    val = os.getenv(key, "").strip()
+    if val:
+        return val
+    # Fall back to the persisted .env (the CLI may run before env load).
+    try:
+        from elnox_cli.config import get_env_value
 
-    return (get_env_value(key) or "").strip()
+        return (get_env_value(key) or "").strip()
+    except Exception:
+        return ""
 
 
 def _save_env(key: str, value: str) -> None:
     from elnox_cli.config import save_env_value
 
     save_env_value(key, value)
+    os.environ[key] = value
 
 
 def _run(coro):
@@ -171,7 +179,7 @@ def cmd_status() -> int:
     print(color("X Chat integration status", Colors.BOLD))
     print(f"  access token:  {'✓ set' if token else '✗ missing'}")
     print(f"  refresh token: {'✓ set' if _get_env('XCHAT_REFRESH_TOKEN') else '– not set (no auto-renew)'}")
-    print(f"  account id:    {user_id or '– not set'} (elnox reads and replies as this X account)")
+    print(f"  account id:    {user_id or '– not set'} (Elnox reads and replies as this X account)")
     print(f"  key blob:      {'✓ ' + str(blob) if blob.exists() else '✗ missing'}")
     if marker.get("registered"):
         print(f"  registration:  ✓ version {marker.get('version')} ({marker.get('registered_at', '?')})")
@@ -181,12 +189,12 @@ def cmd_status() -> int:
 
 
 ACCOUNT_EXPLAINER = (
-    "elnox runs AS the X account whose token you paste here: it reads that\n"
+    "Elnox runs AS the X account whose token you paste here: it reads that\n"
     "account's encrypted DMs and replies from it. Two ways to use it:\n"
     "  - Your own account: open your chat with yourself on X (\"message\n"
-    "    yourself\") and talk to elnox there. Anyone else who DMs you can be\n"
+    "    yourself\") and talk to Elnox there. Anyone else who DMs you can be\n"
     "    answered too, so keep XCHAT_ALLOWED_USERS to people you trust.\n"
-    "  - A separate account made for the agent (e.g. @yourname_elnox):\n"
+    "  - A separate account made for the agent (e.g. @yourname_hermes):\n"
     "    message it from your personal account like any other chat.\n"
 )
 
@@ -196,7 +204,7 @@ def cmd_setup(*, force: bool) -> int:
     print(ACCOUNT_EXPLAINER)
     print(
         "You need an X developer app with OAuth 2.0 user-context enabled and a\n"
-        "user access token, for the account elnox should run as, carrying:\n"
+        "user access token, for the account Elnox should run as, carrying:\n"
         "dm.read dm.write users.read tweet.read (offline.access too if you want\n"
         "refresh tokens; media.write to send encrypted attachments).\n"
         "Docs: https://docs.x.com/xchat/getting-started\n"
@@ -249,7 +257,7 @@ def cmd_setup(*, force: bool) -> int:
     else:
         _run(api.aclose())
         api = None
-    print(f"elnox will run as X account {_account_label(user_id)}.")
+    print(f"Elnox will run as X account {_account_label(user_id)}.")
     _allow_self(user_id)
 
     # 3. Keys + registration
@@ -284,7 +292,7 @@ def _account_label(user_id: str) -> str:
 
 
 def _allow_self(user_id: str) -> None:
-    """Add the account itself to XCHAT_ALLOWED_USERS so its self-chat reaches elnox."""
+    """Add the account itself to XCHAT_ALLOWED_USERS so its self-chat reaches Elnox."""
     current = [u.strip() for u in _get_env("XCHAT_ALLOWED_USERS").split(",") if u.strip()]
     if user_id in current:
         return

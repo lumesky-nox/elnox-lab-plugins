@@ -128,7 +128,7 @@ def test_https_loopback_receives_the_authorization_code(monkeypatch):
 
 
 def test_tls_context_ignores_a_tls_verifying_sslcontext_shim(monkeypatch):
-    """elnox injects ``truststore``, whose server-side ``wrap_socket`` raises; we must not use it."""
+    """Elnox injects ``truststore``, whose server-side ``wrap_socket`` raises; we must not use it."""
     truststore = pytest.importorskip("truststore")
     truststore.inject_into_ssl()
     assert spotify_auth._server_ssl_context_class().__module__ == "ssl"

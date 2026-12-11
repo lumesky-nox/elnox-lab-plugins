@@ -90,10 +90,10 @@ export function MusicLibrary({ ctx, refreshSignal }: { ctx: PluginContext; refre
 
   const where =
     remote === true
-      ? `on ${data?.host ?? 'the remote elnox host'} (remote). Playback and downloads stream through Hermes.`
+      ? `on ${data?.host ?? 'the remote Elnox host'} (remote). Playback and downloads stream through Elnox.`
       : remote === false
         ? 'on this computer.'
-        : `on ${data?.host ?? 'the elnox host'}, the machine running this profile’s Hermes.`
+        : `on ${data?.host ?? 'the Elnox host'}, the machine running this profile’s Elnox.`
 
   return (
     <div data-music-library="" style={L.pane as React.CSSProperties}>
@@ -144,7 +144,7 @@ export function MusicLibrary({ ctx, refreshSignal }: { ctx: PluginContext; refre
             </div>
             {data.total === 0 ? (
               <span style={S.muted}>
-                No music yet in this profile. Ask elnox for a song (“a 30 second upbeat synthwave intro for my podcast”);
+                No music yet in this profile. Ask Elnox for a song (“a 30 second upbeat synthwave intro for my podcast”);
                 every track the ElevenLabs Music tools make is listed here with the prompt and settings that made it.
               </span>
             ) : shown.length === 0 ? (

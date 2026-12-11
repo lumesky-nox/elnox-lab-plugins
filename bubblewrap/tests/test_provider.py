@@ -1,4 +1,4 @@
-"""The provider as elnox sees it: real plugin discovery from a profile's plugins dir, the backend
+"""The provider as Elnox sees it: real plugin discovery from a profile's plugins dir, the backend
 registry entry, the settings path, and the system prompt note. Runs on every OS: off Linux it checks
 that the backend reports itself unavailable instead of failing on missing bwrap pieces.
 """
@@ -19,7 +19,7 @@ LINUX = sys.platform.startswith("linux")
 
 
 @pytest.fixture
-def elnox_home(tmp_path, monkeypatch):
+def hermes_home(tmp_path, monkeypatch):
     home = tmp_path / "hermes"
     home.mkdir()
     monkeypatch.setenv("ELNOX_HOME", str(home))
@@ -37,7 +37,7 @@ def _install(home: Path, settings: dict | None = None) -> None:
 
 
 @pytest.fixture
-def discovered(elnox_home):
+def discovered(hermes_home):
     """A fresh PluginManager that discovered the installed plugin; the registry is restored after."""
     import agent.terminal_env_registry as registry
     from elnox_cli.plugins import PluginManager
@@ -46,7 +46,7 @@ def discovered(elnox_home):
     manager = PluginManager()
 
     def load(settings=None):
-        _install(elnox_home, settings)
+        _install(hermes_home, settings)
         manager.discover_and_load(force=True)
         return manager, registry.get_provider("bubblewrap")
 
@@ -115,14 +115,14 @@ class TestDiscovery:
         manager, _provider = discovered({})
         monkeypatch.setenv("TERMINAL_ENV", "bubblewrap")
         if native is None:
-            monkeypatch.delenv("ELNOX_NATIVE_FILE_READ", raising=False)
+            monkeypatch.delenv("HERMES_NATIVE_FILE_READ", raising=False)
         else:
-            monkeypatch.setenv("ELNOX_NATIVE_FILE_READ", native)
+            monkeypatch.setenv("HERMES_NATIVE_FILE_READ", native)
         note = {s.id: s.content for s in manager.render_system_prompt_sections({})}["bubblewrap-sandbox"]
         assert "`search_files` run through this sandbox too" in note
         assert "they share the commands' scratch directory ($TMPDIR)" in note
         assert "do not run in this sandbox" not in note
-        assert "ELNOX_NATIVE_FILE_READ" not in note
+        assert "HERMES_NATIVE_FILE_READ" not in note
 
     def test_home_default_deny_reaches_the_config_and_the_prompt_note(self, discovered, monkeypatch):
         manager, provider = discovered({"home_default_deny": "all"})

@@ -219,7 +219,7 @@ export function Transport({ sound, compact }: { sound: ReturnType<typeof useTrac
   )
 }
 
-/** Download per format, converted by the plugin backend on the elnox host; saved on THIS machine. */
+/** Download per format, converted by the plugin backend on the Elnox host; saved on THIS machine. */
 export function DownloadMenu({ ctx, rec, info }: { ctx: PluginContext; rec: TrackRecord; info: HostInfo | null }) {
   const [busy, setBusy] = useState<null | string>(null)
   const run = async (format: string) => {
@@ -259,7 +259,7 @@ export function DownloadMenu({ ctx, rec, info }: { ctx: PluginContext; rec: Trac
           </DropdownMenuItem>
         ))}
         {info && !info.ffmpeg && (
-          <DropdownMenuItem data-music-format="none" disabled title="Install ffmpeg on the elnox host for conversions">
+          <DropdownMenuItem data-music-format="none" disabled title="Install ffmpeg on the Elnox host for conversions">
             Other formats need ffmpeg on {info.host}
           </DropdownMenuItem>
         )}
@@ -275,12 +275,12 @@ export function DownloadMenu({ ctx, rec, info }: { ctx: PluginContext; rec: Trac
 export function Where({ ctx, rec, info, remote }: { ctx: PluginContext; rec: TrackRecord; info: HostInfo | null; remote: boolean | null }) {
   const [note, setNote] = useState<null | string>(null)
   if (!rec.exists || !rec.path) {
-    return <span style={S.muted}>File no longer on the elnox host</span>
+    return <span style={S.muted}>File no longer on the Elnox host</span>
   }
   if (remote) {
     return (
       <span data-music-remote="" style={S.muted} title={rec.path}>
-        Saved on {info?.host ?? 'the elnox host'} (remote); use Download to get a copy here
+        Saved on {info?.host ?? 'the Elnox host'} (remote); use Download to get a copy here
       </span>
     )
   }
@@ -290,7 +290,7 @@ export function Where({ ctx, rec, info, remote }: { ctx: PluginContext; rec: Tra
         data-music-reveal=""
         onClick={() => {
           void ctx.os.revealPath(rec.path as string).then(ok => {
-            setNote(ok ? null : `Not on this computer: the file is on ${info?.host ?? 'the elnox host'} at ${rec.path}`)
+            setNote(ok ? null : `Not on this computer: the file is on ${info?.host ?? 'the Elnox host'} at ${rec.path}`)
           })
         }}
         size="sm"

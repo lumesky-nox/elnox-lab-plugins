@@ -45,10 +45,10 @@ class _Client:
 @pytest.fixture
 def traced(tmp_path, monkeypatch):
     """Plugin wired to a recording client; returns (module, roots, propagated, home)."""
-    home = tmp_path / "elnox"
+    home = tmp_path / "hermes"
     (home / "profiles" / "arkana").mkdir(parents=True)
     monkeypatch.setenv("HOME", str(tmp_path))  # so ELNOX_HOME (tmp/hermes) is ~/.hermes
-    for name in ("ELNOX_PROFILE", "ELNOX_PROFILE_NAME"):
+    for name in ("HERMES_PROFILE", "HERMES_PROFILE_NAME"):
         monkeypatch.delenv(name, raising=False)
     sys.modules.pop("langfuse_plugin", None)
     mod = importlib.import_module("langfuse_plugin")
@@ -98,7 +98,7 @@ def test_default_profile_is_named(traced):
 def test_routed_turn_names_the_served_profile_not_the_launch_one(traced, monkeypatch):
     mod, roots, propagated, home = traced
     # The launch profile's env pin must not relabel a routed turn.
-    monkeypatch.setenv("ELNOX_PROFILE", "default")
+    monkeypatch.setenv("HERMES_PROFILE", "default")
     from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     token = set_elnox_home_override(str(home / "profiles" / "arkana"))
@@ -133,7 +133,7 @@ def test_routed_profile_traces_into_its_own_langfuse_environment(traced, monkeyp
 
 
 def test_kanban_worker_trace_names_its_board_task_and_run(traced, monkeypatch):
-    """hermes-agent#68384 / #72990: the dispatcher hands a worker ELNOX_KANBAN_TASK / _RUN_ID, so its
+    """The dispatcher sets ELNOX_KANBAN_TASK and ELNOX_KANBAN_RUN_ID so a worker's
     traces can be joined back to the board card."""
     mod, roots, propagated, _ = traced
     monkeypatch.setenv("ELNOX_KANBAN_TASK", "t_8f2c")
@@ -149,7 +149,7 @@ def test_interactive_turn_is_tagged_with_platform_and_trigger(traced):
     mod, _, propagated, _ = traced
     # A cron-shaped session id outside a cron execution must not be tagged with a job.
     _open_turn(mod, session="cron_lookalike_20260101_000000", platform="Telegram")
-    assert propagated[0]["tags"] == ["elnox", "langfuse", "platform:telegram", "trigger:interactive"]
+    assert propagated[0]["tags"] == ["hermes", "langfuse", "platform:telegram", "trigger:interactive"]
 
 
 def test_cron_run_is_tagged_with_its_stable_job_id(traced):
@@ -162,7 +162,7 @@ def test_cron_run_is_tagged_with_its_stable_job_id(traced):
         _open_turn(mod, session="cron_test-job_20261012_093000", platform="cron")
     finally:
         exit_cron_execution(token)
-    assert propagated[0]["tags"] == ["elnox", "langfuse", "platform:cron", "trigger:cron", "cron-job:test-job"]
+    assert propagated[0]["tags"] == ["hermes", "langfuse", "platform:cron", "trigger:cron", "cron-job:test-job"]
 
 
 # End-user attribution: Langfuse userId is the messaging sender (hermes-agent#44639), only after the
@@ -240,14 +240,14 @@ def test_routed_turn_follows_the_served_profiles_opt_in(traced):
     ("", None),
 ], ids=["opted-in", "default"])
 def test_installed_plugin_reads_its_own_setting(tmp_path, monkeypatch, settings, expected):
-    """Loaded the way elnox loads it (copied into the profile's plugins/ dir, enabled in config.yaml),
+    """Loaded the way Elnox loads it (copied into the profile's plugins/ dir, enabled in config.yaml),
     the plugin finds the setting under its installed id, and the real hooks carry the sender."""
     import shutil
     from pathlib import Path
 
     from elnox_cli import plugins as plugins_mod
 
-    home = tmp_path / "elnox"
+    home = tmp_path / "hermes"
     shutil.copytree(Path(__file__).resolve().parents[1], home / "plugins" / "langfuse",
                     ignore=shutil.ignore_patterns("tests", "__pycache__"))
     (home / "config.yaml").write_text(f"plugins:\n  enabled: [langfuse]{settings}\n", encoding="utf-8")

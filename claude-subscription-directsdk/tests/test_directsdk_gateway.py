@@ -113,7 +113,7 @@ def test_the_clis_own_calls_take_the_configured_proxy_and_ca(clean, tmp_path, mo
     proxy keeps its brackets (Greptile 4512444873)."""
     import directsdk_setup
     ca, _ = _tls_pair(tmp_path)
-    monkeypatch.chdir(tmp_path)  # a relative CA path is elnox' cwd, and the CLI runs in another one
+    monkeypatch.chdir(tmp_path)  # a relative CA path is Elnox' cwd, and the CLI runs in another one
     _settings(upstream_url="https://llm-gateway.example.com/anthropic", upstream_proxy="http://[::1]:3128",
               upstream_ca_file=ca.name)
     monkeypatch.setenv(PROXY_AUTH, "svc:p@ss")

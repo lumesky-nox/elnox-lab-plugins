@@ -325,14 +325,14 @@ class TestSendViaRestApi:
         # Verify the REST API was called with correct payload
         call_args = mock_session.post.call_args
         assert "/api/services/persistent_notification/create" in call_args[0][0]
-        assert call_args[1]["json"]["title"] == NOTIFICATION_TITLE == "elnox agent"
+        assert call_args[1]["json"]["title"] == NOTIFICATION_TITLE == "Elnox Agent"
         assert call_args[1]["json"]["message"] == "Test notification"
         assert call_args[1]["json"]["notification_id"] == "elnox_agent"
         assert "Bearer tok" in call_args[1]["headers"]["Authorization"]
 
     @pytest.mark.asyncio
     async def test_send_uses_configured_notification_id(self):
-        adapter = _make_adapter(notification_id="elnox_agent_homeassistant_events")
+        adapter = _make_adapter(notification_id="hermes_agent_homeassistant_events")
         mock_session = self._mock_aiohttp_session(200)
 
         with patch("homeassistant_plugin.adapter.aiohttp") as mock_aiohttp:
@@ -342,7 +342,7 @@ class TestSendViaRestApi:
             result = await adapter.send("ha_events", "Test notification")
 
         assert result.success is True
-        assert mock_session.post.call_args[1]["json"]["notification_id"] == "elnox_agent_homeassistant_events"
+        assert mock_session.post.call_args[1]["json"]["notification_id"] == "hermes_agent_homeassistant_events"
 
     @pytest.mark.asyncio
     async def test_send_omits_empty_notification_id(self):
@@ -376,7 +376,7 @@ class TestLocalNetworkConnectHint:
         """The same errno from a Terminal-run gateway (or another OS) must not be blamed on macOS."""
         from homeassistant_plugin.adapter import _connect_error_detail
 
-        monkeypatch.delenv("ELNOX_SUPERVISED_CHILD", raising=False)
+        monkeypatch.delenv("HERMES_SUPERVISED_CHILD", raising=False)
         monkeypatch.delenv("XPC_SERVICE_NAME", raising=False)
         err = OSError(errno.EHOSTUNREACH, "No route to host")
         assert _connect_error_detail(err) == str(err)
@@ -387,7 +387,7 @@ class TestLocalNetworkConnectHint:
         """Only the launchd-supervised gateway can be denied by Local Network Privacy (#71206)."""
         from homeassistant_plugin.adapter import _connect_error_detail
 
-        monkeypatch.setenv("ELNOX_SUPERVISED_CHILD", "1")
+        monkeypatch.setenv("HERMES_SUPERVISED_CHILD", "1")
         err = OSError(errno.EHOSTUNREACH, "No route to host")
         detail = _connect_error_detail(err)
         assert detail.startswith(str(err))

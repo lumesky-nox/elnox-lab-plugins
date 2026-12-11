@@ -3,7 +3,7 @@
 A `gpt-*` or `gemini-*` id can reach this provider after a `/model` or fallback mix-up. Native has no route for
 it: it spawns, sends the turn upstream on the subscription login, and Anthropic answers `404 not_found_error`
 (`model: gpt-5.1`). That wording matches none of core's model-not-found patterns, so the error read as unknown and
-retryable: every retry spawned native again for the same 404 before elnox fell back.
+retryable: every retry spawned native again for the same 404 before Elnox fell back.
 """
 import asyncio
 import json

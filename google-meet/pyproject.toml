@@ -1,7 +1,7 @@
 [project]
 name = "elnox-google-meet"
 version = "0.4.1"
-description = "Google Meet bot for elnox agent: join, transcribe, speak, follow up"
+description = "Google Meet bot for Elnox Agent: join, transcribe, speak, follow up (official plugin)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -12,4 +12,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/google-meet"
+Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/google-meet"

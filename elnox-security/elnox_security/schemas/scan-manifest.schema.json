@@ -20,7 +20,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "const": "hermes-security"
+          "const": "elnox-security"
         },
         "version": {
           "type": "string",

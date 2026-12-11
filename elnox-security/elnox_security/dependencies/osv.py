@@ -75,14 +75,14 @@ def _download(url, dest, *, timeout=120, opener=None):
 def ensure_scanner(data_dir, *, opener=None, key=None):
     """Return (path, info) for a verified scanner, downloading the pinned build once.
 
-    ELNOX_SECURITY_OSV_SCANNER points at an administrator-installed binary (for
+    HERMES_SECURITY_OSV_SCANNER points at an administrator-installed binary (for
     networks that block GitHub); it is used as-is and recorded as user-provided.
     """
-    override = os.environ.get('ELNOX_SECURITY_OSV_SCANNER')
+    override = os.environ.get('HERMES_SECURITY_OSV_SCANNER')
     if override:
         path = Path(override)
         if not path.is_file():
-            raise ScannerUnavailable('ELNOX_SECURITY_OSV_SCANNER does not name a file')
+            raise ScannerUnavailable('HERMES_SECURITY_OSV_SCANNER does not name a file')
         return path, {'name': 'osv-scanner', 'version': None, 'sha256': _sha256(path), 'source': 'user-provided'}
     name, expected = BINARIES[key or platform_key()]
     directory = Path(data_dir) / 'tools' / 'osv-scanner' / OSV_VERSION

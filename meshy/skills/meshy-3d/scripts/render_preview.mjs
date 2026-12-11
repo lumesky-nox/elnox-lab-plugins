@@ -57,18 +57,13 @@ function parseArgs(argv) {
   return a
 }
 
-function defaultElnoxHome() {
-  const suffix = process.env.ELNOX_DATA_DIR_SUFFIX || ''
-  if (process.platform === 'win32') {
-    const local = process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), 'AppData', 'Local')
-    return path.join(local, 'elnox' + suffix)
-  }
-  return path.join(os.homedir(), '.elnox' + suffix)
-}
+const defaultElnoxHome = () => process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), `elnox${process.env.ELNOX_DATA_DIR_SUFFIX || ''}`)
+  : path.join(os.homedir(), `.elnox${process.env.ELNOX_DATA_DIR_SUFFIX || ''}`)
 const elnoxHome = () => path.resolve(process.env.ELNOX_HOME || defaultElnoxHome())
 
-// The managed tool store: ELNOX_RUNTIME_DIR when set (elnox exports it to its children),
-// else <elnox root>/tools. Profiles live under <root>/profiles/<name>, the store at <root>/tools.
+// Elnox' managed tool store: ELNOX_RUNTIME_DIR when set (Elnox exports it to its children),
+// else <hermes root>/tools. Profiles live under <root>/profiles/<name>, the store at <root>/tools.
 function toolStores() {
   const out = []
   if (process.env.ELNOX_RUNTIME_DIR) out.push(process.env.ELNOX_RUNTIME_DIR)

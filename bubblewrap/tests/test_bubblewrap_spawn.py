@@ -1,7 +1,7 @@
 """Every spawn of the environment is the prlimit + bwrap argv around the shell, and the tracked cwd
 never follows a command onto / or into the environment's own state dir.
 
-elnox core has no argv seam in LocalEnvironment, so the environment overrides ``_run_bash``; these
+Elnox core has no argv seam in LocalEnvironment, so the environment overrides ``_run_bash``; these
 tests pin what that override must keep from the local one (login bootstrap included, no pre-exec
 callback, the spawn's cwd chosen before the wrap, core's secret channel fds).
 """
@@ -90,7 +90,7 @@ class TestTrackedCwd:
         make, work = env_factory
         env = make()
         marker = env._cwd_marker
-        for elsewhere in ("/", os.path.join(env.get_temp_dir(), "elnox_exec_x")):
+        for elsewhere in ("/", os.path.join(env.get_temp_dir(), "hermes_exec_x")):
             result = {"output": f"out\n{marker}{elsewhere}{marker}\n"}
             env._update_cwd(result)
             assert env.cwd == str(work)

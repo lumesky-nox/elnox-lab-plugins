@@ -151,7 +151,7 @@ def test_extract_subject_candidates_hyphenated_title_alias(memory_wiki_core):
     assert by_slug["memory-wiki"].name == "memory wiki"
 
 
-def test_build_memory_overview_aggregates_subjects_and_daily_logs(memory_wiki_core, tmp_path, elnox_home):
+def test_build_memory_overview_aggregates_subjects_and_daily_logs(memory_wiki_core, tmp_path, hermes_home):
     build_memory_overview = memory_wiki_core.build_memory_overview
     from elnox_state import SessionDB
 
@@ -321,10 +321,10 @@ def test_memory_wiki_aggregators_bound_loaded_history(memory_wiki_core):
     assert set(db.message_session_ids) == {f"s-{index}" for index in range(100)}
 
 
-def test_build_memory_notes_reads_profile_memory_files(memory_wiki_core, elnox_home):
+def test_build_memory_notes_reads_profile_memory_files(memory_wiki_core, hermes_home):
     build_memory_notes = memory_wiki_core.build_memory_notes
 
-    memories = elnox_home / "memories"
+    memories = hermes_home / "memories"
     memories.mkdir()
     (memories / "MEMORY.md").write_text(
         "Prefers rebase merges\n§\nCI watcher is canonical\n", encoding="utf-8"
@@ -338,7 +338,7 @@ def test_build_memory_notes_reads_profile_memory_files(memory_wiki_core, elnox_h
     assert notes["user"] == ["Name: Teknium"]
 
 
-def test_build_memory_notes_missing_files_yield_empty_lists(memory_wiki_core, elnox_home):
+def test_build_memory_notes_missing_files_yield_empty_lists(memory_wiki_core, hermes_home):
     build_memory_notes = memory_wiki_core.build_memory_notes
 
     notes = build_memory_notes()

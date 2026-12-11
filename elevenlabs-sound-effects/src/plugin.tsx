@@ -1,5 +1,5 @@
 /**
- * ElevenLabs Sound Effects for elnox desktop.
+ * ElevenLabs Sound Effects for Elnox Desktop.
  *
  * - The sound card: on Desktops with the tool-media renderer seam (`TOOL_MEDIA_RENDERER_AREA`), the
  *   MEDIA: line of a sound `elevenlabs_sound_effect` made renders as an inline card: waveform,
@@ -11,7 +11,7 @@
  *   from the provenance record the tool writes per generation.
  *
  * Bytes come from this plugin's backend (`dashboard/plugin_api.py`) through `ctx.rest`, so the card and
- * the library work the same when Desktop is connected to a remote elnox. No account-wide UI (balance,
+ * the library work the same when Desktop is connected to a remote Elnox. No account-wide UI (balance,
  * usage) by design: other ElevenLabs integrations share the key.
  */
 
@@ -64,7 +64,7 @@ const plugin: ElnoxPlugin = {
 
     const openLibrary = () => {
       if (typeof host.openWorkspace !== 'function') {
-        host.notify({ kind: 'warning', message: 'Update elnox desktop to open the sound library.' })
+        host.notify({ kind: 'warning', message: 'Update Elnox Desktop to open the sound library.' })
         return
       }
       closeWorkspace = host.openWorkspace(WORKSPACE_ID, {

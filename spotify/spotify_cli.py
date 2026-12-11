@@ -1,4 +1,4 @@
-"""``elnox spotify login|status|logout`` (formerly ``hermes auth spotify``)."""
+"""``hermes spotify login|status|logout`` (formerly ``hermes auth spotify``)."""
 
 from __future__ import annotations
 

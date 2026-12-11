@@ -12,7 +12,7 @@ turntable; a rigged/animated model plays its animation clip (walking, running, a
   and a model just finished, or they ask to "see", "show" or "preview" a model.
 - Always for rigged or animated results: the thumbnail is a T-pose and shows no motion.
 - On the CLI when the user wants a quick look without opening a 3D viewer.
-- elnox desktop renders models inline: skip the video there unless asked.
+- Elnox Desktop renders models inline: skip the video there unless asked.
 
 ## Render
 
@@ -35,7 +35,7 @@ It prints one JSON line. On success: `{"ok": true, "out": "<abs .mp4>", "mb": ..
 ..., "clip": ..., "render_s": ...}`. Default output:
 `<ELNOX_HOME>/cache/videos/meshy/<model>-<clipN-name|turntable>.mp4`. That directory is on the
 gateway's media allowlist (`gateway/platforms/base.py` `MEDIA_DELIVERY_SAFE_ROOTS` includes
-`<ELNOX_HOME>/cache/videos`), so delivery works even with `ELNOX_MEDIA_DELIVERY_STRICT` on.
+`<ELNOX_HOME>/cache/videos`), so delivery works even with `HERMES_MEDIA_DELIVERY_STRICT` on.
 Keep the default unless the user names a place.
 
 Rendering is CPU-only (SwiftShader WebGL). Rough cost on a desktop CPU: 60k-triangle
@@ -56,7 +56,7 @@ Reply with a short sentence and the video on its own line, plus the thumbnail if
 
 ```
 Here's your knight walking (4.3 s loop).
-MEDIA:/home/me/.elnox/cache/videos/meshy/knight_walking-clip1-walking_man.mp4
+MEDIA:/home/me/.hermes/cache/videos/meshy/knight_walking-clip1-walking_man.mp4
 ```
 
 The gateway strips the `MEDIA:` line and uploads the file natively (`.mp4` goes to the
@@ -73,11 +73,11 @@ Telegram bots 50 MB, Slack 1 GB, WhatsApp 16 MB, Signal 100 MB. For long clips o
 
 The script exits with `{"ok": false, "error": ...}` when a dependency is missing:
 
-- No Chromium/Chrome: elnox' browser tool bundles one (found automatically under
-  `ELNOX_RUNTIME_DIR`/`~/.elnox/tools/chromium-*`); otherwise any Chrome, Chromium or Edge
+- No Chromium/Chrome: Elnox' browser tool bundles one (found automatically under
+  `HERMES_RUNTIME_DIR`/`~/.elnox/tools/chromium-*`); otherwise any Chrome, Chromium or Edge
   install works, or `npx -y playwright@1.56.1 install chromium-headless-shell`, or
   `--chrome /path`.
-- No ffmpeg: elnox ships one (`~/.elnox/tools/ffmpeg-*/bin`); else ffmpeg on PATH or
+- No ffmpeg: Elnox ships one (`~/.elnox/tools/ffmpeg-*/bin`); else ffmpeg on PATH or
   `FFMPEG_PATH`. Without it the script writes numbered PNG frames and says so (send one).
 - three.js: taken from the plugin's `node_modules` when present, else `three@0.180.0` is
   downloaded once from the npm registry (integrity-checked) into

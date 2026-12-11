@@ -28,10 +28,10 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate_home(tmp_path, monkeypatch):
-    elnox_home = tmp_path / ".elnox"
-    elnox_home.mkdir()
-    monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
-    yield elnox_home
+    hermes_home = tmp_path / ".hermes"
+    hermes_home.mkdir()
+    monkeypatch.setenv("ELNOX_HOME", str(hermes_home))
+    yield hermes_home
 
 
 # ---------------------------------------------------------------------------
@@ -389,7 +389,7 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
     from google_meet_plugin import process_manager as pm
     from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
-    launch = tmp_path / ".elnox"
+    launch = tmp_path / ".hermes"
     served = launch / "profiles" / "b"
     served.mkdir(parents=True)
     (launch / ".env").write_text("OPENAI_API_KEY=sk-launch-profile\n", encoding="utf-8")
@@ -400,7 +400,7 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
         )
     monkeypatch.setenv("ELNOX_HOME", str(launch))
     monkeypatch.setenv("OPENAI_API_KEY", "sk-launch-profile")  # launch .env loaded at boot
-    monkeypatch.setenv("PYTHONPATH", "/opt/elnox")  # launcher-composed import path
+    monkeypatch.setenv("PYTHONPATH", "/opt/hermes-agent")  # launcher-composed import path
     captured = {}
 
     class _FakeProc:
@@ -421,7 +421,7 @@ def test_served_profile_bot_never_gets_the_launch_profiles_env(monkeypatch, tmp_
     assert "OPENAI_API_KEY" not in captured
     assert "ELNOX_MEET_REALTIME_KEY" not in captured
     assert captured["ELNOX_HOME"] == str(served)
-    assert "/opt/elnox" in captured["PYTHONPATH"].split(os.pathsep)
+    assert "/opt/hermes-agent" in captured["PYTHONPATH"].split(os.pathsep)
     assert captured["_ELNOX_MEET_CAPTION_LANGUAGE"] == "French"
 
 
@@ -456,7 +456,7 @@ def test_register_on_a_core_without_the_bundled_copy(monkeypatch):
 
 
 def test_register_stays_inert_on_a_core_that_still_bundles_google_meet(monkeypatch, tmp_path):
-    """The bundled copy registers the same tools, ``hermes meet`` and session hook."""
+    """The bundled copy registers the same tools, ``elnox meet`` and session hook."""
     import importlib
 
     import plugins as core_plugins
@@ -487,11 +487,11 @@ def test_enqueue_say_requires_text():
 
 
 def test_cli_register_includes_node_subcommand():
-    """`hermes meet` argparse tree includes the node subtree."""
+    """`elnox meet` argparse tree includes the node subtree."""
     import argparse
     from google_meet_plugin.cli import register_cli
 
-    parser = argparse.ArgumentParser(prog="hermes meet")
+    parser = argparse.ArgumentParser(prog="elnox meet")
     register_cli(parser)
 
     # Parse a known-good node invocation to prove the subtree is wired.
@@ -513,11 +513,11 @@ def test_looks_like_human_speaker():
     from google_meet_plugin.meet_bot import _looks_like_human_speaker
 
     # Blank, "unknown", "you", and the bot's own name → not human (no barge-in)
-    for s in ("", "   ", "Unknown", "unknown", "You", "you", "elnox agent", "hermes agent"):
-        assert not _looks_like_human_speaker(s, "elnox agent"), f"{s!r} should NOT be human"
+    for s in ("", "   ", "Unknown", "unknown", "You", "you", "Elnox Agent", "elnox agent"):
+        assert not _looks_like_human_speaker(s, "Elnox Agent"), f"{s!r} should NOT be human"
     # Real names → human (barge-in)
     for s in ("Alice", "Bob Lee", "@teknium"):
-        assert _looks_like_human_speaker(s, "elnox agent"), f"{s!r} SHOULD be human"
+        assert _looks_like_human_speaker(s, "Elnox Agent"), f"{s!r} SHOULD be human"
 
 
 def test_detect_admission_returns_false_on_error():
@@ -830,13 +830,13 @@ def test_realtime_session_cancel_response_when_disconnected():
 
 
 # ---------------------------------------------------------------------------
-# hermes meet install CLI
+# elnox meet install CLI
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.platforms("linux", "macos")
 def test_cmd_install_checks_plugin_dependencies_and_ensures_pm_chromium(monkeypatch, capsys):
-    """playwright/websockets come with the plugin install; ``hermes meet install`` only checks them."""
+    """playwright/websockets come with the plugin install; ``elnox meet install`` only checks them."""
     import importlib.util
 
     import pm
@@ -851,7 +851,7 @@ def test_cmd_install_checks_plugin_dependencies_and_ensures_pm_chromium(monkeypa
     monkeypatch.setattr(cli.subprocess, "run", lambda *a, **kw: pytest.fail("direct installer subprocess"))
     assert cli._cmd_install(realtime=False, assume_yes=True) == 0
     assert calls == [("chromium", {"explicit": True})]
-    assert "hermes meet setup" in capsys.readouterr().out
+    assert "elnox meet setup" in capsys.readouterr().out
 
 
 @pytest.mark.platforms("linux", "macos")
@@ -1145,7 +1145,7 @@ def test_meet_join_use_saved_auth_opt_in_and_guards():
             patch.object(pm, "start") as start_mock:
         missing_err = json.loads(handle_meet_join({"url": url, "use_saved_auth": True}))
     assert missing_err["success"] is False
-    assert "hermes meet auth" in missing_err["error"]
+    assert "elnox meet auth" in missing_err["error"]
     start_mock.assert_not_called()
 
     # Create a synthetic saved auth file; verify default still joins as guest, while opt-in passes path.
@@ -1167,7 +1167,7 @@ def test_meet_join_use_saved_auth_opt_in_and_guards():
 
 
 def test_cmd_setup_distinguishes_auth_file_presence_from_validity(monkeypatch, capsys):
-    """hermes meet setup must not report saved auth as unconditionally ok based solely on file existence."""
+    """elnox meet setup must not report saved auth as unconditionally ok based solely on file existence."""
     from google_meet_plugin import cli as meet_cli
 
     monkeypatch.setattr(meet_cli.platform, "system", lambda: "Darwin")

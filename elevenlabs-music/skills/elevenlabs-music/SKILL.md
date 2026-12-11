@@ -28,7 +28,7 @@ foley, UI blips) belong to the ElevenLabs Sound Effects plugin, not here.
 
 - The plugin's tools are listed (they appear only once `ELEVENLABS_API_KEY` is set). The Music API needs
   a paid ElevenLabs plan; a 401/403 names the fix.
-- Local files the user mentions (audio to split or upload, videos to score) must be on the machine elnox
+- Local files the user mentions (audio to split or upload, videos to score) must be on the machine Elnox
   runs on; pass absolute paths, or paths relative to the working directory.
 
 ## How to Run
@@ -101,7 +101,7 @@ whole result's length, kept slices included. For the user's own file: `elevenlab
 
 - **Every surface:** put each `media_tag` line from the result on its own line in the reply, copied
   verbatim. Add the title and a one-line description; offer next steps (variations, extend, stems).
-- **elnox desktop:** the line becomes a music card with synced lyrics, download per format and a Next
+- **Elnox Desktop:** the line becomes a music card with synced lyrics, download per format and a Next
   menu; don't describe buttons the user can see.
 - **Chat apps (Telegram, Discord, Slack, WhatsApp, Signal, ...):** a generation that is not done within a
   few seconds returns `status: running` with a `job_id` and a `next_step`. Follow it exactly, in the same

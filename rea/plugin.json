@@ -7,8 +7,8 @@
     "name": "Nous Research",
     "url": "https://github.com/NousResearch"
   },
-  "homepage": "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/rea",
-  "repository": "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/rea",
+  "homepage": "https://github.com/NousResearch/hermes-official-plugins/tree/main/rea",
+  "repository": "https://github.com/NousResearch/hermes-official-plugins/tree/main/rea",
   "license": "MIT",
   "keywords": [
     "rea",
@@ -24,7 +24,7 @@
     "mcp"
   ],
   "extensions": {
-    "io.github.lumesky-nox.elnox": {
+    "com.nousresearch.elnox": {
       "servers": {
         "rea": {
           "timeout": 1000

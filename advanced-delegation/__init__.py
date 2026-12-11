@@ -1,15 +1,15 @@
 """Advanced Delegation: two extra ``delegation.backend`` modes for ``delegate_task``.
 
 * ``model_map`` (``model_map.py``): the agent picks a named model route for each subagent.
-* ``profile_routes`` (``profile_routes.py``): the agent runs each subagent as one of your elnox profiles.
+* ``profile_routes`` (``profile_routes.py``): the agent runs each subagent as one of your Elnox profiles.
 
 Plus ``elnox delegation config`` (``cli.py``) to pick the mode and edit its routes, the
 ``/delegation`` slash command (``slash.py``) to switch modes in a chat, and the ``model-routing``
 skill (``skills/model-routing``, loaded as ``advanced-delegation:model-routing``), which guides the
 agent in picking a model route per task.
 
-The bundled ``default`` backend stays in elnox core. This module only registers. ``plugin.yaml``
-declares ``requires_elnox: ">=0.22.5"``, which elnox 0.22.0+ enforces before import; older cores
+The bundled ``default`` backend stays in Elnox core. This module only registers. ``plugin.yaml``
+declares ``requires_elnox: ">=0.22.5"``, which Elnox 0.22.0+ enforces before import; older cores
 ignore that field, so on a core without pluggable delegation providers ``register`` logs one warning
 and registers nothing (the skill included: it only makes sense with model routes available).
 """
@@ -35,8 +35,8 @@ def register(ctx) -> None:
         if exc.name != "agent.delegation_provider":
             raise
         logger.warning(
-            "advanced-delegation needs an elnox core with pluggable delegation providers "
-            "(agent.delegation_provider); update elnox. The plugin is inactive until then.")
+            "advanced-delegation needs a Elnox core with pluggable delegation providers "
+            "(agent.delegation_provider); update Elnox. The plugin is inactive until then.")
         return
     ctx.register_delegation_provider(ModelMapDelegationProvider())
     ctx.register_delegation_provider(ProfilesDelegationProvider())

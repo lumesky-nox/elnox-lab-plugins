@@ -136,7 +136,7 @@ def test_native_alias_metadata_is_bounded_and_never_claims_subscription_invoice(
 
 
 def test_the_picker_label_leaves_room_for_the_model_id(profile):
-    """#699: elnox' pickers (ACP's included) render "<provider label> · <model>"; a narrow dropdown cuts the end, so a
+    """#699: Elnox' pickers (ACP's included) render "<provider label> · <model>"; a narrow dropdown cuts the end, so a
     long label hides the model ids. The id, which config, pools and saved choices key on, stays as it was."""
     from elnox_cli.models import provider_label
     label = provider_label(PLUGIN_NAME)

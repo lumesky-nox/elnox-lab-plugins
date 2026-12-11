@@ -16,7 +16,7 @@ _RUN = types.SimpleNamespace(job_id="job-1", job_name="Morning briefing")
 
 
 class Context:
-    """The plugin context with only the attributes a test gives it (an older elnox lacks some)."""
+    """The plugin context with only the attributes a test gives it (an older Elnox lacks some)."""
 
     def __init__(self, **accessors):
         self.handlers = {}
@@ -80,7 +80,7 @@ def test_inside_a_cron_run_with_agent_scheduling_on_the_reply_is_deferred(monkey
 
 @pytest.mark.parametrize("allowed", ["missing", "raises", "truthy-but-not-true"])
 def test_inside_a_cron_run_an_unknown_answer_fails_closed(monkeypatch, tmp_path, allowed):
-    """An older elnox without ``cron_agent_scheduling_allowed`` (nor ``cron.plugin_api``'s
+    """An older Elnox without ``cron_agent_scheduling_allowed`` (nor ``cron.plugin_api``'s
     ``agent_scheduling_allowed``), a seam that raises, or an answer other than ``True``: no follow-up."""
     accessors = {"current_cron_execution": lambda: _RUN}
     if allowed == "raises":
@@ -139,7 +139,7 @@ def _real_cron_seams():
         return False
 
 
-@pytest.mark.skipif(not _real_cron_seams(), reason="needs elnox' cron.plugin_api.agent_scheduling_allowed")
+@pytest.mark.skipif(not _real_cron_seams(), reason="needs Elnox' cron.plugin_api.agent_scheduling_allowed")
 @pytest.mark.parametrize("setting,expected", [("false", False), ("true", True)])
 def test_real_hermes_cron_run_follows_allow_agent_scheduling(monkeypatch, tmp_path, setting, expected):
     """Core's own cron identity and setting reader decide, through the module seams (no ctx accessors)."""

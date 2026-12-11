@@ -1,4 +1,4 @@
-"""Real profile-local workbench HTTP acceptance; no live elnox required."""
+"""Real profile-local workbench HTTP acceptance; no live Elnox required."""
 import importlib.util
 import json
 from pathlib import Path
@@ -17,7 +17,7 @@ PREFIX = '/api/plugins/elnox-security'
 def api(tmp_path, monkeypatch):
     import types
     # Never import/start the real gateway transport during offline tests, even
-    # when earlier host-parser tests have added the elnox source to sys.path.
+    # when earlier host-parser tests have added the Elnox source to sys.path.
     monkeypatch.setitem(sys.modules, 'elnox_cli.plugin_events', types.SimpleNamespace(broadcast_plugin_event=lambda *args: None))
     monkeypatch.setenv('ELNOX_HOME', str(tmp_path / 'profile'))
     monkeypatch.chdir('/')

@@ -22,7 +22,7 @@ from bubblewrap_plugin.sandbox import (
     bind_guard,
     ca_bundle_binds,
     empty_file_path,
-    elnox_homes,
+    hermes_homes,
     load_bubblewrap_config,
     masked_inside,
     resolve_bind_dests,
@@ -45,12 +45,12 @@ BASE_MOUNTS = (
 @pytest.fixture
 def paths(tmp_path):
     home = tmp_path / "home"
-    elnox_home = home / ".elnox"
+    hermes_home = home / ".hermes"
     return {
         "initial_cwd": str(tmp_path / "work"),
-        "state_dir": str(elnox_home / "sandboxes" / "bwrap-abc123"),
+        "state_dir": str(hermes_home / "sandboxes" / "bwrap-abc123"),
         "home": str(home),
-        "elnox_home": str(elnox_home),
+        "hermes_home": str(hermes_home),
         "tracked_cwd": str(tmp_path / "work"),
     }
 
@@ -199,7 +199,7 @@ class TestExtraBinds:
         assert (src, src) not in triples(argv, "--bind")
 
     def test_hermes_home_bind_dropped(self, paths, caplog):
-        src = str(Path(paths["elnox_home"]) / "config.yaml")
+        src = str(Path(paths["hermes_home"]) / "config.yaml")
         with caplog.at_level(logging.WARNING, logger="bubblewrap_plugin.sandbox"):
             argv = build(BubblewrapConfig(binds=(BindMount(src=src, dest="/cfg"),)), paths=paths)
         assert (src, "/cfg") not in triples(argv, "--ro-bind")
@@ -227,7 +227,7 @@ class TestExtraBinds:
             argv = build(BubblewrapConfig(binds=(BindMount(src=home, dest="/mnt", readonly=readonly),)), paths=paths)
         assert not any(dest == "/mnt" for _, dest in triples(argv, "--ro-bind") + triples(argv, "--bind"))
         messages = [rec.getMessage() for rec in caplog.records if rec.levelno >= logging.WARNING]
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])
         assert any(home in m and "/mnt" in m and any(h in m for h in hidden) for m in messages), messages
 
     def test_bind_containing_a_hidden_path_at_its_own_path_is_kept(self, paths):
@@ -389,7 +389,7 @@ class TestAncestorPins:
     def test_cwd_at_home_pins_the_parent_of_a_hidden_path_inside_a_writable_entry(self, paths, home):
         keys = home / "docs" / "deep" / "keys"
         keys.mkdir(parents=True)
-        hidden = (*sensitive_paths(paths["home"], paths["elnox_home"]), str(keys))
+        hidden = (*sensitive_paths(paths["home"], paths["hermes_home"]), str(keys))
         argv = build(paths=paths, initial_cwd=str(home), tracked_cwd=str(home), hidden_paths=hidden)
         pins = triples(argv, "--bind")
         assert (str(home / "docs" / "deep"), str(home / "docs" / "deep")) in pins
@@ -403,7 +403,7 @@ class TestAncestorPins:
         keys, dot_keys = home / "docs" / "deep" / "keys", home / ".keep" / "deep" / "keys"
         for path in (keys, dot_keys):
             path.mkdir(parents=True)
-        hidden = (*sensitive_paths(paths["home"], paths["elnox_home"]), str(keys), str(dot_keys))
+        hidden = (*sensitive_paths(paths["home"], paths["hermes_home"]), str(keys), str(dot_keys))
         argv = build(
             BubblewrapConfig(home_default_deny=DENY_ALL), paths=paths, initial_cwd=str(home),
             tracked_cwd=str(home), hidden_paths=hidden, home_allow=allow,
@@ -438,12 +438,12 @@ class TestAncestorPins:
         assert self._pins(argv, paths) == []
 
     def test_hermes_home_ancestors_are_pinned(self, paths, home, tmp_path):
-        elnox_home = tmp_path / "state" / "hermes"
-        elnox_home.mkdir(parents=True)
-        argv = build(paths=paths, initial_cwd=str(tmp_path), tracked_cwd=str(tmp_path), elnox_home=str(elnox_home))
+        hermes_home = tmp_path / "state" / "hermes"
+        hermes_home.mkdir(parents=True)
+        argv = build(paths=paths, initial_cwd=str(tmp_path), tracked_cwd=str(tmp_path), hermes_home=str(hermes_home))
         pins = triples(argv, "--bind")
         assert (str(tmp_path / "state"), str(tmp_path / "state")) in pins
-        assert (str(elnox_home), str(elnox_home)) not in pins
+        assert (str(hermes_home), str(hermes_home)) not in pins
 
     def test_operator_bind_above_home_keeps_the_home_layout_on_top(self, paths, home):
         parent = str(home.parent)
@@ -496,7 +496,7 @@ class TestAncestorPins:
         shared.mkdir()
         keys = home / "docs" / "deep" / "keys"
         keys.mkdir(parents=True)
-        hidden = (*sensitive_paths(paths["home"], paths["elnox_home"]), str(keys))
+        hidden = (*sensitive_paths(paths["home"], paths["hermes_home"]), str(keys))
         config = BubblewrapConfig(binds=(BindMount(src=str(shared), dest=str(shared)),))
         argv = build(config, paths=paths, initial_cwd=str(home), tracked_cwd=str(home), hidden_paths=hidden)
         i_cwd = argv.index("--bind-try")
@@ -512,7 +512,7 @@ class TestAncestorPins:
         parent = str(home.parent)
         keys = home / "docs" / "deep" / "keys"
         keys.mkdir(parents=True)
-        hidden = (*sensitive_paths(paths["home"], paths["elnox_home"]), str(keys))
+        hidden = (*sensitive_paths(paths["home"], paths["hermes_home"]), str(keys))
         config = BubblewrapConfig(binds=(BindMount(src=parent, dest=parent, readonly=False),))
         argv = build(config, paths=paths, initial_cwd=parent, tracked_cwd=parent, hidden_paths=hidden)
         pins = triples(argv, "--bind")
@@ -529,7 +529,7 @@ class TestResolvedHiddenSet:
         home = Path(paths["home"])
         (home / "dotfiles" / "ssh").mkdir(parents=True)
         (home / ".ssh").symlink_to("dotfiles/ssh")
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])
         assert str(home / "dotfiles" / "ssh") in hidden
         assert str(home / ".ssh") not in hidden
         argv = build(paths=paths, initial_cwd=str(home), tracked_cwd=str(home))
@@ -553,7 +553,7 @@ class TestResolvedHiddenSet:
         real_home = tmp_path / "real-home"
         (real_home / ".ssh").mkdir(parents=True)
         Path(paths["home"]).symlink_to(real_home)
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])
         assert all(h.startswith(str(real_home) + os.sep) for h in hidden), hidden
         argv = build(paths=paths)
         # The layout is built over the real HOME, where .ssh is not visible
@@ -574,7 +574,7 @@ class TestResolvedHiddenSet:
     def test_symlink_planted_at_a_resolved_path_after_construction_emits_nothing(self, paths):
         home = Path(paths["home"])
         home.mkdir()
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])  # .aws is missing: resolved as itself
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])  # .aws is missing: resolved as itself
         (home / ".aws").symlink_to("/etc")
         argv = build(paths=paths, hidden_paths=hidden)
         assert str(home / ".aws") not in argv
@@ -583,7 +583,7 @@ class TestResolvedHiddenSet:
     def test_builder_uses_the_hidden_set_it_is_given(self, paths, tmp_path):
         home = Path(paths["home"])
         (home / ".ssh").mkdir(parents=True)
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])
         # The host (or a sandbox with HOME writable) swaps the entry for a
         # symlink afterwards: the fixed set neither follows it nor mounts on it.
         (home / ".ssh").rmdir()
@@ -598,15 +598,15 @@ class TestResolvedHiddenSet:
         # its .env and auth.json) an ordinary directory unless it is hidden
         # too.
         home = Path(paths["home"])
-        (home / ".elnox").mkdir(parents=True)
+        (home / ".hermes").mkdir(parents=True)
         relocated = tmp_path / "profiles" / "coder"
         relocated.mkdir(parents=True)
         hidden = sensitive_paths(paths["home"], str(relocated))
         assert str(relocated) in hidden
-        assert str(home / ".elnox") in hidden
-        argv = build(paths=paths, elnox_home=str(relocated), hidden_paths=hidden)
+        assert str(home / ".hermes") in hidden
+        argv = build(paths=paths, hermes_home=str(relocated), hidden_paths=hidden)
         # HOME/.hermes is a dot entry off the allowlist: nothing shows there.
-        assert str(home / ".elnox") not in argv
+        assert str(home / ".hermes") not in argv
         assert str(home) in singles(argv, "--tmpfs")
         assert str(relocated) in singles(argv, "--tmpfs")
 
@@ -616,14 +616,14 @@ class TestResolvedHiddenSet:
         relocated = tmp_path / "hermes"
         relocated.mkdir()
         hidden = sensitive_paths(paths["home"], str(relocated))
-        assert str(home / ".elnox") in hidden
-        argv = build(paths=paths, elnox_home=str(relocated), hidden_paths=hidden)
-        assert str(home / ".elnox") not in argv
+        assert str(home / ".hermes") in hidden
+        argv = build(paths=paths, hermes_home=str(relocated), hidden_paths=hidden)
+        assert str(home / ".hermes") not in argv
 
     def test_default_hermes_home_is_listed_once_when_it_is_hermes_home(self, paths):
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])
-        assert hidden.count(os.path.realpath(paths["elnox_home"])) == 1
-        assert hidden.count(str(Path(paths["home"]) / ".elnox")) == 1
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])
+        assert hidden.count(os.path.realpath(paths["hermes_home"])) == 1
+        assert hidden.count(str(Path(paths["home"]) / ".hermes")) == 1
         assert len(hidden) == len(set(hidden))
 
 
@@ -739,22 +739,22 @@ class TestPinTargetInsideTheBind:
 
 class TestHiddenCaBundles:
     def test_bundle_under_hermes_home_is_bound_back_read_only_after_the_overlays(self, paths, monkeypatch):
-        """elnox exports SSL_CERT_FILE=certifi's bundle from the venv under ELNOX_HOME; hidden, every TLS
+        """Elnox exports SSL_CERT_FILE=certifi's bundle from the venv under ELNOX_HOME; hidden, every TLS
         client in the sandbox fails. The bundle comes back read-only at its own path, and only the bundle."""
         import bubblewrap_plugin.sandbox as sandbox
 
-        elnox_home = Path(paths["elnox_home"])
-        venv = elnox_home / "hermes-agent" / "venv"
+        hermes_home = Path(paths["hermes_home"])
+        venv = hermes_home / "hermes-agent" / "venv"
         bundle = venv / "certifi" / "cacert.pem"
         bundle.parent.mkdir(parents=True)
         bundle.write_text("# trust anchors")
         outside = Path(paths["home"]).parent / "system-ca.pem"
         outside.write_text("# system anchors")
         monkeypatch.setattr(sandbox, "python_env_roots", lambda: (str(venv),))
-        hidden = sensitive_paths(paths["home"], paths["elnox_home"])
-        guard = bind_guard(hidden, elnox_homes(paths["home"], paths["elnox_home"]), [paths["initial_cwd"]], None, ())
+        hidden = sensitive_paths(paths["home"], paths["hermes_home"])
+        guard = bind_guard(hidden, hermes_homes(paths["home"], paths["hermes_home"]), [paths["initial_cwd"]], None, ())
         environ = {"SSL_CERT_FILE": str(bundle), "CURL_CA_BUNDLE": str(outside),
-                   "REQUESTS_CA_BUNDLE": str(elnox_home / "missing.pem")}
+                   "REQUESTS_CA_BUNDLE": str(hermes_home / "missing.pem")}
         assert ca_bundle_binds(guard, environ) == ((str(bundle), str(bundle)),)
 
         argv = build(paths=paths, hidden_paths=hidden, ca_bundles=((str(bundle), str(bundle)),))
@@ -763,7 +763,7 @@ class TestHiddenCaBundles:
         assert bundle_at > max(i for i, a in enumerate(argv) if a == "--tmpfs")  # lands on top of the overlay
         assert bundle_at < argv.index("--chdir")
         assert not masked_inside(argv, str(bundle))
-        assert masked_inside(argv, str(elnox_home / "config.yaml"))
+        assert masked_inside(argv, str(hermes_home / "config.yaml"))
         assert str(bundle) not in build(paths=paths, hidden_paths=hidden, ca_bundles=())
 
 

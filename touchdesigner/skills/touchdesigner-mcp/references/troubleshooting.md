@@ -133,7 +133,7 @@ n.cook(force=True)
 actual = str(n.width) + 'x' + str(n.height)
 ```
 
-## 5. elnox Configuration
+## 5. Elnox Configuration
 
 ### Config location
 
@@ -153,7 +153,7 @@ plugin replaces it.
 
 ### After config changes
 
-Restart the elnox session for changes to take effect. The MCP connection is
+Restart the Elnox session for changes to take effect. The MCP connection is
 established at session startup.
 
 ### Verifying MCP tools are available

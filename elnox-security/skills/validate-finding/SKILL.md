@@ -4,7 +4,7 @@ description: "Use when assessing a supplied security finding."
 version: 0.1.0
 license: Apache-2.0
 metadata:
-  elnox:
+  hermes:
     tags: [security, evidence, elnox-security]
 ---
 <!-- # Modified from Apache-2.0 source skills/validation/SKILL.md; references/static-finding-assessment.md; skills/triage-finding/SKILL.md (see NOTICE). -->

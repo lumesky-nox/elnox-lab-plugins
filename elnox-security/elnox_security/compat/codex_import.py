@@ -62,7 +62,7 @@ def import_codex_bundle(bundle_dir: Path) -> dict:
     target = scan.get('target', {})
     repo_key = sha256_hex(canonical_json([target.get('targetId'), target.get('remote'), target.get('displayName')]))[:24]
     def wrap(kind, **fields):
-        return {'documentType': 'elnox-security.' + kind, 'schemaVersion': '1.0', 'scanId': sid, **fields}
+        return {'documentType': 'hermes-security.' + kind, 'schemaVersion': '1.0', 'scanId': sid, **fields}
     findings = wrap('findings', findings=[], retained=[], provenance={'upstream': deepcopy(originals['findings'])})
     for raw in originals['findings'].get('findings', []):
         try:
@@ -114,7 +114,7 @@ def import_codex_bundle(bundle_dir: Path) -> dict:
     snapshot = target.get('snapshotDigest', '').split('sha256:')[-1]
     if len(snapshot) != 64 or any(c not in '0123456789abcdef' for c in snapshot):
         snapshot = sha256_hex(canonical_json(target))
-    manifest = wrap('scan-manifest', producer={'name': 'hermes-security', 'version': '0.1.0'}, methodologyVersion='hermes-security/method-1', mode='standard', safetyLevel='static', status='partial', target={'root': '', 'repoKey': repo_key, 'kind': 'git' if target.get('kind') == 'git_worktree' else 'directory', 'revision': target.get('revision'), 'dirty': False, 'snapshotDigest': 'sha256:' + snapshot, 'scope': scan.get('scope', {}).get('includePaths', []), 'base': None, 'head': None, 'fileCount': 0}, runtime={'provider': None, 'model': None, 'profile': 'import', 'fallbacks': []}, startedAt=scan.get('startedAt'), finishedAt=scan.get('completedAt'), counts=counts, artifacts={}, supersedes=old_id, provenance={'upstream': deepcopy(originals['scan-manifest'])})
+    manifest = wrap('scan-manifest', producer={'name': 'elnox-security', 'version': '0.1.0'}, methodologyVersion='hermes-security/method-1', mode='standard', safetyLevel='static', status='partial', target={'root': '', 'repoKey': repo_key, 'kind': 'git' if target.get('kind') == 'git_worktree' else 'directory', 'revision': target.get('revision'), 'dirty': False, 'snapshotDigest': 'sha256:' + snapshot, 'scope': scan.get('scope', {}).get('includePaths', []), 'base': None, 'head': None, 'fileCount': 0}, runtime={'provider': None, 'model': None, 'profile': 'import', 'fallbacks': []}, startedAt=scan.get('startedAt'), finishedAt=scan.get('completedAt'), counts=counts, artifacts={}, supersedes=old_id, provenance={'upstream': deepcopy(originals['scan-manifest'])})
     bundle = {'findings.json': findings, 'coverage.json': coverage, 'chains.json': chains}
     manifest['artifacts'] = {name: 'sha256:' + sha256_hex(canonical_json(doc)) for name, doc in bundle.items()}
     manifest['seal'] = {'algorithm': 'sha256-canonical', 'digest': 'sha256:' + sha256_hex(canonical_json(manifest)), 'sealedAt': scan.get('sealedAt') or scan.get('completedAt')}

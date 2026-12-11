@@ -1,4 +1,4 @@
-"""Claude Subscription DirectSDK (Experimental) — standalone elnox model-provider registration."""
+"""Claude Subscription DirectSDK (Experimental) — standalone Elnox model-provider registration."""
 from datetime import datetime, timezone
 import logging
 import os
@@ -7,7 +7,7 @@ import shutil
 from providers import register_provider
 from providers.base import ProviderProfile
 
-# Dual import: the elnox loader imports this directory as a package; the flat test path does not.
+# Dual import: the Elnox loader imports this directory as a package; the flat test path does not.
 try:
     from .model_catalog import ALIASES, MODEL_METADATA, MODEL_CAPABILITIES, PICKER_ROUTES, native_model
     from .directsdk_setup import INSTALL_HINT, _resolve
@@ -137,8 +137,8 @@ class ClaudeOAuthDirectSDKProfile(ProviderProfile):
         route = native_model(model)
         pinned = self.model_metadata.get(route, {}).get('context_window')
         # Unpinned: behind the relay native Claude Code runs a plain id within its 200K default, and
-        # elnox's own family guess (claude-opus-5-5 -> 1M before it was pinned) would outgrow that.
-        # A [1m] id stays unreported: no elnox guess exceeds the 1M native budget, nor is it promised.
+        # Elnox' own family guess (claude-opus-5-5 -> 1M before it was pinned) would outgrow that.
+        # A [1m] id stays unreported: no Hermes guess exceeds the 1M native budget, nor is it promised.
         return pinned or (None if route.endswith('[1m]') else 200_000)
 
     def get_usage_cost(self, model, usage):
@@ -178,16 +178,16 @@ class ClaudeOAuthDirectSDKProfile(ProviderProfile):
 
     def build_api_kwargs_extras(self, *, reasoning_config=None, **context):
         extra = {'reasoning': dict(reasoning_config)} if reasoning_config else {}
-        # elnox' auxiliary calls (call_llm: compression summaries, titles) reach this hook without the
+        # Elnox' auxiliary calls (call_llm: compression summaries, titles) reach this hook without the
         # conversation context its chat path always passes (session_id). Mark them so the client can skip
         # a message cache write that no later request would read.
         auxiliary = context.get('task') is not None or 'session_id' not in context
-        top = {'elnox_auxiliary': True} if auxiliary else {}
+        top = {'hermes_auxiliary': True} if auxiliary else {}
         # A delegated child never uses the 1h cache tier in core (``_apply_child_cache_ttl``), but core can only
         # clamp the markers it builds, and here native places them: a `claude -p` turn is Claude Code's main
         # conversation, which asks for one hour on a subscription. Say 5m for the child's requests.
         if _delegated_child(context.get('cache_scope_id')):
-            top['elnox_cache_ttl'] = '5m'
+            top['hermes_cache_ttl'] = '5m'
         return extra, top
 
     def fetch_account_usage(self, *, base_url=None, api_key=None):
@@ -214,9 +214,9 @@ def _plan_limit(message):
 
 
 def classify_api_error(error, **_):
-    # elnox' stale-call watchdog stops a hung call through Client.cancel(), so its kill comes back as our cancel
-    # error, which elnox would retry as unknown: classify it as the timeout it is. A user interrupt never arrives
-    # as this error; elnox marks its request cancelled first, drops ours and raises InterruptedError.
+    # Elnox' stale-call watchdog stops a hung call through Client.cancel(), so its kill comes back as our cancel
+    # error, which Elnox would retry as unknown: classify it as the timeout it is. A user interrupt never arrives
+    # as this error; Elnox marks its request cancelled first, drops ours and raises InterruptedError.
     if isinstance(error, RuntimeError) and (str(error) == 'Claude request cancelled'
                                             or type(error).__name__ == 'SlotCapacityCancelled'):
         return {'reason': 'timeout'}
@@ -228,7 +228,7 @@ def classify_api_error(error, **_):
     if type(error).__name__ == 'ClaudeAPIError' and THIRD_PARTY_EXTRA_USAGE in str(error).lower():
         return _plan_limit(
             'Claude refused this request and would bill it to extra usage ("Third-party apps now draw from your '
-            'extra usage"), which this account cannot draw now. Claude Code runs as `elnox` for this '
+            'extra usage"), which this account cannot draw now. Claude Code runs as `hermes-agent` for this '
             'provider. Check the plan and extra-usage settings at https://claude.ai/settings/usage (on Team or '
             f'Enterprise, your workspace admin controls them). Upstream said: {str(error)[:400]}')
     # A request refused before Claude Code starts fails the same way on every retry; another provider may serve it.
@@ -245,7 +245,7 @@ profile = ClaudeOAuthDirectSDKProfile(
     name='claude-subscription-directsdk-experimental',
     # Short on purpose (#699): pickers render "<label> · <model>" and a narrow one cuts the model id off.
     display_name='Claude Code (subscription)',
-    description='Claude Subscription DirectSDK, experimental (Claude Pro/Max subscription via your Claude Code login; elnox owns tools)',
+    description='Claude Subscription DirectSDK, experimental (Claude Pro/Max subscription via your Claude Code login; Elnox owns tools)',
     api_mode='chat_completions',
     auth_type='external_process',
     supports_health_check=False,
@@ -262,13 +262,13 @@ profile = ClaudeOAuthDirectSDKProfile(
     # Access-gated models (Mythos) stay out: an account sees one only when its own picker offers it.
     fallback_models=PICKER_ROUTES,
     model_aliases={alias: native_model(alias) for alias in ALIASES},
-    # A dataclass field (elnox >= 0.21.4), so a method on the subclass would be shadowed by its None default.
+    # A dataclass field (Elnox >= 0.21.4), so a method on the subclass would be shadowed by its None default.
     classify_api_error=classify_api_error,
 )
 # Attribute assignment keeps the plugin loadable on hosts predating this capability.
 # Newer hosts use it to avoid buffering a healthy native stream behind a stale-call timer.
 profile.supports_streaming = True
-# Schema-less json_object is refused (only json_schema maps to native structured output); elnox drops it up front.
+# Schema-less json_object is refused (only json_schema maps to native structured output); Elnox drops it up front.
 profile.unsupported_response_formats = ('json_object',)
 # `elnox auth add/status` for several Claude logins in this profile's credential pool (#441). A plain attribute
 # like the two above; on a core without the external-process pool seam, `add` refuses with what to update.

@@ -4,6 +4,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import logging
+import os
+import re
 import sys
 import threading
 import time
@@ -32,7 +34,8 @@ def _load_push_module(suffix: str, filename: str):
 
 _pairing = _load_push_module("pairing", "pairing.py")
 _privacy = _load_push_module("privacy", "privacy.py")
-# elnox's own reconcile-platforms callers wait this long (the gateway answers within 10 s, else
+_PROFILE_ID_FALLBACK_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+# Elnox' own reconcile-platforms callers wait this long (the gateway answers within 10 s, else
 # "pending" while a connect runs on). It is also the request's wall-clock deadline.
 _RECONCILE_TIMEOUT_SECS = 15.0
 # Core's Unix client restarts its read timeout per chunk, so a gateway that trickles its answer can
@@ -46,15 +49,29 @@ router = APIRouter()
 
 
 def home(requested=None):
-    """The elnox home of the profile a request is for (same handling as device_api.py)."""
-    from elnox_constants import (
-        PROFILE_ID_RE,
-        get_default_elnox_root,
-        get_elnox_home,
-        get_elnox_home_override,
-        named_profile_is_live,
-        profile_name_for_home,
-    )
+    """The Elnox home of the profile a request is for (same handling as device_api.py)."""
+    try:
+        from elnox_constants import (
+            PROFILE_ID_RE,
+            get_default_elnox_root,
+            get_elnox_home,
+            get_elnox_home_override,
+            named_profile_is_live,
+            profile_name_for_home,
+        )
+    except ImportError:
+        base = Path(os.getenv("ELNOX_HOME", str(Path.home() / ".elnox")))
+        if requested is None:
+            return base
+        root = base.parent.parent if base.parent.name == "profiles" else base
+        if requested == "default":
+            return root
+        if not _PROFILE_ID_FALLBACK_RE.match(requested):
+            raise HTTPException(400, f"Invalid profile name '{requested}'.")
+        target = root / "profiles" / requested
+        if not target.is_dir():
+            raise HTTPException(404, f"Profile '{requested}' does not exist.")
+        return target
 
     bound = get_elnox_home_override()
     if bound and profile_name_for_home(bound):
@@ -94,9 +111,9 @@ def reconcile_running_gateway(target_home) -> dict | None:
     """Ask the running gateway serving *target_home* to reconcile its platforms now, so the push
     platform starts after a pairing and stops after an unpairing without a gateway restart.
 
-    elnox' ``reconcile_running_gateway_platforms`` finds the gateway serving the profile (its own,
+    Elnox' ``reconcile_running_gateway_platforms`` finds the gateway serving the profile (its own,
     or the multiplexer serving a named profile). Best effort: the gateway's answer, or None when none
-    answered (no gateway, one that predates the verb, a timeout, no such elnox seam here). Never
+    answered (no gateway, one that predates the verb, a timeout, no such Elnox seam here). Never
     raises. Blocking: call it off the event loop. A request never waits longer than
     ``_RECONCILE_TIMEOUT_SECS``: the nudge runs on a daemon worker that is abandoned (its answer
     dropped) at the deadline, since a trickling answer can keep core's client reading past the
@@ -123,7 +140,7 @@ def reconcile_running_gateway(target_home) -> dict | None:
             finally:
                 _reconcile_workers.release()
 
-        worker = threading.Thread(target=work, name="elnox-mobile-reconcile", daemon=True)
+        worker = threading.Thread(target=work, name="hermes-mobile-reconcile", daemon=True)
         wait = max(0.0, deadline - time.monotonic())
         try:
             worker.start()

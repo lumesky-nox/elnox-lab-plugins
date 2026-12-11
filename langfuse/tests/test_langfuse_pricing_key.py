@@ -1,6 +1,6 @@
 """The pricing lookup sends the key core sends to the main endpoint, and nothing else.
 
-elnox prices a custom endpoint from its OpenAI-compatible ``/models`` list. A keyed endpoint (LiteLLM,
+Elnox prices a custom endpoint from its OpenAI-compatible ``/models`` list. A keyed endpoint (LiteLLM,
 vLLM with ``--api-key``) answers that list with 401 without the key, so a keyless lookup fails each time
 the cached list is cold or expired: the endpoint logs a rejected request and Langfuse gets no cost. The
 plugin must send the key core's own pricing lookup sends, never send it to another host, never send a
@@ -140,7 +140,7 @@ def test_usage_is_exported_when_the_config_backend_is_down(endpoint, monkeypatch
 def test_a_core_without_the_key_lookup_prices_without_a_key(endpoint, monkeypatch):
     """A core without ``main_endpoint_pricing_key``: the plugin prices without a key, as before.
 
-    Removing the lookup from a current core does not make it an old core: since elnox 0.23.6 core's
+    Removing the lookup from a current core does not make it an old core: since Elnox 0.23.6 core's
     ``/models`` probe sends the main endpoint's configured key itself when its caller passes none. So
     this checks what the plugin hands core, and that nothing reaches another host.
     """

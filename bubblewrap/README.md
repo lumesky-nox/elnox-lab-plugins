@@ -1,9 +1,11 @@
 # Bubblewrap terminal backend
 
-> Part of [elnox plugins](../README.md).
+![Bubblewrap](../assets/bubblewrap.jpg)
+
+Part of [Elnox Official Plugins](https://github.com/NousResearch/hermes-official-plugins): built and supported by Nous Research.
 
 The `bubblewrap` backend runs every `terminal` and `execute_code` command inside its own
-[bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`) sandbox on the machine elnox runs on.
+[bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`) sandbox on the machine Elnox runs on.
 It is not a container: the sandbox sees the host filesystem read-only at the host paths, can write to
 the working directory, and cannot read your credentials. It needs no image, no daemon and no network
 round trip, so it fits a personal machine or a small server where the `local` backend is too open and
@@ -19,13 +21,13 @@ sudo apt install bubblewrap     # Debian, Ubuntu
 sudo dnf install bubblewrap     # Fedora
 sudo pacman -S bubblewrap       # Arch
 
-elnox plugins install lumesky-nox/elnox-lab-plugins#bubblewrap
+elnox plugins install bubblewrap
 elnox config set terminal.backend bubblewrap
 ```
 
-`elnox plugins install lumesky-nox/elnox-lab-plugins#bubblewrap` installs straight from this
+`elnox plugins install NousResearch/hermes-official-plugins#bubblewrap` installs straight from this
 repo's `main`. `elnox setup` lists the backend once the plugin is installed and asks for the profile.
-`elnox doctor` reports whether `bwrap` is found, its version, and whether the sandbox probe passes. If
+`hermes doctor` reports whether `bwrap` is found, its version, and whether the sandbox probe passes. If
 the probe fails, unprivileged user namespaces are disabled for your user: check your distribution's
 notes on enabling them for bubblewrap (on Ubuntu 24.04 and later this is the AppArmor
 `kernel.apparmor_restrict_unprivileged_userns` restriction).
@@ -62,7 +64,7 @@ Each command gets:
 - **A private pid namespace and `/proc`**: the command cannot see or signal host processes. Every other
   namespace is unshared too (IPC, UTS, cgroup, user, and network unless the profile shares it).
 - **A fresh `/dev` and a fresh `/tmp` per command.** Nothing written to `/tmp` survives the command; use
-  the working directory, or `$TMPDIR` (the elnox scratch directory, which inside the sandbox is the
+  the working directory, or `$TMPDIR` (the Elnox scratch directory, which inside the sandbox is the
   sandbox's own and persists between its commands).
 - **No agent or bus sockets**: `/run/user/<uid>` is an empty tmpfs, so the gpg-agent, ssh-agent,
   keyring and D-Bus sockets there are unreachable, and `SSH_AUTH_SOCK`, `GPG_AGENT_INFO` and
@@ -72,7 +74,7 @@ Each command gets:
   unless they are on an allowlist, and credential stores hidden always (below).
 - **Resource limits** per command (memory, CPU time, processes), applied by `prlimit`: memory and CPU
   before `bwrap` starts, the process limit inside the sandbox. Nothing runs in between.
-- **`--die-with-parent` and `--new-session`**: a sandbox dies with elnox and cannot inject input into
+- **`--die-with-parent` and `--new-session`**: a sandbox dies with Elnox and cannot inject input into
   the controlling terminal.
 
 `cd` and exported variables carry over between commands exactly as with the `local` backend; the
@@ -111,7 +113,7 @@ plugins:
 
 Credential stores stay hidden whatever the allowlist says: `.ssh`, `.aws`, `.gnupg`, `.kube`,
 `.docker`, `.netrc`, `.npmrc`, `.pypirc`, `.pgpass`, `.git-credentials`, `.config/gh`,
-`.config/gcloud`, the browser profiles, the desktop keyrings and the other paths that elnox's own
+`.config/gcloud`, the browser profiles, the desktop keyrings and the other paths that Elnox' own
 file tools refuse to write. A `home_allow` entry that names one is ignored with a warning. Below an
 allowed entry the same holds: `~/.cargo` is visible, `~/.cargo/credentials.toml` shows as an empty
 file, and so do `~/.gem/credentials`, `~/.m2/settings.xml` and `~/.config/npm/npmrc`. The `hide`
@@ -133,35 +135,35 @@ names the entry. Use a project directory as the working directory, or make the b
 With `home_default_deny: all` (default `dot`), non-dot entries follow the same rule: every top-level
 entry of the home directory, files included, is hidden unless allowed, and `home_allow` also takes
 top-level names (`["projects", "bin"]`). The working directory and its parents still show. A `PATH`
-directory under the home directory shows its whole top-level entry; that is elnox's own `PATH`, so
+directory under the home directory shows its whole top-level entry; that is Elnox' own `PATH`, so
 a gateway run as a service may need `bin` in `home_allow`.
 
 The allowlist and the hidden set are fixed when the backend starts, so a command cannot widen them by
 changing `PATH`. The listing of the home directory is read at every command, so a directory you create
 on the host shows up in the next command.
 
-### The elnox home
+### The Elnox home
 
-The elnox home (`ELNOX_HOME`, normally `.elnox` in your home directory) is hidden as well. A few
-directories under it stay reachable: the directories where elnox stages what you hand the agent in a
+The Elnox home (`ELNOX_HOME`, normally `.hermes` in your home directory) is hidden as well. A few
+directories under it stay reachable: the directories where Elnox stages what you hand the agent in a
 chat (`ELNOX_HOME/attachments`, `ELNOX_HOME/images`, `ELNOX_HOME/composer-pastes`), read-only at
 their own paths so the agent can open the file its prompt names; the backend's own state directory
-(`ELNOX_HOME/sandboxes/bwrap-*`) and the elnox scratch directory (`ELNOX_HOME/cache/scratch`, the
-path elnox names in its system prompt and points `TMPDIR`, `TMP` and `TEMP` at). On the host the
-scratch directory is shared by every elnox process and session, so the sandbox mounts its own
-directory there instead: `elnox-bwrap-session-<digest>` in the shared directory on the host, named
-after the terminal session and the elnox process (`elnox-bwrap-<id>` for an environment built
+(`ELNOX_HOME/sandboxes/bwrap-*`) and the Elnox scratch directory (`ELNOX_HOME/cache/scratch`, the
+path Elnox names in its system prompt and points `TMPDIR`, `TMP` and `TEMP` at). On the host the
+scratch directory is shared by every Elnox process and session, so the sandbox mounts its own
+directory there instead: `hermes-bwrap-session-<digest>` in the shared directory on the host, named
+after the terminal session and the Elnox process (`hermes-bwrap-<id>` for an environment built
 without a session). Inside the sandbox the scratch path is writable whenever the working directory
-is, read-only under `restricted`, and keeps its files between commands, also when elnox makes the
-session's sandbox again after the idle timeout. Files other sessions and elnox processes keep in the
-shared directory are not visible. "Session" is the terminal session elnox keys environments by: the
+is, read-only under `restricted`, and keeps its files between commands, also when Elnox makes the
+session's sandbox again after the idle timeout. Files other sessions and Elnox processes keep in the
+shared directory are not visible. "Session" is the terminal session Elnox keys environments by: the
 CLI, cron jobs and subagents share their parent's, so they share one scratch directory as they share
-one sandbox. Unused for a day, the directory is removed by elnox's scratch pruning. With
+one sandbox. Unused for a day, the directory is removed by Hermes' scratch pruning. With
 `terminal.home_mode: profile`, `ELNOX_HOME/home` is the subprocess `HOME` and stays readable and
 writable. The rest of `ELNOX_HOME` stays hidden, the documents cached from messaging platforms
-included. A staging directory that is a symlink into the rest of the elnox home or into a directory a
+included. A staging directory that is a symlink into the rest of the Elnox home or into a directory a
 sandbox can write to is not bound (one warning in the log). When `ELNOX_HOME` points elsewhere (a profile under
-`.elnox/profiles/<name>`), the default elnox home and a stock `.hermes` directory are hidden too, so a profile's sandbox cannot read the
+`.hermes/profiles/<name>`), the default `.hermes` is hidden too, so a profile's sandbox cannot read the
 default home's `.env` or `auth.json`.
 
 Each sandbox sees only its own state directory: when `terminal.sandbox_dir` lies outside the hidden
@@ -176,14 +178,14 @@ starts, and the parents of hidden paths inside a writable directory are pinned s
 rename them out from under the overlay. Writes into a hidden directory land in the sandbox's copy and
 never reach the host.
 
-One exception: a CA bundle named by `SSL_CERT_FILE`, `SSL_CERT_DIR`, `ELNOX_CA_BUNDLE`,
+One exception: a CA bundle named by `SSL_CERT_FILE`, `SSL_CERT_DIR`, `HERMES_CA_BUNDLE`,
 `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, `GIT_SSL_CAINFO` or `PIP_CERT` that sits
 inside a hidden path (for example `SSL_CERT_FILE` pointing at the certifi bundle in a venv under the
-elnox home) is bound back read-only, so TLS keeps working under the `network` profile.
+Elnox home) is bound back read-only, so TLS keeps working under the `network` profile.
 
 ### Paths named by settings and variables
 
-The CA bundle variables above, the elnox scratch directory, the profile home and the `binds` sources
+The CA bundle variables above, the Elnox scratch directory, the profile home and the `binds` sources
 name host paths that the backend mounts. Each one is resolved once, when the backend starts, and the
 mount uses the resolved path, so a symlink changed later cannot redirect it. A path is refused when it:
 
@@ -191,27 +193,27 @@ mount uses the resolved path, so a symlink changed later cannot redirect it. A p
   `SSL_CERT_DIR` and the scratch directory); a `binds` source may be any existing path, a Unix socket,
   a FIFO or a device node included;
 - lies in a directory a sandbox of this profile can write to (the working directory of any of its
-  sandboxes, a read-write bind, the profile home, the elnox scratch directory, the sandbox directory),
+  sandboxes, a read-write bind, the profile home, the Elnox scratch directory, the sandbox directory),
   where a command could swap it before the next command; a `binds` source bound at its own path
   directly under such a directory is the exception, since it cannot be renamed while mounted;
 - for a CA bundle, the scratch directory or the profile home: resolves into a credential store, into an
-  entry of the home directory the sandbox hides, or into the elnox home outside the Python
-  environment elnox runs from (credentials, transcripts and the other profiles live there).
+  entry of the home directory the sandbox hides, or into the Elnox home outside the Python
+  environment Elnox runs from (credentials, transcripts and the other profiles live there).
 
 A refused read-only `binds` entry or profile home stops the backend with an error naming it: skipping
 a read-only bind would leave the path as writable as the directory around it. The same check runs
-when the backend is set up: `elnox doctor` and `elnox status` show it on a `bubblewrap settings`
+when the backend is set up: `hermes doctor` and `elnox status` show it on a `bubblewrap settings`
 row, and the dashboard lists the backend as needing setup with that error, so a refused entry is
 fixed before a session, not found as every command's failure. Any other refused path is skipped with
 one warning in the log, and the sandbox runs without it.
 
-A CA bundle you keep in the elnox home therefore needs to move elsewhere (for example
+A CA bundle you keep in the Elnox home therefore needs to move elsewhere (for example
 `/usr/local/share/ca-certificates`), and one in a dot directory needs that directory in `home_allow`.
 Unset and missing variables change nothing and log nothing.
 
 ## File tools
 
-The file tools run inside the sandbox with the host API introduced in upstream Hermes 0.22.6:
+Elnox' file tools run inside the sandbox too (Elnox 0.22.6 and later, which this plugin requires):
 they see the same hidden paths, read-only mounts and scratch directory as terminal commands.
 
 | Tool | Where it runs |
@@ -219,9 +221,9 @@ they see the same hidden paths, read-only mounts and scratch directory as termin
 | `read_file` | In the sandbox: hidden paths do not exist, credential paths read empty. |
 | `write_file` | In the sandbox: a path outside the writable set is refused with `Read-only file system`. |
 | `patch` | In the sandbox, read and write-back alike, with the same refusal. |
-| `search_files` | In the sandbox: ripgrep is resolved there (`command -v rg`), with the `find`/`grep` fallback when it is missing; elnox's own ripgrep under the hidden elnox home is never used. |
+| `search_files` | In the sandbox: ripgrep is resolved there (`command -v rg`), with the `find`/`grep` fallback when it is missing; Elnox' own ripgrep under the hidden Elnox home is never used. |
 
-Each file operation costs a sandbox spawn. elnox's own file-safety rules still apply on top.
+Each file operation costs a sandbox spawn. Elnox' own file-safety rules still apply on top.
 
 ## What it does not isolate
 
@@ -240,23 +242,23 @@ Each file operation costs a sandbox spawn. elnox's own file-safety rules still a
   included) when the command's shell exits, so a `background: true` job would die right after it
   starts. The call is refused with an error saying so, instead of reporting a started job, and the
   model is told background processes are unavailable on this backend.
-- **No persistent `execute_code` kernel.** elnox tries its remote session kernel first, which cannot
+- **No persistent `execute_code` kernel.** Elnox tries its remote session kernel first, which cannot
   outlive the sandbox that starts it; it then falls back to running each `execute_code` call as its
   own script (inside the sandbox, under the same limits). Python state does not carry over between
-  calls, and elnox logs one `remote kernel died at spawn` warning per call.
+  calls, and Elnox logs one `remote kernel died at spawn` warning per call.
 
 ## Working directory
 
-The working directory (`terminal.cwd`, else the directory elnox was started in, as for the `local`
+The working directory (`terminal.cwd`, else the directory Elnox was started in, as for the `local`
 backend) is the writable set: everything under it can be changed, everything else is read-only. Point
 it at a project or scratch directory. Only that setting decides what is writable: a `cd` (the model's,
 or a Desktop/TUI workspace outside it) moves where commands start, and they run read-only there, also
-after elnox recreates the environment. A `terminal.cwd` that does not exist runs commands read-only in
+after Elnox recreates the environment. A `terminal.cwd` that does not exist runs commands read-only in
 its nearest existing parent. With your home directory as the working directory, the visible non-dot
 entries of it are writable and nothing else is: the dot entries are read-only or hidden, and no new
-file or directory can be made at the top of the home directory. elnox logs a warning in that case. A working directory of
-`/` is refused, and so is one under the elnox home or a hidden path, since no command could run there.
-When elnox was started from such a place (a gateway launched from its checkout under `.hermes`), the
+file or directory can be made at the top of the home directory. Elnox logs a warning in that case. A working directory of
+`/` is refused, and so is one under the Elnox home or a hidden path, since no command could run there.
+When Elnox was started from such a place (a gateway launched from its checkout under `.hermes`), the
 backend starts in your home directory instead, as the gateway does for the `local` backend.
 
 Set `terminal.cwd` for every profile that uses this backend, a gateway profile above all: without it
@@ -264,7 +266,7 @@ the sandbox starts in your home directory, and your checkouts and `~/bin` are wr
 profile its own directory, so one profile's commands cannot change another's files:
 
 ```sh
-elnox -p <profile> config set terminal.cwd "$HOME/work/<profile>"
+hermes -p <profile> config set terminal.cwd "$HOME/work/<profile>"
 ```
 
 If the working directory is deleted on the host (for example by the command's own `rm -rf`), later
@@ -352,14 +354,14 @@ memory and CPU limits.
 
 ## Approval
 
-Because the sandbox writes to real host paths, elnox's dangerous-command approval applies exactly as
+Because the sandbox writes to real host paths, Elnox' dangerous-command approval applies exactly as
 for the `local` backend, including the hardline floor.
 
 ## Compared with hermes-agent#116579
 
 This plugin is that PR's backend (and the
 [#102875](https://github.com/NousResearch/hermes-agent/pull/102875) work it salvaged, by
-[@TacoTakumi](https://github.com/TacoTakumi)) moved onto elnox's terminal backend plugin interface, with
+[@TacoTakumi](https://github.com/TacoTakumi)) moved onto Hermes' terminal backend plugin interface, with
 no core changes:
 
 - Settings moved from `terminal.bubblewrap_*` to `plugins.entries.bubblewrap.settings.*`.

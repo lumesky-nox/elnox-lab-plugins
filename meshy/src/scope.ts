@@ -182,10 +182,10 @@ export function locatingOs<T extends RevealOs>(os: T, locality: () => Locality, 
     const copied = await copyText(os, path)
     const text =
       where.kind === 'remote'
-        ? `This file is on ${where.label || 'the elnox host'}, not on this computer: ${path}`
+        ? `This file is on ${where.label || 'the Elnox host'}, not on this computer: ${path}`
         : where.kind === 'local'
           ? `The file manager could not show it: ${path}`
-          : `Could not show it here. It is at ${path} on the machine elnox runs on`
+          : `Could not show it here. It is at ${path} on the machine Elnox runs on`
     notify({ kind: where.kind === 'local' ? 'warning' : 'info', message: `${text}${copied ? ' (path copied)' : ''}` })
   }
   return {

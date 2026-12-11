@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``elevenlabs_music_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``elnox_cli``, ``tools``, ``agent``) must be importable: run with an elnox checkout on
+The Elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Elnox core
+(``elnox_cli``, ``tools``, ``agent``) must be importable: run with a hermes-agent checkout on
 ``PYTHONPATH``.
 """
 
@@ -45,9 +45,9 @@ def plugin_root() -> Path:
 
 
 @pytest.fixture(autouse=True)
-def _elnox_home(tmp_path, monkeypatch):
+def _hermes_home(tmp_path, monkeypatch):
     """Every test gets its own HOME and profile home; nothing touches the real ones."""
-    home = tmp_path / "os-home" / ".elnox"
+    home = tmp_path / "os-home" / ".hermes"
     home.mkdir(parents=True)
     monkeypatch.setenv("HOME", str(home.parent))
     monkeypatch.setenv("ELNOX_HOME", str(home))

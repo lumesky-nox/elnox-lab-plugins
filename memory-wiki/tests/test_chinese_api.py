@@ -5,12 +5,12 @@ from __future__ import annotations
 from urllib.parse import quote
 
 
-def test_chinese_subjects_api_round_trip_without_database_writes(elnox_home, plugin_api):
+def test_chinese_subjects_api_round_trip_without_database_writes(hermes_home, plugin_api):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
     from elnox_state import SessionDB
 
-    database = elnox_home / "state.db"
+    database = hermes_home / "state.db"
     raw_messages = {
         "title-example": "示例甲检索核对",
         "mixed-example": "示例 API SDK",

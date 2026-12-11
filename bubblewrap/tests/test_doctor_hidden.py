@@ -9,5 +9,5 @@ def test_doctor_names_the_hidden_categories():
     text = hidden[0].lower()
     assert "credential stores" in text
     assert "agent sockets" in text
-    assert "elnox_home" in text
+    assert "hermes_home" in text
     assert "not an exhaustive list" in text

@@ -15,7 +15,7 @@ def api_client(plugin_root, tmp_path, monkeypatch, request):
     from elnox_cli import plugins
     from tui_gateway import launch_profile_policy as lpp
 
-    base = tmp_path / ".elnox"
+    base = tmp_path / ".hermes"
     root = base if request.param == "default" else base / "profiles" / request.param
     root.mkdir(parents=True)
     monkeypatch.setenv("ELNOX_HOME", str(root))

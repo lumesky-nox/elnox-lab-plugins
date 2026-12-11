@@ -26,7 +26,7 @@ class TestDiscovery:
         from elnox_cli import plugins as plugins_mod
 
         # Isolated ELNOX_HOME so we don't read the developer's config.yaml.
-        home = tmp_path / ".elnox"
+        home = tmp_path / ".hermes"
         home.mkdir()
         monkeypatch.setenv("ELNOX_HOME", str(home))
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
@@ -343,7 +343,7 @@ class TestTurnTraceIsolation:
         assert surviving == list(range(42, 50))
 
     def test_a_turn_finished_on_another_thread_detaches_nothing(self, monkeypatch):
-        """elnox fires a turn's pre and post hooks on different worker threads (hermes-agent#95057).
+        """Elnox fires a turn's pre and post hooks on different worker threads (hermes-agent#95057).
 
         The root used to be opened with ``start_as_current_observation(...).__enter__()``, which
         pushes an OTEL contextvars token, and exited later from ``_finish_trace`` on another thread,
@@ -406,7 +406,7 @@ class TestTurnTraceIsolation:
 # "placeholder", "test-key", or "your-langfuse-key", the SDK accepts the
 # credentials at construction time (it does no server-side validation
 # eagerly) but drops every trace at flush time, with no signal in the
-# elnox logs.  The fix in `_get_langfuse()` validates the documented
+# Elnox logs.  The fix in `_get_langfuse()` validates the documented
 # `pk-lf-` / `sk-lf-` prefix Langfuse always issues, surfaces a one-shot
 # warning naming the offending env var(s), and short-circuits via the
 # same `_INIT_FAILED` path used for missing credentials so subsequent
@@ -623,7 +623,7 @@ class TestPlaceholderKeyDetection:
         assert _FakeLangfuse.instances == []
 
     @pytest.mark.parametrize(("service_name", "resource_attrs", "expected"), [
-        (None, "", "elnox"), (None, "service.name=my-agent", None), ("my-agent", "", "my-agent"),
+        (None, "", "hermes-agent"), (None, "service.name=my-agent", None), ("my-agent", "", "my-agent"),
     ])
     def test_client_build_defaults_otel_service_name(self, monkeypatch, service_name, resource_attrs, expected):
         """Without it the SDK's OTel resource exports service.name=unknown_service
@@ -2096,7 +2096,7 @@ class TestAtexitFinalization(TestTurnTraceIsolation):
 class TestSystemPromptInGenerationInput:
     """The generation input must carry the system prompt even for providers
     that move it out of ``messages``: Anthropic Messages (``system`` kwarg)
-    and the Responses/Codex API (``instructions``).  elnox forwards it to
+    and the Responses/Codex API (``instructions``).  Elnox forwards it to
     hooks as ``system_prompt``; the plugin prepends a ``role: system`` entry.
 
     Regression for the trace gap discussed in PR #32175 (Anthropic) and its
@@ -2193,7 +2193,7 @@ class TestSystemPromptCrossesHookBoundary:
     the regression coverage PR #32175's review asked for: verify the
     provider-specific request shape (Anthropic ``system`` kwarg, Codex
     ``instructions``) actually reaches the Langfuse generation input, with
-    no elnox internals mocked (only the Langfuse client is faked)."""
+    no Elnox internals mocked (only the Langfuse client is faked)."""
 
     def _make_mod(self):
         sys.modules.pop("langfuse_plugin", None)
@@ -2761,6 +2761,6 @@ class TestChildObservationsInheritTraceAttributes:
                              task_id="sess-p", session_id="sess-p", turn_id="sess-p:turn1")
 
         assert [name for name, _ in children] == ["LLM call 1", "Tool: terminal"]
-        assert opened[0]["session_id"] == "sess-p" and opened[0]["tags"][:2] == ["elnox", "langfuse"]
+        assert opened[0]["session_id"] == "sess-p" and opened[0]["tags"][:2] == ["hermes", "langfuse"]
         for _, attrs in children:
             assert attrs == opened[0]  # exactly the root's session / trace name / tags

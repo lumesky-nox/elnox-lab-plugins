@@ -1,4 +1,4 @@
-"""ElevenLabs Sound Effects — ElevenLabs sound effect generation as an elnox tool.
+"""hermes-elevenlabs-sound-effects — ElevenLabs sound effect generation as a Elnox tool.
 
 Wiring goes only through the public plugin API: ``ctx.register_tool`` for the tool and
 ``ctx.get_config`` for the user's settings (read on every call, never cached at registration), and

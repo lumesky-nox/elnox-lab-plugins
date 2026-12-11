@@ -1,8 +1,8 @@
 """Test bootstrap: import the plugin directory as the package ``homeassistant_plugin``.
 
-The elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
-relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. elnox core
-(``gateway``, ``agent``, ...) must be importable — run with an elnox checkout on ``PYTHONPATH``.
+The Elnox plugin loader imports a directory plugin as a package (``elnox_plugins.<slug>``) so the
+relative imports in ``__init__.py`` resolve; tests mirror that under a stable alias. Elnox core
+(``gateway``, ``agent``, ...) must be importable — run with a hermes-agent checkout on ``PYTHONPATH``.
 
 The adapter resolves ``Platform("homeassistant")``. Once core no longer ships a ``HOMEASSISTANT``
 enum member, that only resolves for a platform the registry knows, so register the plugin's real

@@ -55,12 +55,12 @@ LOGIN_HINT = "Claude Code is installed but not logged in. Run `claude auth login
 # How `auth status` says native would authenticate, for logins that bill API usage rather than the subscription.
 _METERED_AUTH = {"api_key": "an Anthropic API key", "api_key_helper": "an API key helper", "third_party": "a third-party cloud login"}
 METERED_HINT = ("Claude Code would sign in with {0}, which bills API usage instead of your Claude subscription. Run `claude auth login` "
-                "with your Claude account (and remove any Bedrock, Vertex or Foundry switch from elnox's environment), then select "
+                "with your Claude account (and remove any Bedrock, Vertex or Foundry switch from Elnox' environment), then select "
                 "this provider again.")
 CONSOLE_KEY_HINT = ("That is an Anthropic Console API key, not a Claude subscription login. Add a `claude "
                     "setup-token` token (sk-ant-oat…) or a Claude config directory you are signed in to.")
-LOGGED_OUT_HINT = ("Claude Code is installed but has no usable login in the environment elnox runs it in. Run `claude auth login` "
-                   "as the user elnox runs as, set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) in elnox's environment, "
+LOGGED_OUT_HINT = ("Claude Code is installed but has no usable login in the environment Elnox runs it in. Run `claude auth login` "
+                   "as the user Elnox runs as, set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) in Elnox' environment, "
                    "or point the claude_config_dir plugin setting (or CLAUDE_SUBSCRIPTION_DIRECTSDK_CONFIG_DIR) "
                    "at a logged-in config directory, then try again.")
 
@@ -98,9 +98,8 @@ def _cli_version(exe, env):
     if key not in _cli_versions:
         try:
             out = subprocess.run([exe, "--version"], capture_output=True, text=True, encoding="utf-8",
-                                 errors="replace", timeout=5, env=scrub_child_env(dict(env)),
-                                 **no_window_kwargs()).stdout
-        except (OSError, subprocess.SubprocessError, ClaudeChildEnvError):
+                                 errors="replace", timeout=5, env=env, **no_window_kwargs()).stdout
+        except (OSError, subprocess.SubprocessError):
             return None  # not cached: a transient failure is asked again next time
         match = re.search(r"(\d+)\.(\d+)\.(\d+)", out or "")
         _cli_versions[key] = tuple(int(x) for x in match.groups()) if match else None
@@ -133,11 +132,11 @@ def _resolve(command, env):
 # config.yaml (plugin.yaml `config_schema`; Desktop → Capabilities → Plugins, or `elnox config set`).
 PLUGIN_ID = "claude-subscription-directsdk-experimental"
 POOL_OUT_HINT = (f"Every Claude login in this profile's pool is rate-limited or signed out (`elnox auth list "
-                 f"{PLUGIN_ID}`), and elnox does not fall back to another account.")
+                 f"{PLUGIN_ID}`), and Elnox does not fall back to another account.")
 TELEMETRY_SETTING = "claude_code_telemetry"
 CONFIG_DIR_SETTING = "claude_config_dir"
 # The install owner's switch (#481): on, a served profile with no Claude login of its own is refused instead of
-# using the login the elnox process inherited (#313). Off by default: one person's profiles share one subscription.
+# using the login the Elnox process inherited (#313). Off by default: one person's profiles share one subscription.
 ISOLATE_LOGINS_SETTING = "isolate_profile_logins"
 # Set on every child unless the user turns claude_code_telemetry on (#331).
 QUIET_TRAFFIC = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1"}
@@ -158,13 +157,13 @@ ALWAYS_QUIET = {"DISABLE_AUTOUPDATER": "1", "DISABLE_FEEDBACK_COMMAND": "1", "CL
 # An inherited host name (`sdk-py`, `claude-desktop`) would reach the child too, so it is overwritten.
 # Off the `sdk-*` names native offers its artifact tool and adds a scratchpad line to every request;
 # CLAUDE_CODE_DISABLE_ARTIFACT keeps the request identical to the `sdk-cli` one apart from the name.
-CALLER_IDENTITY = {"CLAUDE_CODE_ENTRYPOINT": "elnox", "CLAUDE_CODE_DISABLE_ARTIFACT": "1"}
+CALLER_IDENTITY = {"CLAUDE_CODE_ENTRYPOINT": "hermes-agent", "CLAUDE_CODE_DISABLE_ARTIFACT": "1"}
 _OFF = ("false", "0", "no", "off")
 # Inherited auth/backend overrides the request path refuses (directsdk.Client); discovery treats them alike.
 BACKEND_OVERRIDES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_FOUNDRY_API_KEY")
 BACKEND_SWITCHES = ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
 
-# elnox loads `~/.elnox/.env` into its own process, so a key set there for its `anthropic` provider
+# Elnox loads `~/.hermes/.env` into its own process, so a key set there for its `anthropic` provider
 # is inherited here too. Claude Code would sign in with it and bill API usage instead of the
 # subscription, so no child of this plugin receives one.
 API_CREDENTIAL_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_FOUNDRY_API_KEY")
@@ -188,32 +187,51 @@ def secret_source_bootstrap_env():
 
 
 def drop_api_credentials(env):
-    """Remove Anthropic API credentials, vault bootstrap tokens and legacy Hermes environment values."""
-    forbidden = {name.upper() for name in (*API_CREDENTIAL_ENV, *secret_source_bootstrap_env())}
-    for key in list(env):
-        name = key.upper()
-        if name in forbidden or name.startswith(("HERMES_", "_HERMES_")):
-            del env[key]
+    """Drop, in place, what Claude Code must not inherit from Elnox: API keys and secret-source bootstrap tokens."""
+    for key in (*API_CREDENTIAL_ENV, *secret_source_bootstrap_env()):
+        env.pop(key, None)
     return env
 
 
-class ClaudeChildEnvError(RuntimeError):
-    """The host could not construct a safe Claude Code child environment."""
+_scrub_unavailable_logged = False
 
 
-def scrub_child_env(env):
-    """Apply the host's subprocess and active-profile credential policies in place."""
+def scrub_hermes_internal_env(env, keep=()):
+    """Strip the credential names a Elnox subprocess never carries (#514).
+
+    Elnox loads the launch profile's ``.env`` into ``os.environ``, and a multiplexed gateway serves
+    every profile from that one process, so any other credential in it - a custom endpoint's
+    ``key_env``, ``HERMES_CUSTOM_*``/``HERMES_PROVIDER_*`` keys, ``GATEWAY_RELAY_*`` auth, Tier-1
+    infrastructure and other-provider credentials - would reach every child this plugin spawns.
+    The child needs none of it: its login, PATH/HOME, proxy and CA settings and the plugin's own
+    flags all pass. The rules are core's spawn policy (``tools/environments/local_env_policy.py``);
+    on a core without that module the environment passes unchanged. ``keep`` names (case-folded)
+    survive the scrub: the setup probe's ``_first_party`` gate reads the inherited backend
+    overrides off the child, so a probe keeps those and the relay replaces the base URL.
+    """
     try:
-        from terminal_backends.local import elnox_subprocess_env
-        from terminal_backends.local_env_policy import elnox_consumed_credentials
-
-        drop_api_credentials(env)
-        filtered = elnox_subprocess_env(base_env=env)
-        consumed = elnox_consumed_credentials(filtered)
-    except Exception as error:
-        raise ClaudeChildEnvError("elnox could not filter the Claude Code child environment.") from error
-    env.clear()
-    env.update((key, value) for key, value in filtered.items() if key not in consumed)
+        from terminal_backends.local_env_policy import (
+            _ALWAYS_STRIP_FOLDED, _ELNOX_PROVIDER_ENV_FORCE_PREFIX, _home_declared_key_env,
+            _is_elnox_internal_secret, _is_provider_env_blocklisted, _registry_adapter_secret_env)
+    except ImportError as error:
+        # These names are core internals, not the plugin API: a core rename must not turn the scrub off unseen.
+        global _scrub_unavailable_logged
+        if not _scrub_unavailable_logged:
+            _scrub_unavailable_logged = True
+            _logger.warning("claude-subscription-directsdk: Elnox' child-env policy is unavailable (%s); Claude Code "
+                            "children inherit Elnox' environment unscrubbed", error)
+        return env
+    kept = frozenset(name.upper() for name in keep)
+    registered = _registry_adapter_secret_env() | _home_declared_key_env()
+    for key in list(env):
+        upper = key.upper()
+        if upper in kept:
+            continue
+        if (upper in _ALWAYS_STRIP_FOLDED
+                or key.startswith(_ELNOX_PROVIDER_ENV_FORCE_PREFIX)
+                or _is_elnox_internal_secret(key)
+                or _is_provider_env_blocklisted(key, registered)):
+            del env[key]
     return env
 
 
@@ -288,7 +306,7 @@ OAUTH_TOKEN_ENV = "CLAUDE_CODE_OAUTH_TOKEN"
 # Per-profile secrets a child may carry: the login, and gateway auth headers native sends upstream.
 PROFILE_SECRETS = (OAUTH_TOKEN_ENV, "ANTHROPIC_CUSTOM_HEADERS")
 _CONFIG_DIR_ENV = ("CLAUDE_SUBSCRIPTION_DIRECTSDK_CONFIG_DIR", "CLAUDE_CONFIG_DIR")
-# A elnox credential-pool row (`elnox auth add`, #441) names one Claude login: a `claude setup-token` token, or
+# A Elnox credential-pool row (`elnox auth add`, #441) names one Claude login: a `claude setup-token` token, or
 # this prefix + a config directory logged in with `CLAUDE_CONFIG_DIR=<dir> claude auth login`. Core hands the row
 # the pool is on to every client it builds for this provider as `api_key`; any other value is core's placeholder.
 CONFIG_DIR_KEY_PREFIX = "claude-config-dir:"
@@ -394,7 +412,7 @@ def _serves_launch_profile():
 
 
 # Set by core's restart-safe cron worker (cron/scheduler.py) while it runs a job.
-_CRON_WORKER_ENV = "_ELNOX_CRON_EXTERNAL_WORKER"
+_CRON_WORKER_ENV = "_HERMES_CRON_EXTERNAL_WORKER"
 
 
 def _in_cron_worker():
@@ -472,19 +490,19 @@ def _scoped(get_secret, name):
 
 
 class ClaudeCodeLoggedOut(RuntimeError):
-    """Claude Code refused before any upstream request because it has no usable login where elnox runs it."""
+    """Claude Code refused before any upstream request because it has no usable login where Hermes runs it."""
     status_code = 401
     # Core reads the reason from ``body``: a terminal one takes a pooled login out of rotation (`elnox auth list`
     # shows it signed out) instead of benching it for an hour and failing it again (#37).
     body = {"type": "invalid_token"}
 
 
-PROFILE_LOGIN_HINT = (f"This profile has no Claude login of its own, and this elnox install is set to isolate profile "
-                      f"logins ({ISOLATE_LOGINS_SETTING}), so it may not use the login of the profile this elnox process "
+PROFILE_LOGIN_HINT = (f"This profile has no Claude login of its own, and this Elnox install is set to isolate profile "
+                      f"logins ({ISOLATE_LOGINS_SETTING}), so it may not use the login of the profile this Elnox process "
                       f"was started for. Give it one: put {{0}} (from `claude setup-token`) in this profile's .env, or set "
                       f"this profile's {CONFIG_DIR_SETTING} plugin setting to a directory logged in with "
                       f"`CLAUDE_CONFIG_DIR=<dir> claude auth login`. To let profiles share that login, turn "
-                      f"{ISOLATE_LOGINS_SETTING} off in the install's default profile and the profile elnox was started for "
+                      f"{ISOLATE_LOGINS_SETTING} off in the install's default profile and the profile Elnox was started for "
                       f"(and update any managed setting).")
 
 
@@ -541,7 +559,7 @@ def apply_profile_credential(env):
 def apply_traffic_policy(env, telemetry=None):
     """Set the plugin's Claude Code traffic flags on a child ``env`` (in place) and return it.
 
-    Never removes anything: a flag the user exported in elnox's own environment
+    Never removes anything: a flag the user exported in Hermes' own environment
     (``DISABLE_TELEMETRY``, ``DO_NOT_TRACK``, ...) still reaches the child with the setting on.
     The caller name is the one value replaced, whatever the parent set.
     """
@@ -555,8 +573,10 @@ def _child_env(env, *, flag_fetch=False, login=None):
     """The env for a setup probe. ``flag_fetch`` lifts the quiet flags that block the CLI's feature-flag
     and usage fetches (``FLAG_FETCH_BLOCKERS``), except one the user exported in ``env``. ``login`` is the pooled
     login core handed the caller (else the pool's current row, else the profile's single login)."""
-    child = scrub_child_env(dict(env))
-    child.pop("ANTHROPIC_BASE_URL", None)
+    child = drop_api_credentials(dict(env))
+    # A setup probe child drops the rest of Elnox' internal credential names too (#514), except the
+    # backend overrides: _first_party reads them off the child to keep the probe behind the relay.
+    scrub_hermes_internal_env(child, keep=BACKEND_OVERRIDES + BACKEND_SWITCHES)
     apply_config_dir(child)
     apply_login(child, login)
     reap_orphaned_refresh_lock(child)
@@ -679,14 +699,12 @@ def setup_status(command=None, env=None, timeout=20):
     try:
         child = _child_env(env)
         resolve_upstream()  # an unusable gateway setting fails setup, and an opted-in one logs where the login goes
-    except ClaudeChildEnvError as error:
-        return {"available": True, "logged_in": False, "plan": "", "detail": str(error), "login_command": None}
     except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError) as error:
         return {"available": True, "logged_in": False, "plan": "", "detail": str(error), "login_command": login_command}
     logged_in, plan, metered = subscription_verdict(read_auth_status(resolved, child, timeout) or {})
     detail = "" if logged_in else LOGIN_HINT
     if metered:
-        # No login_command: elnox setup would run `claude auth login` and print only "Login failed" when an
+        # No login_command: Elnox setup would run `claude auth login` and print only "Login failed" when an
         # environment switch keeps the metered backend, so setup shows the whole instruction instead.
         detail, login_command = METERED_HINT.format(metered), None
     return {"available": True, "logged_in": logged_in, "plan": _plan_label(plan), "detail": detail,
@@ -724,7 +742,7 @@ def _first_party(env):
 
 
 def discover_models(command=None, env=None, timeout=40):
-    """The account's live picker as ``[{id, label, note, upstream_requests}]`` in elnox route ids,
+    """The account's live picker as ``[{id, label, note, upstream_requests}]`` in Elnox route ids,
     or ``None`` when the CLI is missing, logged out, or the handshake fails."""
     env = dict(env if env is not None else os.environ)
     resolved = _resolve(command, env)
@@ -735,7 +753,7 @@ def discover_models(command=None, env=None, timeout=40):
     try:
         child = _child_env(env, flag_fetch=True)
         upstream = resolve_upstream()
-    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError, ClaudeChildEnvError):
+    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError):
         return None
     # The account's own picker (entitlement-gated models such as Mythos, older models it still runs) is
     # native's served catalog, and native serves it only first-party: behind any ANTHROPIC_BASE_URL,
@@ -746,7 +764,7 @@ def discover_models(command=None, env=None, timeout=40):
     # since the request path refuses those environments anyway and the bearer must not leave for them.
     # With an opted-in gateway the relay is the base URL, so the picker is the CLI's generic list; the handshake's
     # own fetches still go to api.anthropic.com, through the configured proxy and CA (egress_env).
-    gate = None if _first_party(drop_api_credentials(dict(env))) and not upstream.opted_in else relay(upstream, timeout)
+    gate = None if _first_party(child) and not upstream.opted_in else relay(upstream, timeout)
     egress_env(child, upstream)
     try:
         if gate is not None:
@@ -754,7 +772,7 @@ def discover_models(command=None, env=None, timeout=40):
         argv = resolved + ["-p", "--model", "sonnet", "--input-format", "stream-json", "--output-format", "stream-json",
                            "--verbose", "--tools", "", "--setting-sources", "", "--strict-mcp-config",
                            "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands", "--no-session-persistence"]
-        handshake = json.dumps({"type": "control_request", "request_id": "elnox-picker",
+        handshake = json.dumps({"type": "control_request", "request_id": "hermes-picker",
                                 "request": {"subtype": "initialize"}}) + "\n"
         stdout = _probe(argv, input=handshake, env=child, timeout=timeout, prefix="claude-directsdk-picker-")
         rows = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
@@ -847,7 +865,7 @@ def fetch_usage(command=None, env=None, timeout=8, login=None):
     try:
         child = _child_env(env, login=login)
         upstream = resolve_upstream()
-    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError, ClaudeChildEnvError) as error:
+    except (UnscopedSecretError, ClaudeCodeLoggedOut, ClaudeUpstreamConfigError) as error:
         return None, str(error)
     limits, reason = _ask_usage(resolved, child, env, upstream, timeout)
     if limits is not None:
@@ -868,12 +886,12 @@ def _ask_usage(resolved, child, exported, upstream, timeout):
         argv = resolved + ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                            "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--mcp-config",
                            '{"mcpServers":{}}', "--disable-slash-commands", "--no-session-persistence"]
-        request = json.dumps({"type": "control_request", "request_id": "elnox-usage",
+        request = json.dumps({"type": "control_request", "request_id": "hermes-usage",
                               "request": {"subtype": "get_usage", "skip_behaviors": True}}) + "\n"
         stdout = _probe(argv, input=request, env=child, timeout=timeout, prefix="claude-directsdk-usage-")
         rows = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
         response = next(r["response"] for r in rows if r.get("type") == "control_response"
-                        and r.get("response", {}).get("request_id") == "elnox-usage")
+                        and r.get("response", {}).get("request_id") == "hermes-usage")
     except subprocess.TimeoutExpired:
         return None, "Claude Code did not answer in time"
     except (OSError, ValueError, StopIteration, KeyError, AttributeError, subprocess.SubprocessError):
@@ -988,7 +1006,7 @@ def resolve_upstream():
         return Upstream(ANTHROPIC_UPSTREAM, None, None, False)
     url = _upstream_url(url_raw) if url_raw else ANTHROPIC_UPSTREAM
     proxy, credentials = _upstream_proxy(proxy_raw) if proxy_raw else (None, None)
-    # Absolute once: the relay loads it from elnox' cwd, Claude Code runs in a scratch cwd.
+    # Absolute once: the relay loads it from Elnox' cwd, Claude Code runs in a scratch cwd.
     ca_path = os.path.abspath(os.path.expanduser(ca_raw)) if ca_raw else None
     context = _upstream_context(ca_path) if ca_path else None
     child_env = {}

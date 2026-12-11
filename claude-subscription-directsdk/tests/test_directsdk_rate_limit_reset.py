@@ -1,6 +1,6 @@
-"""A used-up plan window tells elnox when it reopens.
+"""A used-up plan window tells Elnox when it reopens.
 
-Native's own limit text names a clock time (`resets 3:45pm`) that elnox cannot read, so the 429 has to carry
+Native's own limit text names a clock time (`resets 3:45pm`) that Elnox cannot read, so the 429 has to carry
 the window's reset as data: `body['resets_at']`, the field core reads for its fallback bench and limit notice.
 """
 import json
@@ -26,7 +26,7 @@ def _window(reset, status='rejected'):
 
 
 def _rejected_through_relay(tmp_path, headers, status=429):
-    """Answer native's one admitted request with ``status`` carrying ``headers``; return the error elnox gets."""
+    """Answer native's one admitted request with ``status`` carrying ``headers``; return the error Elnox gets."""
     class Peer(BaseHTTPRequestHandler):
         def log_message(self, *args): pass
 

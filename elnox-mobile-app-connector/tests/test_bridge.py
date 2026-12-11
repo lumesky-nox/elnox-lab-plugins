@@ -31,7 +31,7 @@ def test_request_survives_restart_and_stays_in_its_profiles_store(tmp_path):
 
 
 def test_the_store_is_private_and_takes_its_journal_mode_from_hermes(tmp_path, monkeypatch):
-    # elnox decides whether a database may use WAL (not on SQLite builds with the WAL-reset
+    # Elnox decides whether a database may use WAL (not on SQLite builds with the WAL-reset
     # bug or on network filesystems); the store asks it instead of setting WAL itself.
     labels = []
     wal = types.ModuleType("sqlite_support")
@@ -41,10 +41,10 @@ def test_the_store_is_private_and_takes_its_journal_mode_from_hermes(tmp_path, m
     if os.name != "nt":  # Windows has no POSIX modes: chmod sets only the read-only bit.
         assert stat.S_IMODE(store.path.parent.stat().st_mode) == 0o700
         assert stat.S_IMODE(store.path.stat().st_mode) == 0o600
-    assert labels == ["plugin-data/elnox-mobile-app-connector/bridge.db"]
+    assert labels == ["plugin-data/hermes-mobile-device-access/bridge.db"]
     with store.db() as db:
         assert db.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
-    # Without elnox the store keeps SQLite's rollback journal.
+    # Without Elnox the store keeps SQLite's rollback journal.
     monkeypatch.setitem(sys.modules, "sqlite_support", None)
     store = bridge.Store(tmp_path / "bare" / "bridge.db")
     with store.db() as db:
@@ -172,7 +172,7 @@ def test_delayed_completion_schedules_one_reply_even_after_registration_failure(
 
 
 def test_the_phones_result_schedules_the_reply_without_router_lifespan(tmp_path, monkeypatch):
-    # elnox' plugin host serves the router like this and never sends lifespan events.
+    # Elnox' plugin host serves the router like this and never sends lifespan events.
     import asyncio
 
     pytest.importorskip("fastapi")

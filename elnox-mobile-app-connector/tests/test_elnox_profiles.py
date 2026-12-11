@@ -1,4 +1,4 @@
-"""The plugin loaded by real elnox: each profile keeps its own store, and a reply lands in its cron."""
+"""The plugin loaded by real Elnox: each profile keeps its own store, and a reply lands in its cron."""
 import importlib.util
 import json
 import os
@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_NAME = "elnox-mobile-app-connector"
-DATA_NAME = "elnox-mobile-app-connector"
+DATA_NAME = "hermes-mobile-device-access"
 
 
 def _hermes_dashboard():
@@ -30,7 +30,7 @@ def _has_cron_plugin_api():
         return False
 
 
-# Runs in its own process: elnox reads ELNOX_HOME at import, keeps process-wide state and
+# Runs in its own process: Elnox reads ELNOX_HOME at import, keeps process-wide state and
 # takes over stdout, so the answers go to the file named by argv[1].
 DRIVER = """
 import importlib.util, json, os, sys
@@ -52,7 +52,7 @@ spec = importlib.util.spec_from_file_location("bridge_under_test", os.path.join(
 bridge = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bridge)
 work = os.path.join(home, "profiles", "work")
-store = bridge.open_store(work)  # through elnox' plugin storage, as the work profile's tools open it
+store = bridge.open_store(work)  # through Elnox' plugin storage, as the work profile's tools open it
 answers["store"] = [str(store.path), store.profile]
 request = store.request("location.current", {})
 store.defer_reply(request["id"], "Where am I?", work)
@@ -106,7 +106,7 @@ def _run_driver(tmp_path):
     return home, work, request, job
 
 
-@pytest.mark.skipif(not _hermes_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _hermes_dashboard(), reason="needs a Elnox checkout on PYTHONPATH (run on the test server)")
 def test_a_second_profile_keeps_its_devices_and_store_permissions(tmp_path):
     home, work, _request, job = _run_driver(tmp_path)
     assert not (home / "cron" / "jobs.json").exists()
@@ -115,7 +115,7 @@ def test_a_second_profile_keeps_its_devices_and_store_permissions(tmp_path):
         assert not (work / "cron" / "jobs.json").exists()
 
 
-@pytest.mark.skipif(not _hermes_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _hermes_dashboard(), reason="needs a Elnox checkout on PYTHONPATH (run on the test server)")
 @pytest.mark.skipif(not _has_cron_plugin_api(), reason="needs hermes-agent PR 159657")
 def test_a_second_profile_keeps_its_devices_and_replies(tmp_path):
     home, work, request, job = _run_driver(tmp_path)
@@ -128,14 +128,14 @@ def test_a_second_profile_keeps_its_devices_and_replies(tmp_path):
     assert not (home / "cron" / "jobs.json").exists()
 
 
-@pytest.mark.skipif(not _hermes_dashboard(), reason="needs an elnox checkout on PYTHONPATH (run on the test server)")
+@pytest.mark.skipif(not _hermes_dashboard(), reason="needs a Elnox checkout on PYTHONPATH (run on the test server)")
 @pytest.mark.parametrize("vulnerable, mode", [(True, "delete"), (False, "wal")])
 def test_the_store_uses_wal_only_where_hermes_allows_it(tmp_path, monkeypatch, vulnerable, mode):
     import sqlite_support
     spec = importlib.util.spec_from_file_location("bridge_wal_under_test", ROOT / "device" / "bridge.py")
     bridge = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bridge)
-    # What elnox sees on an SQLite build with the WAL-reset bug (3.7.0 to 3.51.2), and on a fixed one.
+    # What Elnox sees on an SQLite build with the WAL-reset bug (3.7.0 to 3.51.2), and on a fixed one.
     monkeypatch.setattr(sqlite_support, "is_sqlite_wal_reset_vulnerable", lambda *args, **kwargs: vulnerable)
     store = bridge.Store(tmp_path / "bridge.db")
     db = sqlite3.connect(store.path)

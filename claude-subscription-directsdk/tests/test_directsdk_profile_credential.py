@@ -149,7 +149,7 @@ def test_the_token_is_never_logged_or_printed(ambient, tmp_path, caplog, capsys)
 
 
 def _native(tmp_path, monkeypatch, **extra):
-    """A fake native that records the token it was started with, run from elnox's own environment."""
+    """A fake native that records the token it was started with, run from Elnox' own environment."""
     import directsdk
     capture = tmp_path / "tokens.jsonl"
     probe = ("open(os.environ['TOKEN_CAPTURE'], 'a').write(json.dumps(os.environ.get(%r)) + '\\n')\n" % TOKEN)
@@ -269,13 +269,13 @@ def test_cores_own_launch_turn_bind_keeps_the_launch_login(profile, tmp_path, mo
     except ImportError:
         pytest.skip("core without launch_profile_runtime_scope")
     from agent.secret_scope import reset_multiplex_context, set_multiplex_context
-    from elnox_constants import get_routing_process_elnox_home
+    from elnox_constants import get_routing_process_hermes_home
     if isolated:
         _isolate()
     client, seen = _native(tmp_path, monkeypatch)
     mode = set_multiplex_context(True)
     try:
-        with launch_profile_runtime_scope(get_routing_process_elnox_home()):
+        with launch_profile_runtime_scope(get_routing_process_hermes_home()):
             assert client.create(**REQUEST).choices[0].message.content == "hello\n"
     finally:
         reset_multiplex_context(mode)
@@ -324,14 +324,14 @@ def _process_started_for(home):
     """This process as one started for ``home`` (a restart-safe cron worker, or a Desktop backend for that profile):
     core pins it as the routing process home."""
     import elnox_constants
-    if not hasattr(elnox_constants, "pin_process_elnox_home"):
-        pytest.skip("core without elnox_constants.pin_process_elnox_home")
-    previous = getattr(elnox_constants, "_PINNED_PROCESS_ELNOX_HOME", None)
-    elnox_constants.pin_process_elnox_home(home)
+    if not hasattr(elnox_constants, "pin_process_hermes_home"):
+        pytest.skip("core without elnox_constants.pin_process_hermes_home")
+    previous = getattr(elnox_constants, "_PINNED_PROCESS_HERMES_HOME", None)
+    elnox_constants.pin_process_hermes_home(home)
     try:
         yield
     finally:
-        elnox_constants.pin_process_elnox_home(previous)
+        elnox_constants.pin_process_hermes_home(previous)
 
 
 @contextmanager
@@ -381,11 +381,11 @@ def test_refusal_names_both_owner_config_locations(profile, tmp_path):
     with _process_started_for(launch), _served_turn(served):
         with pytest.raises(directsdk_setup.ClaudeCodeLoggedOut) as raised:
             _apply({})
-    assert "the install's default profile and the profile elnox was started for" in str(raised.value)
+    assert "the install's default profile and the profile Elnox was started for" in str(raised.value)
 
 
 def test_the_profile_the_process_was_started_for_can_isolate(profile, tmp_path, monkeypatch):
-    """A gateway started for profile X (``elnox -p X gateway``) reads X's switch as well as the root's: X's owner can
+    """A gateway started for profile X (``hermes -p X gateway``) reads X's switch as well as the root's: X's owner can
     isolate the profiles X serves. X's own tasks still keep X's login."""
     import directsdk_setup
     monkeypatch.delenv(TOKEN, raising=False)

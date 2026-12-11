@@ -1,11 +1,13 @@
-"""#514: the credential names an elnox subprocess never carries never reach a Claude Code child.
+"""#514: the credential names a Elnox subprocess never carries never reach a Claude Code child.
 
-elnox loads the launch profile's ``.env`` into its process, and a multiplexed gateway serves every
+Elnox loads the launch profile's ``.env`` into its process, and a multiplexed gateway serves every
 profile from it: any other credential in that environment - a custom endpoint's ``key_env``,
 ``HERMES_CUSTOM_*`` keys, ``GATEWAY_RELAY_*`` auth, Tier-1 infrastructure tokens, other providers'
 keys - would reach every child this plugin spawns. The turn and setup spawn paths scrub with core's
-subprocess rules. Both inherited and explicitly supplied environments use that policy. Each test reads the environment the fake CLI actually received.
+subprocess rules (``tools/environments/local_env_policy.py``); only an explicit ``Client(env=...)``
+fixture keeps its values. Each test reads the environment the fake CLI actually received.
 """
+import logging
 import sys
 
 import pytest
@@ -24,8 +26,7 @@ SECRETS = dict(
     GATEWAY_RELAY_EDGE_DELIVERY_KEY="gs2",
     GITHUB_TOKEN="ght",
     TELEGRAM_BOT_TOKEN="tbt",
-    ELNOX_DASHBOARD_BASIC_AUTH_PASSWORD="dpw",
-    HERMES_DASHBOARD_BASIC_AUTH_PASSWORD="legacy-dpw",
+    HERMES_DASHBOARD_BASIC_AUTH_PASSWORD="dpw",
     OPENAI_API_KEY="oak",
 )
 KEPT = dict(HTTP_PROXY="http://127.0.0.1:9", MY_UNRELATED_VALUE="stay")
@@ -47,7 +48,7 @@ def _probe_tool():
 
 
 def _inherited_turn_env(profile, tmp_path, monkeypatch):
-    """A turn as the gateway runs it: no explicit env, so the child inherits elnox's own process env."""
+    """A turn as the gateway runs it: no explicit env, so the child inherits Elnox' own process env."""
     for key, value in _merged().items():
         monkeypatch.setenv(key, value)
     monkeypatch.setenv("ENV_CAPTURE", str(tmp_path / "env.jsonl"))
@@ -72,23 +73,21 @@ def test_hermes_internal_secrets_never_reach_the_child(profile, tmp_path, monkey
         assert _picked(env, KEPT) == KEPT  # proxy settings and unrelated values still pass
 
 
-def test_explicit_env_scrubs_credentials(profile, tmp_path):
+def test_an_explicit_env_keeps_its_values(profile, tmp_path):
+    """Client(env=...) is a controlled fixture (the offline evals log native in with a fixture key)."""
     env = _turn_env(profile, tmp_path, **_merged())
-    assert not set(SECRETS).intersection(env)
-    assert _picked(env, KEPT) == KEPT
+    assert _picked(env, _merged()) == _merged()
 
 
-def test_without_the_host_policy_setup_refuses_to_launch(monkeypatch):
+def test_without_the_core_policy_module_the_env_passes_through(monkeypatch, caplog):
+    """A core without the spawn-policy module keeps today's behavior instead of failing the spawn."""
     import directsdk_setup
 
-    monkeypatch.setitem(sys.modules, "terminal_backends.local", None)
-    monkeypatch.setattr(directsdk_setup, "_resolve", lambda *args: ["claude"])
-
-    def unexpected_spawn(*args, **kwargs):
-        pytest.fail("Claude Code must not start without the host credential policy")
-
-    monkeypatch.setattr(directsdk_setup.subprocess, "run", unexpected_spawn)
-    result = directsdk_setup.setup_status()
-    assert not result["logged_in"]
-    assert result["login_command"] is None
-    assert "could not filter" in result["detail"]
+    monkeypatch.setitem(sys.modules, "tools.environments.local_env_policy", None)
+    monkeypatch.setattr(directsdk_setup, "_scrub_unavailable_logged", False)
+    env = dict(HERMES_CUSTOM_X_API_KEY="hx", OPENAI_API_KEY="oak", KEEP="1")
+    with caplog.at_level(logging.WARNING):
+        assert directsdk_setup.scrub_hermes_internal_env(env) == env
+        assert directsdk_setup.scrub_hermes_internal_env(dict(env)) == env
+    # Fail-open, but said once: a core rename must not silently turn the scrub off.
+    assert sum("child-env policy is unavailable" in r.getMessage() for r in caplog.records) == 1

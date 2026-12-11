@@ -27,7 +27,7 @@ class NotificationTextTests(unittest.TestCase):
 
     def test_replies_and_deliveries_are_cleaned_before_sealing(self):
         for kind in ("reply", "delivery"):
-            self.adapter._private_payload({"title": "elnox", "body": "## Done\n**Shipped**", "kind": kind}, "k" * 32)
+            self.adapter._private_payload({"title": "Elnox", "body": "## Done\n**Shipped**", "kind": kind}, "k" * 32)
         self.assertEqual([p["body"] for p in self.protected], ["Done\nShipped", "Done\nShipped"])
 
     def test_approvals_keep_their_command_verbatim(self):
@@ -36,7 +36,7 @@ class NotificationTextTests(unittest.TestCase):
 
 
 class RoutineWrapperTests(unittest.TestCase):
-    """elnox's cron wrapper (job name, id, stop hint) never reaches the lock screen."""
+    """Elnox's cron wrapper (job name, id, stop hint) never reaches the lock screen."""
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -83,8 +83,8 @@ class AddressedKindTests(unittest.TestCase):
         self.adapter._store_delivery = lambda content, meta: {"session_id": "push_delivery_x", "source": "push"}
 
     def test_gateway_shutdown_and_restart_notices_are_system_and_sealed_as_such(self):
-        for text in ("⚠️ elnox is shutting down — your current task will be interrupted.",
-                     "⚠️ elnox is restarting — your current task will be interrupted."):
+        for text in ("⚠️ Elnox is shutting down — your current task will be interrupted.",
+                     "⚠️ Elnox is restarting — your current task will be interrupted."):
             payload = self.adapter._build_payload(text, chat_id="push", metadata={"_interim_send": True})
             self.assertEqual(payload["kind"], "system")
             self.assertEqual(payload["hermes"]["kind"], "system")

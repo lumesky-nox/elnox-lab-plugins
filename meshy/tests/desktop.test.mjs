@@ -200,13 +200,13 @@ test('local backend: a refused reveal (revealPath → false) is reported, not ig
   const oldNotes = []
   await locatingOs(old.os, () => ({ kind: 'unknown' }), n => oldNotes.push(n)).revealPath('/h/m.glb')
   assert.deepEqual(old.calls.reveal, ['/h/m.glb'])
-  assert.match(oldNotes[0].message, /\/h\/m\.glb on the machine elnox runs on/)
+  assert.match(oldNotes[0].message, /\/h\/m\.glb on the machine Elnox runs on/)
 })
 
 test('the gallery heading names the backend machine, never "this machine" for a remote one', () => {
   assert.equal(localHeading({ kind: 'local' }), 'On this machine')
   assert.equal(localHeading({ kind: 'remote', label: 'Homelab' }), 'On Homelab')
-  assert.equal(localHeading({ kind: 'remote' }), 'On the elnox host')
+  assert.equal(localHeading({ kind: 'remote' }), 'On the Elnox host')
   assert.equal(localHeading(undefined), 'Saved files')
   assert.equal(localHeading({ kind: 'unknown' }), 'Saved files')
 })
@@ -257,7 +257,7 @@ test('upload never re-sends after an unknown outcome, and refuses oversize files
     sent += 1
     throw new Error('400: {"detail":"no file in the request"}')
   }
-  await assert.rejects(uploadModel((_p, o) => old(o), { name: 'a.glb', bytes: midsize }), /Update elnox Desktop/)
+  await assert.rejects(uploadModel((_p, o) => old(o), { name: 'a.glb', bytes: midsize }), /Update Elnox Desktop/)
 })
 
 test('saved formats: which render, and companions of an OBJ', () => {

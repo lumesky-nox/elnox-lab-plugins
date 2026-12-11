@@ -4,7 +4,7 @@ description: "Use when mapping security boundaries and assumptions."
 version: 0.1.0
 license: Apache-2.0
 metadata:
-  elnox:
+  hermes:
     tags: [security, evidence, elnox-security]
 ---
 <!-- # Modified from Apache-2.0 source skills/threat-model/SKILL.md; references/threat-model.md (see NOTICE). -->

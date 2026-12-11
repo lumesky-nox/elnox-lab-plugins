@@ -86,7 +86,7 @@ def _writers(home: Path, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda *_: "")
     return [
         ("meet node token", node.ensure_token, node.token_path),
-        ("meet node registry", lambda: registry.add("mac", "wss://mac.local:18789", "tok"), registry.path),
+        ("meet node registry", lambda: registry.add("mac", "ws://mac.local:18789", "tok"), registry.path),
         ("meet google auth state", lambda: meet_cli._cmd_auth() == 0 or pytest.fail("meet auth failed"),
          meet_cli._auth_state_path()),
     ]

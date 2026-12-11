@@ -1,5 +1,5 @@
 /**
- * Memory Wiki — elnox agent dashboard plugin (source).
+ * Memory Wiki — Elnox Agent dashboard plugin (source).
  *
  * Compiled to dashboard/dist/index.js by `npm run build` (esbuild, IIFE, React external via
  * window.__ELNOX_PLUGIN_SDK__). Ported from web/src/pages/MemoryWikiPage.tsx in hermes-agent
@@ -34,8 +34,8 @@ const ZH = {
   "Subjects": "主题", "Daily logs": "每日记录", "Recent sessions": "最近会话",
   "Persistent Memory": "固定记忆", "Related Sessions": "相关会话", "Snippets": "原文片段",
   "Sessions": "会话", "What we did": "活动记录", "Agent notes": "助手笔记", "User profile": "用户资料",
-  "Browse deterministic subjects and daily logs from this elnox profile's local session database. Not AI-generated and not Hindsight data.":
-    "按确定性规则浏览此 elnox 配置档案本地会话数据库中的主题与每日记录；非 AI 生成，也不是 Hindsight 数据。",
+  "Browse deterministic subjects and daily logs from this Elnox profile's local session database. Not AI-generated and not Hindsight data.":
+    "按确定性规则浏览此 Elnox 配置档案本地会话数据库中的主题与每日记录；非 AI 生成，也不是 Hindsight 数据。",
   "The notes the agent carries into every session (MEMORY.md / USER.md). Edit via the memory tool.":
     "助手在每次会话中携带的笔记（MEMORY.md / USER.md）。请通过记忆工具修改。",
   "Search subjects…": "搜索主题…", "Search subjects": "搜索主题", "Searching…": "正在搜索…",
@@ -264,7 +264,7 @@ function OverviewView({ go, search, setSearch }) {
   return <PageShell>
     <div className="flex flex-col gap-2"><div className="text-sm text-muted-foreground">{t("Local session history")}</div>
       <h1 className="text-3xl font-semibold tracking-tight">{t("Memory Wiki")}</h1>
-      <p className="max-w-3xl text-sm text-muted-foreground">{t("Browse deterministic subjects and daily logs from this elnox profile's local session database. Not AI-generated and not Hindsight data.")}</p></div>
+      <p className="max-w-3xl text-sm text-muted-foreground">{t("Browse deterministic subjects and daily logs from this Elnox profile's local session database. Not AI-generated and not Hindsight data.")}</p></div>
     <div className="grid gap-3 sm:grid-cols-3"><StatCard label="Subjects" value={overview.subjects.length} /><StatCard label="Daily logs" value={overview.daily_logs.length} /><StatCard label="Recent sessions" value={overview.recent_sessions.length} /></div>
     <div className="max-w-xl"><Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("Search subjects…")} aria-label={t("Search subjects")} /></div>
     <section className="space-y-3"><h2 className="text-xl font-semibold">{t("Subjects")}</h2>

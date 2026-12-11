@@ -15,7 +15,7 @@ from push_plugin import load_device_package
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_NAME = "elnox-mobile-app-connector"
-DATA_NAME = "elnox-mobile-app-connector"
+DATA_NAME = "hermes-mobile-device-access"
 TOKEN = "a" * 32
 
 ALL_DEVICE_TOOLS = {
@@ -204,7 +204,7 @@ def mobile_names():
     return sorted(d["function"]["name"] for d in defs if d["function"]["name"].startswith("mobile_"))
 
 home = Path(os.environ["ELNOX_HOME"])
-bridge_path = home / "plugin-data" / "elnox-mobile-app-connector" / "bridge.db"
+bridge_path = home / "plugin-data" / "hermes-mobile-device-access" / "bridge.db"
 before = mobile_names()
 before_db_exists = bridge_path.exists()
 
@@ -231,7 +231,7 @@ os._exit(0)
 """
 
 
-@pytest.mark.skipif(not _has_hermes_discovery(), reason="needs an elnox checkout on PYTHONPATH")
+@pytest.mark.skipif(not _has_hermes_discovery(), reason="needs a Elnox checkout on PYTHONPATH")
 def test_hermes_discovery_offers_zero_device_tools_until_a_device_is_paired(tmp_path):
     home = tmp_path / "home"
     home.mkdir(parents=True)

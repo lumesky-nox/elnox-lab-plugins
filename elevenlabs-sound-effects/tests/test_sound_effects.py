@@ -90,17 +90,17 @@ def _write_settings(home: Path, **settings) -> None:
 
 
 @pytest.fixture
-def loaded(_elnox_home, plugin_root, stand_ins, monkeypatch):
+def loaded(_hermes_home, plugin_root, stand_ins, monkeypatch):
     """Install + enable the plugin with user settings, load it through core, yield a dispatcher."""
     from elnox_cli import plugins as plugins_mod
     from elnox_cli.plugins import PluginManager
     from tools.registry import registry
 
-    shutil.copytree(plugin_root, _elnox_home / "plugins" / PLUGIN,
+    shutil.copytree(plugin_root, _hermes_home / "plugins" / PLUGIN,
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
-    _write_settings(_elnox_home, output_format="wav_48000", sound_model="eleven_text_to_sound_v3",
+    _write_settings(_hermes_home, output_format="wav_48000", sound_model="eleven_text_to_sound_v3",
                     api_base_url=stand_ins[0].url)
-    empty_bundled = _elnox_home.parent / "bundled"
+    empty_bundled = _hermes_home.parent / "bundled"
     empty_bundled.mkdir()
     monkeypatch.setattr(plugins_mod, "get_bundled_plugins_dir", lambda: empty_bundled)
     manager = PluginManager()
@@ -117,7 +117,7 @@ def loaded(_elnox_home, plugin_root, stand_ins, monkeypatch):
         manager.unload()
 
 
-def test_generates_a_sound_effect_with_the_users_settings(loaded, stand_ins, monkeypatch, _elnox_home):
+def test_generates_a_sound_effect_with_the_users_settings(loaded, stand_ins, monkeypatch, _hermes_home):
     entry, call = loaded
     assert entry.toolset == "elevenlabs_sound_effects"
     assert entry.check_fn() is False  # no key: the tool stays out of the model's tool list
@@ -135,7 +135,7 @@ def test_generates_a_sound_effect_with_the_users_settings(loaded, stand_ins, mon
                                "model_id": "eleven_text_to_sound_v3"}
     path = Path(result["file_path"])
     assert result["success"] is True and result["media_tag"] == f"MEDIA:{path}"
-    assert path.parent == _elnox_home / "cache" / "generated" / "audio"
+    assert path.parent == _hermes_home / "cache" / "generated" / "audio"
     assert path.name.startswith("sfx_glass-shattering-on-a-tile-floor_") and path.suffix == ".wav"
     assert path.read_bytes() == AUDIO
     assert result["billed_characters"] == "120"
@@ -146,7 +146,7 @@ def test_generates_a_sound_effect_with_the_users_settings(loaded, stand_ins, mon
     ("text/html; charset=utf-8", b"<!doctype html><title>upstream error</title>"),
 ))
 def test_non_audio_200_response_is_not_saved_or_recorded(
-        loaded, stand_ins, monkeypatch, _elnox_home, content_type, payload):
+        loaded, stand_ins, monkeypatch, _hermes_home, content_type, payload):
     entry, call = loaded
     monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test-key")
     stand_ins[0].reply = (200, {"Content-Type": content_type}, payload)
@@ -154,7 +154,7 @@ def test_non_audio_200_response_is_not_saved_or_recorded(
     result = call({"prompt": "thunder"})
 
     plugin = entry.handler.__globals__["_sfx"]
-    files = list((_elnox_home / "cache" / "generated" / "audio").glob("*"))
+    files = list((_hermes_home / "cache" / "generated" / "audio").glob("*"))
     records = plugin._provenance.read_all()
     violations = []
     if result.get("success") is True or "media_tag" in result or "file_path" in result:
@@ -167,7 +167,7 @@ def test_non_audio_200_response_is_not_saved_or_recorded(
     assert "audio" in result["error"].lower()
 
 
-def test_valid_audio_uses_bytes_not_the_content_type(loaded, stand_ins, monkeypatch, _elnox_home, audio):
+def test_valid_audio_uses_bytes_not_the_content_type(loaded, stand_ins, monkeypatch, _hermes_home, audio):
     _, call = loaded
     monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test-key")
     cases = (
@@ -176,7 +176,7 @@ def test_valid_audio_uses_bytes_not_the_content_type(loaded, stand_ins, monkeypa
         ("opus_48000_128", {}, audio.opus(960), ".opus"),
     )
     for output_format, headers, payload, suffix in cases:
-        _write_settings(_elnox_home, output_format=output_format, api_base_url=stand_ins[0].url)
+        _write_settings(_hermes_home, output_format=output_format, api_base_url=stand_ins[0].url)
         stand_ins[0].reply = (200, headers, payload)
         result = call({"prompt": f"valid {suffix} audio"})
         assert result["success"] is True, result
@@ -184,7 +184,7 @@ def test_valid_audio_uses_bytes_not_the_content_type(loaded, stand_ins, monkeypa
         assert Path(result["file_path"]).read_bytes() == payload
 
 
-def test_each_profile_gets_its_own_key_settings_and_output_dir(loaded, stand_ins, _elnox_home, audio):
+def test_each_profile_gets_its_own_key_settings_and_output_dir(loaded, stand_ins, _hermes_home, audio):
     """One process serving two profiles (the multiplexed gateway): key, settings and the output dir
     are resolved per call from the calling profile, never cached at registration."""
     from agent.secret_scope import (
@@ -196,11 +196,11 @@ def test_each_profile_gets_its_own_key_settings_and_output_dir(loaded, stand_ins
     from elnox_constants import reset_elnox_home_override, set_elnox_home_override
 
     _, call = loaded
-    other = _elnox_home / "profiles" / "b"
+    other = _hermes_home / "profiles" / "b"
     _write_settings(other, output_format="opus_48000_128", api_base_url=stand_ins[1].url)
     stand_ins[1].reply = (200, {"Content-Type": "audio/ogg"}, audio.opus(960))
     results = []
-    for home, key in ((_elnox_home, "key-a"), (other, "key-b"), (_elnox_home, "key-a")):
+    for home, key in ((_hermes_home, "key-a"), (other, "key-b"), (_hermes_home, "key-a")):
         tokens = (set_multiplex_context(True), set_elnox_home_override(home),
                   set_secret_scope({"ELEVENLABS_API_KEY": key}, profile_home=str(home)))
         try:
@@ -220,7 +220,7 @@ def test_each_profile_gets_its_own_key_settings_and_output_dir(loaded, stand_ins
         assert path.suffix == (".opus" if home == other else ".wav")
 
 
-def test_bad_input_never_bills_and_errors_reach_the_model(loaded, stand_ins, monkeypatch, _elnox_home):
+def test_bad_input_never_bills_and_errors_reach_the_model(loaded, stand_ins, monkeypatch, _hermes_home):
     entry, call = loaded
     monkeypatch.setattr(entry.handler.__globals__["_sfx"], "_DEADLINE_SECONDS", 10.0)  # bound the endless body
     monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test-key")
@@ -229,11 +229,11 @@ def test_bad_input_never_bills_and_errors_reach_the_model(loaded, stand_ins, mon
                  {"prompt": "thunder", "duration_seconds": True},
                  {"prompt": "thunder", "prompt_influence": "lots"}, {"prompt": "thunder", "loop": {"x": 1}}):
         assert "error" in call(args), args
-    _write_settings(_elnox_home, output_format="pcm_16000", api_base_url=stand_ins[0].url)
+    _write_settings(_hermes_home, output_format="pcm_16000", api_base_url=stand_ins[0].url)
     assert "output_format" in call({"prompt": "thunder"})["error"]
     assert stand_ins[0].requests == []  # every refusal happened before a (billed) request
 
-    _write_settings(_elnox_home, api_base_url=stand_ins[0].url)
+    _write_settings(_hermes_home, api_base_url=stand_ins[0].url)
     stand_ins[0].reply = (401, {"Content-Type": "application/json"},
                           json.dumps({"detail": {"status": "quota_exceeded",
                                                  "message": "You have 0 credits remaining."}}).encode())
@@ -244,7 +244,7 @@ def test_bad_input_never_bills_and_errors_reach_the_model(loaded, stand_ins, mon
     assert "byte cap" in call({"prompt": "thunder"})["error"]
     stand_ins[0].reply = _endless_chunked_body
     assert "byte cap" in call({"prompt": "thunder"})["error"]
-    assert not list((_elnox_home / "cache" / "generated" / "audio").glob("*"))
+    assert not list((_hermes_home / "cache" / "generated" / "audio").glob("*"))
 
 
 def _endless_chunked_body(handler) -> None:
@@ -312,7 +312,7 @@ def test_overlong_prompts_never_leave_and_key_errors_say_which_fix(loaded, stand
 
 
 def test_unanswered_calls_say_dont_retry_and_missing_keys_name_the_profile(loaded, stand_ins, monkeypatch,
-                                                                           _elnox_home):
+                                                                           _hermes_home):
     """Live, a model retried an unanswered call 3-4 times (7-9 minutes) when the error only said
     "Could not reach ElevenLabs", which is also wrong for a server that answered and then stalled.
     A missing key names the calling profile's .env, not the default profile's."""
@@ -342,7 +342,7 @@ def test_unanswered_calls_say_dont_retry_and_missing_keys_name_the_profile(loade
     monkeypatch.delenv("ELEVENLABS_API_KEY")
     default_env = f"{display_elnox_home()}/.env"  # host-specific form (Windows shows the temp-dir path)
     assert default_env in call({"prompt": "thunder"})["error"]
-    token = set_elnox_home_override(_elnox_home / "profiles" / "b")
+    token = set_elnox_home_override(_hermes_home / "profiles" / "b")
     try:
         error = call({"prompt": "thunder"})["error"]
         assert "profiles/b/.env" in error.replace("\\", "/") and default_env not in error, error
@@ -367,16 +367,16 @@ def test_a_length_written_into_the_prompt_must_be_passed_as_duration(loaded, sta
 
 
 def test_the_key_never_travels_over_plain_http_except_to_this_machine(loaded, stand_ins, monkeypatch,
-                                                                       _elnox_home):
+                                                                       _hermes_home):
     """``xi-api-key`` is a header: an ``http://`` endpoint would send it in cleartext. Only a loopback
     stand-in (localhost, 127.0.0.0/8, ::1) may use http; anything else is refused before any request."""
     _, call = loaded
     monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test-key")
     for url in ("http://api.elevenlabs.io", "http://10.0.0.5:8080", "http://example.com", "ftp://api.elevenlabs.io"):
-        _write_settings(_elnox_home, api_base_url=url)
+        _write_settings(_hermes_home, api_base_url=url)
         assert "https" in call({"prompt": "thunder"})["error"], url
     port = stand_ins[0].url.rsplit(":", 1)[1]
     for url in (f"http://localhost:{port}", f"http://127.0.0.1:{port}"):
-        _write_settings(_elnox_home, output_format="wav_48000", api_base_url=url)
+        _write_settings(_hermes_home, output_format="wav_48000", api_base_url=url)
         assert call({"prompt": "thunder"})["success"] is True, url
     assert len(stand_ins[0].requests) == 2

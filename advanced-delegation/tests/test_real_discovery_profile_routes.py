@@ -13,7 +13,7 @@ import types
 
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
 
 import elnox_yaml as yaml  # noqa: E402
 
@@ -40,7 +40,7 @@ def _load(tmp_path, monkeypatch, plugin_root, delegation):
     from elnox_cli import plugins as plugins_mod
     from elnox_cli.plugins import PluginManager
 
-    launch = tmp_path / "os-home" / ".elnox"  # HOME/ELNOX_HOME come from the conftest fixture
+    launch = tmp_path / "os-home" / ".hermes"  # HOME/ELNOX_HOME come from the conftest fixture
     _write_profile(launch / "profiles" / "coder", model="coder-model", key="coder-key")
     shutil.copytree(plugin_root, launch / "plugins" / PLUGIN,
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
@@ -137,7 +137,7 @@ def test_out_of_list_or_missing_profiles_are_refused_before_any_child_is_built(l
     assert "must be one of coder, ghost" in typo["error"]
     ghost = json.loads(delegate_task(tasks=[{"goal": "a task naming a listed but absent profile",
                                              "profile": "ghost"}], parent_agent=_parent()))
-    assert "elnox profile list" in ghost["error"]
+    assert "hermes profile list" in ghost["error"]
     assert not children
 
 

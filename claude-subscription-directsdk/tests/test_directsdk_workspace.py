@@ -189,7 +189,7 @@ def test_unsafe_shared_workspace_falls_back_to_one_private_workspace_per_process
 
 
 def widened_mkdir(monkeypatch):
-    """A default ACL on the tempdir turns every fresh 0700 mkdir into 0770 (seen on an elnox deployment)."""
+    """A default ACL on the tempdir turns every fresh 0700 mkdir into 0770 (seen on a Elnox deployment)."""
     real = os.mkdir
 
     def mkdir(path, mode=0o777, *args, **kwargs):

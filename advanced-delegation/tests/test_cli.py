@@ -63,7 +63,7 @@ class Screen:
 
 @pytest.fixture
 def home(tmp_path):
-    return tmp_path / "os-home" / ".elnox"
+    return tmp_path / "os-home" / ".hermes"
 
 
 @pytest.fixture
@@ -337,7 +337,7 @@ def test_unchecking_every_profile_clears_the_list_after_confirming(terminal, cap
 def test_profile_routes_without_other_profiles_says_how_to_make_one(terminal, capsys, home):
     terminal.menu(DOWN, DOWN, ENTER)           # Profile routes
     _run("config")
-    assert "elnox profile create" in capsys.readouterr().out
+    assert "hermes profile create" in capsys.readouterr().out
     assert "backend" not in _config(home).get("delegation", {})
 
 

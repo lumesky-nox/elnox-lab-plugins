@@ -1,6 +1,6 @@
 """Safety invariants of the Meshy dashboard router: what it will read, fetch, write and remember.
 
-Real router code against a temp elnox home + temp user home. The only stand-in is a network tripwire:
+Real router code against a temp Elnox home + temp user home. The only stand-in is a network tripwire:
 every refusal below must happen BEFORE the router reaches Meshy, so any urlopen call fails the test.
 """
 
@@ -516,7 +516,7 @@ def test_a_beside_export_is_reused_only_for_the_task_that_saved_it(api, monkeypa
     # Every saved format is a gallery model, listed under the task that saved it last (the regenerated one).
     assert [(f["name"], f["task"]) for f in api.local(limit=50)["files"]] == [("robot.stl", new)]
 
-    # A sibling elnox never saved is the user's: never overwritten. The card's own model is this task's file.
+    # A sibling Elnox never saved is the user's: never overwritten. The card's own model is this task's file.
     tank = anchor.with_name("tank.glb")
     tank.write_bytes(b"glTF-tank")
     mine = tank.with_suffix(".stl")
@@ -524,7 +524,7 @@ def test_a_beside_export_is_reused_only_for_the_task_that_saved_it(api, monkeypa
     other = Path(api.save({"task": new, "format": "stl", "beside": str(tank)})["path"])
     assert mine.read_bytes() == b"USER MADE THIS" and other.name == f"tank-{new[-8:]}.stl"
     assert other.read_bytes() == b"NEW TASK STL"
-    # ...nor is one elnox saved that the user edited since, nor a user's .mtl an OBJ save would bring along.
+    # ...nor is one Elnox saved that the user edited since, nor a user's .mtl an OBJ save would bring along.
     saved.write_bytes(b"USER EDITED THE EXPORT")
     api.save({"task": new, "format": "stl", "beside": str(anchor)})
     assert saved.read_bytes() == b"USER EDITED THE EXPORT"
@@ -586,7 +586,7 @@ def test_viewing_a_file_never_makes_it_replaceable(api, monkeypatch):
 def test_an_obj_anchor_hermes_did_not_save_is_never_rewritten(api, monkeypatch):
     """The card's model can be the user's own OBJ (no .mtl beside it). Download ▸ OBJ of that card must not
     complete "missing companions" over it: the user's mtllib line, texture and mesh stay, nothing is marked as
-    elnox' save, and another task's OBJ saved beside the project later takes a new name."""
+    Elnox' save, and another task's OBJ saved beside the project later takes a new name."""
     other, task = "01a15976-d838-7532-99d8-000000000052", _TASK
     a = "https://assets.meshy.ai/"
     rows = {t: {"id": t, "model_urls": {"obj": a + f"{t[-2:]}.obj", "mtl": a + "m.mtl"},

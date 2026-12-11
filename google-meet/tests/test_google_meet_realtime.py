@@ -15,10 +15,10 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate_home(tmp_path, monkeypatch):
-    elnox_home = tmp_path / ".elnox"
-    elnox_home.mkdir()
-    monkeypatch.setenv("ELNOX_HOME", str(elnox_home))
-    yield elnox_home
+    hermes_home = tmp_path / ".hermes"
+    hermes_home.mkdir()
+    monkeypatch.setenv("ELNOX_HOME", str(hermes_home))
+    yield hermes_home
 
 
 # ---------------------------------------------------------------------------

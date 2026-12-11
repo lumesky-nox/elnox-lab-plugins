@@ -130,7 +130,7 @@ def continue_scan(service, scan, *, interrupted, inject):
         service.store.add_event(scan_id, 'autoresume.paused',
                                 'Could not continue automatically: automatic continue is off or the chat is closed. '
                                 'Turn it on with `elnox config set plugins.entries.elnox-security.allow_gateway_injection '
-                                'true` and restart elnox, or press Continue scan.',
+                                'true` and restart Elnox, or press Continue scan.',
                                 {'step': nxt['step'], 'progressKey': key})
     return 'not-delivered'
 

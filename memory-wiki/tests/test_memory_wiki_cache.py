@@ -287,7 +287,7 @@ def test_default_cache_is_profile_scoped(tmp_path, memory_wiki_cache, monkeypatc
 
 
 def test_bounded_snippets_keep_the_user_evidence_the_finalizer_ranks_first(
-    tmp_path, elnox_home, memory_wiki_core, memory_wiki_cache
+    tmp_path, hermes_home, memory_wiki_core, memory_wiki_cache
 ):
     """The per-slug snippet cap must not drop what ``_finalize_subject`` ranks first.
 
@@ -340,7 +340,7 @@ def test_bounded_snippets_keep_the_user_evidence_the_finalizer_ranks_first(
 
 
 def test_non_conversation_units_omit_subject_only_fields_and_preserve_outputs(
-    tmp_path, elnox_home, memory_wiki_core, memory_wiki_cache, monkeypatch
+    tmp_path, hermes_home, memory_wiki_core, memory_wiki_cache, monkeypatch
 ):
     """Cron and subagent sessions skip subject-only snippets/candidates without changing API payloads (#678)."""
 

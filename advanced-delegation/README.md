@@ -1,15 +1,15 @@
-# Advanced Delegation for elnox agent
+# Advanced Delegation for Elnox Agent
 
-> Part of [elnox plugins](../README.md).
+> Part of the [Elnox Official Plugins](../README.md), Nous Research's official plugins for Elnox Agent.
 
-[elnox agent](https://github.com/lumesky-nox/elnox-lab) plugin that adds two
+Official [upstream project](https://github.com/NousResearch/hermes-agent) plugin that adds two
 **delegation modes** to `delegate_task`, next to the built-in default:
 
 | Mode | `delegation.backend` | What the agent gets |
 |---|---|---|
-| **Default** (built into elnox) | `default` | Every subagent runs on `delegation.model` / `delegation.provider`, else the parent's model. |
+| **Default** (built into Elnox) | `default` | Every subagent runs on `delegation.model` / `delegation.provider`, else the parent's model. |
 | **Model routes** | `model_map` | A per-task `option` choice: a named model route from a list you define (e.g. `fast`, `deep`, `local`). |
-| **Profile routes** | `profile_routes` | A per-task `profile` choice: the subagent runs as one of your elnox profiles, with that profile's own model, credentials, skills and `SOUL.md`. |
+| **Profile routes** | `profile_routes` | A per-task `profile` choice: the subagent runs as one of your Elnox profiles, with that profile's own model, credentials, skills and `SOUL.md`. |
 
 One mode is active at a time: you pick Default, Model routes or Profile routes, never two at once.
 Model routes and Profile routes stay separate backends with their own config blocks, so switching
@@ -19,23 +19,26 @@ Only the names and the one-line descriptions you write reach the model. The raw 
 id, endpoint and key never become tool parameters, so the agent cannot invent a route.
 
 > [!IMPORTANT]
-> The plugin needs `ctx.register_delegation_provider`. Its manifest retains the upstream gate
-> `requires_elnox: ">=0.22.5"`, which elnox checks against its running release version.
+> Needs Elnox 0.22.5 or newer, the first release with pluggable delegation providers
+> (`ctx.register_delegation_provider`). The plugin's manifest declares `requires_elnox: ">=0.22.5"`,
+> so Elnox 0.22.0 to 0.22.4 refuses to install or enable it (`requires hermes >=0.22.5, running
+> <version>`) and skips a copy that is already installed. Cores older than 0.22.0 ignore that field;
+> there the plugin loads but does nothing (it logs one warning).
 
 ## How it works
 
-The plugin registers two *delegation providers*. elnox core keeps the whole subagent lifecycle
+The plugin registers two *delegation providers*. Elnox core keeps the whole subagent lifecycle
 (spawning, isolation, depth and concurrency limits, background runs, results); a provider only
 answers "which route does this task take".
 
 - **Schema.** `delegate_task`'s task items gain one property, `option` (model routes) or `profile`
   (profile routes): an `enum` of your names in config order, whose description lists
-  `name: description` for each. elnox refuses any other value before a subagent starts. With
+  `name: description` for each. Elnox refuses any other value before a subagent starts. With
   nothing configured there is no parameter at all.
 - **A task that picks a route** runs on it. A model route resolves exactly like the
   `delegation.*` keys: `provider` uses the credentials you already configured for that provider;
   `base_url` + `model` targets an OpenAI-compatible endpoint. A profile route runs the subagent as
-  that profile, exactly as if you had started `elnox -p <profile>` for that task.
+  that profile, exactly as if you had started `hermes -p <profile>` for that task.
 - **A task that picks none** runs on the mode's `default` when you set one, otherwise on the
   parent's own model. In these two modes `delegation.model` / `delegation.provider` are not used;
   switching back to Default makes them apply again.
@@ -47,14 +50,21 @@ cache of a running conversation is never disturbed).
 
 ## Install
 
-Install directly from this repository:
+From the [Elnox plugin catalog](https://hermes-agent.nousresearch.com/docs/plugins) (pinned to a
+reviewed commit; needs Elnox 0.22.5 or newer):
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#advanced-delegation --enable
+elnox plugins install advanced-delegation
 ```
 
+In the Desktop app: **Settings → Model → Subagents → Install plugin** (the button shows under the
+mode picker while the plugin is missing).
+
+To follow this repo's `main` instead of the catalog pin:
+`elnox plugins install NousResearch/hermes-official-plugins#advanced-delegation --enable`.
+
 Plugins are installed per profile; install and configure it in the profile that delegates. Target
-profiles of profile routes need nothing installed: they only have to exist (`elnox profile list`)
+profiles of profile routes need nothing installed: they only have to exist (`hermes profile list`)
 with a working model.
 
 ## Set it up: `elnox delegation config`
@@ -80,7 +90,7 @@ elnox delegation config --show   # print the current mode and routes (no termina
    active Profile routes mode goes back to Default).
 4. **Default** switches back; `delegation.model` / `delegation.provider` apply again.
 
-Everything is written to the profile's `config.yaml` with elnox's own config writer (comments and
+Everything is written to the profile's `config.yaml` with Elnox's own config writer (comments and
 other settings are kept). Changes apply to new sessions.
 
 ## Named model-route presets
@@ -120,7 +130,7 @@ manage the server-side library. **Apply to current chat** is a separate, confirm
 available for a running chat on the same profile and connection. It uses the same `/delegation preset
 NAME --now` command as the CLI/chat surface; draft or unrelated chats cannot be retargeted.
 
-The Desktop selector and strict next-session isolation require the companion elnox core update.
+The Desktop selector and strict next-session isolation require the companion Elnox core update.
 Older cores keep the previous tool schema but can read newly saved models for existing route names;
 start a new session after switching on those versions. With the core update, existing chats retain
 their route snapshots unless `--now` is requested.
@@ -156,9 +166,9 @@ mid-chat makes the next request re-read the whole conversation at full price. Un
 that chat that still picks a route or profile of the previous mode is refused with a message naming
 `--now` and `/new`, never run on the wrong route.
 
-`--now` is the opt-in for when you want it in this chat anyway: elnox saves the mode and rebuilds
+`--now` is the opt-in for when you want it in this chat anyway: Elnox saves the mode and rebuilds
 this chat's tools at your next message, so the agent's choices follow the new mode right away (one
-prompt-cache break). It needs an elnox that can rebuild a running chat's tools; on an older one the
+prompt-cache break). It needs a Elnox that can rebuild a running chat's tools; on an older one the
 mode is saved for the next session and the reply says so.
 
 Bare `/delegation` opens a picker with the modes that have something set up, using the surface's own
@@ -169,7 +179,7 @@ numbered text listing and both commands instead. Mode words: `default`, `model_m
 `2`), `profile_routes` (or `profiles`, `3`). A mode with nothing set up is refused with a pointer to
 `elnox delegation config`.
 
-When the configured delegation backend cannot run (for example the plugin was disabled), elnox
+When the configured delegation backend cannot run (for example the plugin was disabled), Elnox
 refuses the subagent with an error naming `/delegation`: the listing flags the broken backend, and
 switching to another mode is the fix.
 
@@ -211,21 +221,21 @@ Route keys: `name` and `description` (required), `model` (required), `provider` 
 (at least one), and optionally `daybreak` (below), `reasoning_effort`, `service_tier`, `fallback_providers`, `api_key`
 and `api_mode`, the last five each meaning the same as the matching `delegation.*` key. Prefer `provider:` over `api_key:`: provider
 credentials stay in `.env` / `auth.json`, while an `api_key` here is stored in `config.yaml` in plain
-text. Malformed routes and repeated names are skipped with a warning in `elnox logs`.
+text. Malformed routes and repeated names are skipped with a warning in `hermes logs`.
 
 `daybreak: true` runs the route with OpenAI's Daybreak trusted-access program
-(`access_programs.cyber: daybreak_blue`), the request field elnox sends when the Daybreak switch is
+(`access_programs.cyber: daybreak_blue`), the request field Elnox sends when the Daybreak switch is
 on. Name the real base model (`gpt-6-sol`, `gpt-6-luna`, ...), not a `*-daybreak-*` alias, so the same
 model can back a plain route (`sol`) and a Daybreak route (`daybreak`). The route's own `daybreak`
-is its opt-in; `agent.daybreak` (the main chat's switch) does not affect it. elnox's Daybreak rules
+is its opt-in; `agent.daybreak` (the main chat's switch) does not affect it. Elnox's Daybreak rules
 still apply to every spawn: the route must be `provider: openai-codex`, your account's Codex catalog
 must list Daybreak for that model, and the delegating chat must be your own CLI, TUI or Desktop chat
 (not a messaging platform, cron, a hosted room, an A2A peer or another person's session). Chats the
-gateway hosts for Desktop, the Webapp or the TUI qualify on an elnox core that reports them as the
+gateway hosts for Desktop, the Webapp or the TUI qualify on a Elnox core that reports them as the
 owner's; on older cores only chats that run outside the gateway do. A spawn that breaks a rule is refused
 with a tool error, never run without the program. `elnox delegation config` offers the Daybreak
 switch only for models your catalog lists it for, and so does the Desktop route editor (Settings →
-Model → Subagents) on an elnox whose editor knows the key this plugin declares. On an older elnox,
+Model → Subagents) on a Elnox whose editor knows the key this plugin declares. On an older Elnox,
 saving routes from the Desktop editor drops `daybreak`; set it with `elnox delegation config` or
 YAML there and edit those routes outside Desktop.
 
@@ -249,7 +259,7 @@ delegation:
 ```
 
 The list is also the allowlist: profiles you do not list can never be picked. A listed name with no
-matching profile on disk is refused with a pointer to `elnox profile list`.
+matching profile on disk is refused with a pointer to `hermes profile list`.
 
 > [!WARNING]
 > Listing a profile lets this profile's subagents use that profile's credentials, credential pool,
@@ -288,7 +298,7 @@ warning and the delegation modes still load.
 
 ```bash
 cd advanced-delegation
-ELNOX_AGENT_REPO=~/src/elnox PYTHONPATH=~/src/elnox python -m pytest -q
+HERMES_AGENT_REPO=~/src/hermes-agent PYTHONPATH=~/src/hermes-agent python -m pytest -q
 node --test tests/test_dashboard_packaging.cjs
 ```
 

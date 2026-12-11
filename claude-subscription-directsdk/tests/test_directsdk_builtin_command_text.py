@@ -1,4 +1,4 @@
-"""#550: a turn that opens with one of Claude Code's built-in command names (/skills, /help, /cost) is elnox' text.
+"""#550: a turn that opens with one of Claude Code's built-in command names (/skills, /help, /cost) is Elnox' text.
 
 Native runs such a line as a local command even under --disable-slash-commands and answers without a model request,
 so the plugin saw no message_stop ("Incomplete native response"). The queried frame carries native's own SDK mark for

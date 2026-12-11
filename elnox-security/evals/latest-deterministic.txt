@@ -2,7 +2,7 @@
   "gates": [
     {
       "command": [
-        "~/elnox/venv/bin/python",
+        "~/.hermes/hermes-agent/venv/bin/python",
         "-m",
         "pytest",
         "-q",
@@ -27,7 +27,7 @@
     },
     {
       "command": [
-        "~/elnox/venv/bin/python",
+        "~/.hermes/hermes-agent/venv/bin/python",
         "-m",
         "pytest",
         "-q",
@@ -53,7 +53,7 @@
     },
     {
       "command": [
-        "~/elnox/venv/bin/python",
+        "~/.hermes/hermes-agent/venv/bin/python",
         "-m",
         "pytest",
         "-q",
@@ -78,7 +78,7 @@
     },
     {
       "command": [
-        "~/elnox/venv/bin/python",
+        "~/.hermes/hermes-agent/venv/bin/python",
         "-m",
         "pytest",
         "-q",
@@ -105,7 +105,7 @@
     },
     {
       "command": [
-        "~/elnox/venv/bin/python",
+        "~/.hermes/hermes-agent/venv/bin/python",
         "-m",
         "pytest",
         "-q",
@@ -132,7 +132,7 @@
     },
     {
       "command": [
-        "~/elnox/venv/bin/python",
+        "~/.hermes/hermes-agent/venv/bin/python",
         "-m",
         "pytest",
         "-q",

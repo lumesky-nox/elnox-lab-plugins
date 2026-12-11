@@ -92,8 +92,8 @@ def test_schedule_reply_passes_all_arguments_and_maps_contract_errors(monkeypatc
     assert continuation.reconcile(store) is True
     assert store.ready_replies() == []
     assert [name for name, _ in attempts] == [
-        f"elnox-mobile-device-access-{req['id']}",
-        f"elnox-mobile-device-access-{req['id']}",
+        f"hermes-mobile-device-access-{req['id']}",
+        f"hermes-mobile-device-access-{req['id']}",
     ]
 
 
@@ -184,7 +184,7 @@ def test_real_cron_plugin_api_schedules_once_and_maps_errors(tmp_path):
     jobs = data["jobs"] if isinstance(data, dict) else data
     assert len(jobs) == 1
     assert jobs[0]["id"] == first_id
-    assert jobs[0]["name"] == "elnox-mobile-device-access-req123"
+    assert jobs[0]["name"] == "hermes-mobile-device-access-req123"
     assert jobs[0]["deliver"] == "push"
     assert jobs[0]["enabled_toolsets"] == ["mobile_device"]
     assert "req123" in jobs[0]["prompt"] and "Check my steps" in jobs[0]["prompt"]

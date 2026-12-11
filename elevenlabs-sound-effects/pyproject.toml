@@ -1,7 +1,7 @@
 [project]
 name = "elnox-elevenlabs-sound-effects"
 version = "1.2.0"
-description = "ElevenLabs sound effect generation tool for elnox agent"
+description = "ElevenLabs sound effect generation tool for Elnox Agent (official plugin)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -11,4 +11,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/elevenlabs-sound-effects"
+Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/elevenlabs-sound-effects"

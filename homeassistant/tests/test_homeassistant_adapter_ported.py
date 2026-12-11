@@ -306,7 +306,7 @@ class TestSendViaRestApi:
         # Verify the REST API was called with correct payload
         call_args = mock_session.post.call_args
         assert "/api/services/persistent_notification/create" in call_args[0][0]
-        assert call_args[1]["json"]["title"] == "elnox agent"
+        assert call_args[1]["json"]["title"] == "Elnox Agent"
         assert call_args[1]["json"]["message"] == "Test notification"
         assert "Bearer tok" in call_args[1]["headers"]["Authorization"]
 
@@ -1502,7 +1502,7 @@ async def test_handle_event_injects_the_event_not_a_reply(monkeypatch):
     injected = wa.handled[0]
     assert injected.internal is True
     assert injected.allow_gateway_control is False
-    assert injected.metadata["elnox_ha_entity_id"] == "sensor.s"
+    assert injected.metadata["hermes_ha_entity_id"] == "sensor.s"
     # The injected text is the EVENT description, not an agent reply.
     assert "sensor.s" in injected.text
     assert "NO_REPLY" in injected.text  # reply contract present

@@ -44,7 +44,7 @@ def native(profile, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     # A cold stop/ask check asks get_usage first: by default it answers "within the plan limits".
     _usage_probe(monkeypatch, json.dumps({"type": "control_response", "response": {
-        "subtype": "success", "request_id": "elnox-usage", "response": {"rate_limits": {"limits": []}}}}) + "\n")
+        "subtype": "success", "request_id": "hermes-usage", "response": {"rate_limits": {"limits": []}}}}) + "\n")
 
     def run(rate_event=None):
         import directsdk
@@ -95,7 +95,7 @@ def test_a_spilling_window_follows_the_extra_usage_setting(native, mode, caplog)
 
 def _answer(body):
     return json.dumps({"type": "control_response", "response": {
-        "subtype": "success", "request_id": "elnox-usage", "response": {"rate_limits": body}}}) + "\n"
+        "subtype": "success", "request_id": "hermes-usage", "response": {"rate_limits": body}}}) + "\n"
 
 
 @pytest.mark.parametrize("answer, refused", [

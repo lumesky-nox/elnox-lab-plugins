@@ -1,13 +1,13 @@
 """The tier each prompt-cache write was granted at reaches core where core reads it.
 
-On this route Claude Code places the cache markers and picks their tier; elnox sends none (core's
+On this route Claude Code places the cache markers and picks their tier; Elnox sends none (core's
 ``anthropic_prompt_cache_policy`` is ``(False, False)`` for the ``process://`` URL). The API reports the tier it
 granted in ``usage.cache_creation`` (``ephemeral_5m_input_tokens`` / ``ephemeral_1h_input_tokens``) and core reads
 that split from a response's top-level ``usage.cache_creation`` (``usage_pricing.cache_write_tiers``). This route kept
 it only inside ``native_usage``, so with no marker and no split core's prompt-cache clock filed the route as OpenAI
 spec and assumed a 30-minute window (``'30m'``, ``declared``) whatever native was granted.
 
-Each test drives the fake CLI and reads the usage elnox receives through core's own normalizer.
+Each test drives the fake CLI and reads the usage Elnox receives through core's own normalizer.
 """
 import json
 import os
@@ -75,7 +75,7 @@ def test_each_reported_tier_reaches_core_as_counted(tmp_path, split, tiers):
     (None, "30m", 1800, "declared"),  # native reports no split: core's OpenAI-spec assumption, as before
 ])
 def test_the_clock_holds_the_tier_native_was_granted(profile, tmp_path, split, tier, seconds, confidence):
-    """elnox sends this route no cache marker (a temporary ELNOX_HOME, the real route ceiling and route store), so
+    """Elnox sends this route no cache marker (a temporary ELNOX_HOME, the real route ceiling and route store), so
     the clock files it as OpenAI spec; before the split reached core every write was the 30m assumption."""
     import agent.prompt_cache_clock as clock
     from agent.agent_runtime_helpers import anthropic_prompt_cache_policy

@@ -22,11 +22,11 @@ metadata:
 ## Architecture
 
 ```
-elnox agent -> MCP (Streamable HTTP) -> twozero.tox (port 40404) -> TD Python
+Elnox Agent -> MCP (Streamable HTTP) -> twozero.tox (port 40404) -> TD Python
 ```
 
 **TouchDesigner runs on Windows and macOS only — there is no Linux build**, so
-the standard localhost workflow cannot work on Linux. (A elnox host can still
+the standard localhost workflow cannot work on Linux. (A Elnox host can still
 drive TD on ANOTHER machine by pointing the `mcp_servers.touchdesigner` url at
 that machine's IP, but TD itself must live on Windows/macOS and twozero binds
 localhost by default — the TD machine has to forward the port.)
@@ -39,11 +39,11 @@ Hub health check: `GET http://localhost:40404/mcp` returns JSON with instance PI
 
 ## Setup
 
-This skill ships inside the `touchdesigner` elnox plugin together with the MCP
+This skill ships inside the `touchdesigner` Elnox plugin together with the MCP
 server entry. Install and enable the plugin from the Nous plugin catalog:
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#touchdesigner
+elnox plugins install touchdesigner   # catalog name
 elnox plugins enable td               # plugin (manifest) name
 ```
 
@@ -71,7 +71,7 @@ bash "${ELNOX_SKILL_DIR}/scripts/setup.sh"
 
 1. **Drag `~/Downloads/twozero.tox` into the TD network editor** → click Install
 2. **Enable MCP:** click twozero icon → Settings → mcp → "auto start MCP" → Yes
-3. **Restart elnox session** to pick up the new MCP server
+3. **Restart Elnox session** to pick up the new MCP server
 
 After setup, verify:
 ```bash
@@ -79,9 +79,9 @@ nc -z 127.0.0.1 40404 && echo "twozero MCP: READY"
 ```
 
 > Migrating from the old manual setup: earlier versions of this skill wrote a
-> `twozero_td` entry into `mcp_servers` (or `elnox mcp install touchdesigner`
-> wrote a `touchdesigner` entry). Use `elnox config path` to find this profile's
-> configuration and remove any stale entries there to avoid loading the server twice.
+> `twozero_td` entry into `mcp_servers` (or `hermes mcp install touchdesigner`
+> wrote a `touchdesigner` entry). Remove those from `~/.elnox/config.yaml` so
+> the server isn't loaded twice under two names.
 
 ## Environment Notes
 

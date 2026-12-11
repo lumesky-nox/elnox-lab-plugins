@@ -1,6 +1,6 @@
 {
   "name": "elnox-mobile-app-connector",
-  "label": "Mobile Connector",
+  "label": "Elnox Mobile",
   "description": "Silent automated runs and paired device access requests",
   "version": "2.0.3",
   "icon": "Smartphone",

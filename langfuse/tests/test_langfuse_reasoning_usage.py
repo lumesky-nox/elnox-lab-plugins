@@ -1,4 +1,4 @@
-"""Reasoning tokens are part of elnox' ``output_tokens``; Langfuse sums every usage key.
+"""Reasoning tokens are part of Elnox' ``output_tokens``; Langfuse sums every usage key.
 
 ``CanonicalUsage.total_tokens`` is ``prompt_tokens + output_tokens``: reasoning is already inside
 ``output_tokens``. Langfuse treats each ``usage_details`` key as its own bucket (the total is the sum

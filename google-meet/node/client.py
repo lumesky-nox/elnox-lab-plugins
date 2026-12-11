@@ -3,9 +3,6 @@ non-async tool handlers need no persistent connection. ``websockets`` is importe
 
 from __future__ import annotations
 
-from contextlib import nullcontext
-import socket
-import ssl
 from typing import Any, Dict, Optional
 
 from . import protocol as _proto
@@ -25,22 +22,15 @@ class NodeClient:
 
     def _rpc(self, type: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Send one request, return its payload dict; RuntimeError on error envelope / id mismatch."""
-        target = _proto.validate_node_url(self.url)
         try:
             from websockets.sync.client import connect  # type: ignore
         except ImportError as exc:
             raise RuntimeError("NodeClient requires the 'websockets' package. "
                                "Install it with: pip install websockets") from exc
         req = _proto.make_request(type, self.token, payload)
-        # A connected socket keeps local plaintext off proxy and DNS paths.
-        local = target.scheme == "ws"
-        connection = (socket.create_connection((target.hostname, target.port or 80), self.timeout)
-                      if local else nullcontext())
-        with connection as sock:
-            transport = {"sock": sock} if local else {"ssl": ssl.create_default_context()}
-            with connect(self.url, open_timeout=self.timeout, close_timeout=self.timeout, **transport) as ws:
-                ws.send(_proto.encode(req))
-                resp = _proto.decode(ws.recv(timeout=self.timeout))
+        with connect(self.url, open_timeout=self.timeout, close_timeout=self.timeout) as ws:
+            ws.send(_proto.encode(req))
+            resp = _proto.decode(ws.recv(timeout=self.timeout))
         if resp.get("type") == "error":
             raise RuntimeError(f"node error: {resp.get('error', '<unknown>')}")
         if resp.get("id") != req["id"]:
@@ -50,7 +40,7 @@ class NodeClient:
             raise RuntimeError("response missing payload dict")
         return payload_out
 
-    def start_bot(self, url: str, guest_name: str = "elnox agent", duration: Optional[str] = None,
+    def start_bot(self, url: str, guest_name: str = "Elnox Agent", duration: Optional[str] = None,
                   headed: bool = False, mode: str = "transcribe") -> dict[str, Any]:
         payload: dict[str, Any] = {"url": url, "guest_name": guest_name, "headed": bool(headed), "mode": mode}
         if duration is not None:

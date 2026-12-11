@@ -1,6 +1,6 @@
 """Private notification previews. No plaintext network fallback, ever.
 
-AES-256-GCM key stays in the elnox home and paired devices' Keychains.
+AES-256-GCM key stays in the Elnox home and paired devices' Keychains.
 The relay capability is deliberately NOT an encryption key.
 """
 import base64
@@ -45,26 +45,30 @@ def _exclusive_lock(path):
 
 
 def _home():
-    from elnox_constants import get_elnox_home
+    try:
+        from elnox_constants import get_elnox_home
+        return Path(get_elnox_home())
+    except ImportError:
+        return Path(os.getenv("ELNOX_HOME", str(Path.home() / ".elnox")))
 
-    return Path(get_elnox_home())
 
-
-DATA_DIR_NAME = "elnox-mobile-app-connector"
+# Legacy data dir name kept so paired devices keep decrypting notification previews.
+LEGACY_DATA_DIR_NAME = "hermes-mobile-push"
 
 
 def key_path(home=None):
     home = Path(home) if home is not None else _home()
     root = home.parent.parent if home.parent.name == "profiles" else home
     # Preview keys are installation-wide, including multiplexed profile hooks.
-    return root / "plugin-data" / DATA_DIR_NAME / "preview_key"
+    return root / "plugin-data" / LEGACY_DATA_DIR_NAME / "preview_key"
 
 
 def load_key(create=False, home=None):
     # Verify the runtime before creating a key that setup would consider ready.
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401 -- fails early without cryptography
     path = key_path(home)
-    if create:
+    legacy = path.parents[2] / "plugins" / LEGACY_DATA_DIR_NAME / "preview_key"
+    if create or (not path.exists() and legacy.is_file()):
         path.parent.mkdir(parents=True, exist_ok=True)
         # Serialize concurrent profile gateways / two-device setup. Never rotate
         # an existing key, including a damaged one, behind another device's back.
@@ -72,7 +76,8 @@ def load_key(create=False, home=None):
             if not path.exists():
                 key_fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
                 with os.fdopen(key_fd, "w") as output:
-                    output.write(base64.b64encode(os.urandom(32)).decode("ascii"))
+                    output.write(legacy.read_text().strip() if legacy.is_file()
+                                 else base64.b64encode(os.urandom(32)).decode("ascii"))
                     output.flush()
                     os.fsync(output.fileno())
     key = base64.b64decode(path.read_bytes().strip(), validate=True)
@@ -106,7 +111,7 @@ def protect(payload, install_key):
     if session:
         public["session_id"] = session
     source = str(meta.get("source") or meta.get("platform") or "").lower()
-    # "gui": the unified runtime's (elnox 0.22.1+) label for app and Desktop sessions alike.
+    # "gui": the unified runtime's (Elnox 0.22.1+) label for app and Desktop sessions alike.
     if source in {"desktop", "gui", "ios", "android", "mobile", "web", "cli", "tui", "subagent"}:
         public["source"] = source
     if meta.get("is_subagent") is True or source == "subagent" or session.startswith("subagent_"):
@@ -115,7 +120,7 @@ def protect(payload, install_key):
     # by it for a device that chose so. Only a Desktop reply carries it: the relay reads it for no other.
     if kind == "reply" and source == "desktop" and isinstance(meta.get("desktop_active"), bool):
         public["desktop_active"] = meta["desktop_active"]
-    safe = {"title": "elnox agent", "body": "New activity. Open elnox agent to view.",
+    safe = {"title": "Elnox Agent", "body": "New activity. Open Elnox Agent to view.",
             "kind": kind, "hermes": public}
     try:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -130,7 +135,7 @@ def protect(payload, install_key):
         meta = {k: str(v)[:_FIELD_LIMITS.get(k, 256)] for k, v in meta.items()
                 if k in {"profile", "profile_name", "session_id", "session_key", "kind", "request_id", "question_id",
                          "answer_mode", "platform", "source"}}
-        private = {"title": str(payload.get("title") or "elnox agent")[:100],
+        private = {"title": str(payload.get("title") or "Elnox Agent")[:100],
                    "subtitle": str(payload.get("subtitle") or "")[:100],
                    "body": str(payload.get("body") or "New activity.")[:600],
                    "thread_id": str(payload.get("thread_id") or "")[:256],

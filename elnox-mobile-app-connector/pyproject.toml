@@ -1,7 +1,7 @@
 [project]
 name = "elnox-mobile-app-connector"
 version = "2.0.3"
-description = "Push notifications and paired mobile device capabilities for elnox agent"
+description = "Push notifications and paired mobile device capabilities for Elnox Agent (official plugin)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Nous Research" }]
@@ -11,4 +11,4 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/elnox-mobile-app-connector"
+Homepage = "https://github.com/NousResearch/hermes-official-plugins/tree/main/hermes-mobile-app-connector"

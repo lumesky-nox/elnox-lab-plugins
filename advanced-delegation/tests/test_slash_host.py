@@ -1,5 +1,5 @@
 """``/delegation`` under ``plugins.isolation: host``: the plugin runs in a child process, and the save (and,
-with ``--now``, the rebuild of the chat's tools) still lands in the elnox process the chat runs in
+with ``--now``, the rebuild of the chat's tools) still lands in the Elnox process the chat runs in
 (``ctx.delegation_backends`` is a host remote facade). A handler that imported ``agent.delegation_backends``
 itself would act on the plugin host's own copy.
 
@@ -33,7 +33,7 @@ def hosted(tmp_path, plugin_root, monkeypatch):
     from elnox_cli import plugins as plugins_mod
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".elnox"
+    home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({
@@ -74,7 +74,7 @@ def test_hosted_now_on_a_core_before_apply_now_still_saves(hosted):
     # The older core's refusal of the keyword crosses the host wire as a TypeError; the plugin then saves.
     fn, home = hosted
     reply = _run(fn, "model_map --now")
-    assert "newer elnox" in reply and _saved(home) == "model_map"
+    assert "newer Elnox" in reply and _saved(home) == "model_map"
 
 
 @pytest.mark.skipif(not APPLY_NOW, reason="core without set_global_backend(apply_now=)")

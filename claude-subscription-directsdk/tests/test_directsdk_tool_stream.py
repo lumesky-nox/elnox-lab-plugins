@@ -50,7 +50,7 @@ def reply(fragments, stop, details=None):
             {'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}},
             {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': 'Reading.'}},
             {'type': 'content_block_stop', 'index': 0},
-            {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__elnox__read_file', 'input': {}}},
+            {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'mcp__hermes__read_file', 'input': {}}},
             *({'type': 'content_block_delta', 'index': 1, 'delta': {'type': 'input_json_delta', 'partial_json': f}} for f in fragments),
             {'type': 'content_block_stop', 'index': 1},
             {'type': 'message_delta', 'delta': delta, 'usage': USAGE},
@@ -119,7 +119,7 @@ def tool_deltas(chunks):
 
 
 def test_tool_header_streams_before_its_arguments(tmp_path):
-    # #326: elnox shows the tool being prepared from its first named delta; the arguments follow as they are written.
+    # #326: Elnox shows the tool being prepared from its first named delta; the arguments follow as they are written.
     with upstream(tmp_path, reply(['{"path": ', '"/tmp/a.txt"}'], 'tool_use')) as (client, _):
         chunks = list(client.create(**REQUEST, stream=True))
     deltas = tool_deltas(chunks)
@@ -130,7 +130,7 @@ def test_tool_header_streams_before_its_arguments(tmp_path):
 
 
 def test_refusal_mid_call_leaves_streamed_arguments_that_parse(tmp_path):
-    # elnox cannot take back a streamed fragment. One it cannot repair turns content_filter into a truncation it
+    # Elnox cannot take back a streamed fragment. One it cannot repair turns content_filter into a truncation it
     # retries; a refusal must stay one terminal request.
     details = {'type': 'refusal', 'category': 'cyber', 'explanation': 'Flagged'}
     with upstream(tmp_path, reply(['{"path": "/tm'], 'refusal', details)) as (client, bodies):

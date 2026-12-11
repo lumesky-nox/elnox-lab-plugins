@@ -12,12 +12,12 @@ import pytest
 TESTS_DIR = Path(__file__).resolve().parent
 PLUGIN_ROOT = TESTS_DIR.parent
 
-# Importing an elnox entry point (gateway.run, cli, ...) points TMPDIR/TMP/TEMP at
+# Importing a Elnox entry point (gateway.run, cli, ...) points TMPDIR/TMP/TEMP at
 # <ELNOX_HOME>/cache/scratch unless a temp var is already set. Tests that import one under a
-# temporary elnox home would leave tempfile aimed at a directory deleted with that home. Drop a
-# value elnox itself exported (ELNOX_SCRATCH_DIR marks it), then pin the system default so the
+# temporary Elnox home would leave tempfile aimed at a directory deleted with that home. Drop a
+# value Hermes itself exported (HERMES_SCRATCH_DIR marks it), then pin the system default so the
 # import-time redirect stays a no-op for the whole run.
-_HERMES_EXPORTED_TMP = os.environ.pop("ELNOX_SCRATCH_DIR", "")
+_HERMES_EXPORTED_TMP = os.environ.pop("HERMES_SCRATCH_DIR", "")
 for _key in ("TMPDIR", "TMP", "TEMP"):
     if _HERMES_EXPORTED_TMP and os.environ.get(_key, "").strip() == _HERMES_EXPORTED_TMP:
         del os.environ[_key]
@@ -42,5 +42,5 @@ class _PluginRootIsNotATestPackage:
 
 
 def pytest_configure(config):
-    if not config.pluginmanager.has_plugin("elnox-mobile-app-connector-root"):
-        config.pluginmanager.register(_PluginRootIsNotATestPackage(), "elnox-mobile-app-connector-root")
+    if not config.pluginmanager.has_plugin("hermes-mobile-app-connector-root"):
+        config.pluginmanager.register(_PluginRootIsNotATestPackage(), "hermes-mobile-app-connector-root")

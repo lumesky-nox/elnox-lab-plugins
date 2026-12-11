@@ -1,29 +1,28 @@
-# Langfuse for elnox agent
+<p align="center"><img src="../assets/langfuse.jpg" alt="Langfuse: official Elnox Agent plugin" width="100%"></p>
 
-> Part of [elnox plugins](../README.md). Formerly bundled with Hermes core as `observability/langfuse`.
+# Langfuse for Elnox Agent
 
-[elnox agent](https://github.com/lumesky-nox/elnox-lab) plugin that traces elnox turns,
+
+Official [upstream project](https://github.com/NousResearch/hermes-agent) plugin that traces Elnox turns,
 LLM calls and tool invocations to [Langfuse](https://langfuse.com), the open-source LLM observability
 platform. One span per turn, one generation per API call, one observation per tool call and subagent.
-Usage totals, per-type token counts and cost estimates come from elnox's own pricing, so Langfuse sees
-the same breakdown (input / output / cache read / cache write / reasoning tokens) as `elnox logs`.
+Usage totals, per-type token counts and cost estimates come from Elnox' own pricing, so Langfuse sees
+the same breakdown (input / output / cache read / cache write / reasoning tokens) as `hermes logs`.
 Reasoning is reported as `output_reasoning_tokens` and left out of `output`, so the per-type counts
 add up to the total.
 
 The plugin fails open: no SDK, no credentials or a transient Langfuse error all turn into a no-op in
 the hook (a missing SDK or missing/placeholder keys log one warning). The agent loop is never affected.
 
-**If you already used Langfuse with elnox, you don't need to do anything.** `elnox update` (or the
-first start after updating) installs and enables this plugin for every profile that had
-`observability/langfuse` enabled. Your keys and every `ELNOX_LANGFUSE_*` setting stay exactly as they
-were.
+Elnox reads `ELNOX_LANGFUSE_*` settings from the active profile. The standard vendor keys
+`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` are also accepted.
 
 ## Install
 
-From the upstream plugin catalog:
+From the Elnox plugin catalog:
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#langfuse
+elnox plugins install langfuse
 ```
 
 Install asks for your project keys and saves them to the profile's `.env`. For a self-hosted Langfuse,
@@ -40,23 +39,23 @@ Keys pasted straight from a template (`pk-lf-...`, `your-key`, ...) are refused 
 host a key without it logs a one-time warning and is still used, since a custom
 Langfuse-compatible endpoint may issue its own keys and authenticates them itself.
 
-Restart elnox and the next turn ships a trace. Plugins are installed per profile: use
-`elnox -p <profile> plugins install lumesky-nox/elnox-lab-plugins#langfuse` for another profile. The only Python dependency is the
+Restart Elnox and the next turn ships a trace. Plugins are installed per profile: use
+`hermes -p <profile> plugins install langfuse` for another profile. The only Python dependency is the
 `langfuse` SDK, which install prepares for you.
 
 ## Verify
 
 ```bash
 elnox plugins list                 # langfuse should show "enabled"
-elnox chat -q "hello"              # then check Langfuse for a "elnox turn" trace
+elnox chat -q "hello"              # then check Langfuse for a "Elnox turn" trace
 ```
 
-Generation observations include the elnox system prompt when the provider uses a separate `system`
+Generation observations include the Elnox system prompt when the provider uses a separate `system`
 param (Anthropic Messages API). Open an **LLM call** child span to inspect `role: system` (truncated
 via `ELNOX_LANGFUSE_MAX_CHARS`).
 
 Root traces carry `platform:<name>` and `trigger:cron|interactive` tags (cron runs also
-`cron-job:<job-id>`), and their metadata names the elnox `profile` the turn ran for, so scheduled
+`cron-job:<job-id>`), and their metadata names the Elnox `profile` the turn ran for, so scheduled
 runs and profiles sharing one project can be filtered apart. Kanban worker turns also carry
 `kanban_task_id` / `kanban_run_id`, so a trace joins back to its board card.
 
@@ -65,7 +64,7 @@ default profile), so a multiplexed gateway's profiles no longer share one bucket
 (or the SDK's `LANGFUSE_ENV` / `LANGFUSE_TRACING_ENVIRONMENT`) still overrides it. A profile whose name
 Langfuse would reject (one starting with `langfuse`, or over 40 characters) keeps Langfuse's `default`.
 
-Every observation, root and child, also carries a flat `service` metadata key (`elnox`, or
+Every observation, root and child, also carries a flat `service` metadata key (`hermes-agent`, or
 `OTEL_SERVICE_NAME` when you set it). The OTel `service.name` only lands in `resourceAttributes`, which
 the Langfuse UI and Metrics API cannot filter on.
 
@@ -102,7 +101,7 @@ turn, so no restart is needed. The ID goes to your Langfuse project unhashed, ev
 
 | Hook | Behaviour |
 |---|---|
-| `pre_api_request` / `pre_llm_call` | Open (or reuse) a per-turn root span "elnox turn". Start a `generation` child observation for this API call with serialized recent messages as input. |
+| `pre_api_request` / `pre_llm_call` | Open (or reuse) a per-turn root span "Elnox turn". Start a `generation` child observation for this API call with serialized recent messages as input. |
 | `post_api_request` / `post_llm_call` | Close the generation, attach `usage_details`, `cost_details`, `finish_reason`, assistant output + tool calls. If no tool calls and non-empty content, close the turn. |
 | `api_request_error` | Close the failed generation with `level=ERROR`, status code, retry counters and a capture-mode-scrubbed error message. Non-retryable failures also finish the turn. |
 | `pre_tool_call` | Start a `tool` child observation with sanitized `args`. |
@@ -116,7 +115,7 @@ Langfuse backend cannot hold up a finished turn (or a cron job past its watchdog
 still flushes and can wait for the SDK. Traces may appear after the SDK's next batch; a full queue,
 failed export or abrupt kill can lose telemetry (there is no offline spool).
 
-Session grouping keys off the elnox session ID (or task ID for subagents) via
+Session grouping keys off the Elnox session ID (or task ID for subagents) via
 `langfuse.propagate_attributes`, so everything in one `elnox chat` session lives under one Langfuse
 session. Under a multiplexed gateway each profile traces with its own keys.
 Each turn is its own trace, so `ELNOX_LANGFUSE_SAMPLE_RATE` samples individual turns, not whole
@@ -132,11 +131,11 @@ ELNOX_LANGFUSE_MAX_CHARS=12000      # max chars per field (default: 12000)
 ELNOX_LANGFUSE_MAX_DEPTH=4          # max payload depth (default: 4)
 ELNOX_LANGFUSE_CAPTURE=sanitized    # content capture mode (see below)
 ELNOX_LANGFUSE_DEBUG=true           # verbose plugin logging to agent.log
-OTEL_SERVICE_NAME=my-agent           # OTel service.name on traces (default: elnox)
+OTEL_SERVICE_NAME=my-agent           # OTel service.name on traces (default: hermes-agent)
 ```
 
 The standard SDK names (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`) are
-accepted too; the `ELNOX_LANGFUSE_` settings ones win when both are set.
+accepted too; the `HERMES_`-prefixed ones win when both are set.
 
 `ELNOX_LANGFUSE_MAX_DEPTH` controls nested payload capture in both `sanitized` and `full` modes,
 including tool arguments and JSON tool results. The root is depth 0; each dictionary value or array
@@ -176,9 +175,11 @@ decision is cached too, so later hooks return immediately.
 ## Development
 
 ```bash
-# From langfuse/ in the plugin checkout with the elnox source beside it
-ELNOX_AGENT_REPO=../../elnox PYTHONPATH=../../elnox python -m pytest -q
+git clone https://github.com/NousResearch/hermes-agent
+git clone https://github.com/NousResearch/hermes-official-plugins
+cd hermes-official-plugins/langfuse
+HERMES_AGENT_REPO=../../hermes-agent PYTHONPATH=../../hermes-agent python -m pytest -q
 ```
 
-On an elnox core that still bundles `observability/langfuse`, an installed copy of this plugin stays
+On a Elnox core that still bundles `observability/langfuse`, an installed copy of this plugin stays
 inactive (the bundled copy keeps tracing) so traces are never sent twice.

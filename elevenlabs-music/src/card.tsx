@@ -194,7 +194,7 @@ function ReadyCard({
           ) : rec.exists ? (
             sound.loaded.state === 'loading' ? 'Loading audio…' : 'Press Play to load the audio'
           ) : (
-            'The track file is no longer on the elnox host.'
+            'The track file is no longer on the Elnox host.'
           )}
         </div>
       )}

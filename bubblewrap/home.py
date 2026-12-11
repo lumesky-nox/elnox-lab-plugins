@@ -19,7 +19,7 @@ import os
 logger = logging.getLogger(__name__)
 
 # Credential stores under HOME, relative to it. The file safety policy of
-# elnox (agent.file_safety) is read at call time and joins this set, so a
+# Elnox (agent.file_safety) is read at call time and joins this set, so a
 # path added there is hidden here with no edit to this tuple.
 DENIED_HOME_PATHS: tuple[str, ...] = (
     ".ssh",

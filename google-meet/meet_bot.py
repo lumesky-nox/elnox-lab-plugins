@@ -272,7 +272,7 @@ def _start_pcm_pump(rt: dict, bridge_info: dict, pcm_path: Path, state: _BotStat
     target = bridge_info.get("write_target")
     if platform_tag == "linux":
         cmd = ["paplay", "--raw", "--rate=24000", "--format=s16le", "--channels=1",
-               f"--device={target or 'elnox_meet_sink'}", "-"]
+               f"--device={target or 'hermes_meet_sink'}", "-"]
         missing = "paplay not found — install pulseaudio-utils for realtime on Linux"
     elif platform_tag == "darwin":
         # User must have BlackHole as default input; ffmpeg targets it by audiotoolbox index.
@@ -384,7 +384,7 @@ def _config_from_env() -> _BotConfig:
         out_dir=Path(out_raw) if out_raw else None,
         headed=env("ELNOX_MEET_HEADED", "").lower() in {"1", "true", "yes"},
         auth_state=env("ELNOX_MEET_AUTH_STATE", "").strip(),
-        guest_name=env("ELNOX_MEET_GUEST_NAME", "elnox agent"),
+        guest_name=env("ELNOX_MEET_GUEST_NAME", "Elnox Agent"),
         caption_language=env("_ELNOX_MEET_CAPTION_LANGUAGE", ""),
         duration_s=_parse_duration(env("ELNOX_MEET_DURATION", "")),
         realtime=env("ELNOX_MEET_MODE", "transcribe").strip().lower() == "realtime",

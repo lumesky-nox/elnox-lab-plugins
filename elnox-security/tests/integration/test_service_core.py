@@ -30,7 +30,7 @@ def test_start_snapshot_cancel_resume(tmp_path):
 def test_local_policy_and_profile_isolation(tmp_path, monkeypatch):
     from elnox_security.config import resolve_data_dir
     monkeypatch.setenv('ELNOX_HOME', str(tmp_path / 'A'))
-    store = 'plugin-data/agent-plugin-elnox-security-974429e7'
+    store = 'plugin-data/agent-plugin-hermes-security-974429e7'
     assert resolve_data_dir() == tmp_path / 'A' / store
     monkeypatch.setenv('ELNOX_HOME', str(tmp_path / 'B'))
     assert resolve_data_dir() == tmp_path / 'B' / store

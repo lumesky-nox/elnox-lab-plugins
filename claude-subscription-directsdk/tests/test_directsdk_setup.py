@@ -123,7 +123,7 @@ PINNED_PICKER = [
     {"value": "haiku", "resolvedModel": "claude-haiku-4-5-20251001", "displayName": "Haiku", "description": "Haiku 4.5 · Fastest for quick answers"},
 ]
 # Models the pinned table has never heard of (fictitious on purpose): a plain + [1m] pair behind the
-# CLI's own `opus` alias, a plain-only id in a family elnox guesses at 1M, and a [1m]-only id.
+# CLI's own `opus` alias, a plain-only id in a family Elnox guesses at 1M, and a [1m]-only id.
 UNPINNED_PICKER = [
     {"value": "opus", "resolvedModel": "claude-opus-9", "displayName": "Opus", "description": "Opus 9 · Best for everyday, complex tasks"},
     {"value": "opus[1m]", "resolvedModel": "claude-opus-9[1m]", "displayName": "Opus (1M context)", "description": "Opus 9 with 1M context · Draws from usage credits · $5/$25 per Mtok"},
@@ -147,7 +147,7 @@ def test_setup_status_reports_login_and_models_from_the_cli(profile, tmp_path):
 
     models = profile.discover_models(command=command, env=env)
     ids = [m["id"] for m in models]
-    # Native picker rows are deduplicated to their elnox route ids (opus and opus[1m] both -> opus 1M)
+    # Native picker rows are deduplicated to their Elnox route ids (opus and opus[1m] both -> opus 1M)
     assert ids[:3] == ["claude-sonnet-5[1m]", "claude-opus-5-5[1m]", "claude-haiku-4-5-20251001"]
     # The label names the model: displayName when it carries the version, else the description before "·"
     assert [m["label"] for m in models[:3]] == ["Sonnet 5 (1M context)", "Opus 5.5", "Haiku 4.5"]
@@ -314,7 +314,7 @@ def test_privacy_flags_shrunk_picker_is_unioned_with_the_pinned_table(profile, t
 
 def test_hermes_never_budgets_a_discovered_row_past_the_native_window(profile, tmp_path):
     """Behind the relay native Claude Code runs a plain id within its 200K default and a [1m] id
-    within 1M. Left to itself elnox sizes an id by family substring (claude-sonnet-5-9 -> 1M), so a
+    within 1M. Left to itself Elnox sizes an id by family substring (claude-sonnet-5-9 -> 1M), so a
     plain unpinned row would let a conversation outgrow the window the native client enforces."""
     from agent.model_metadata import get_model_context_length
     models = _discover(profile, tmp_path, PINNED_PICKER + UNPINNED_PICKER)

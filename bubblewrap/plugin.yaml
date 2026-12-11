@@ -5,12 +5,12 @@ manifest_version: 2
 kind: backend
 author: NousResearch
 license: MIT
-homepage: https://github.com/lumesky-nox/elnox-lab-plugins/tree/main/bubblewrap
+homepage: https://github.com/NousResearch/hermes-official-plugins/tree/main/bubblewrap
 description: >
   Bubblewrap terminal backend for Linux: every terminal and execute_code
   command runs in its own bwrap sandbox on this machine, at the same paths.
   Read-only root, writable working directory (per profile), the dot entries
-  of the home directory (credential stores always) and the elnox home hidden,
+  of the home directory (credential stores always) and the Elnox home hidden,
   a scratch directory per sandbox, private /tmp and /proc,
   agent and docker sockets masked, and memory, CPU and process limits.
   Select it with `elnox config set terminal.backend bubblewrap`.

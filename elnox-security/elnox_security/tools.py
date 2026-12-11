@@ -152,7 +152,7 @@ def encode_result(result, *, args=None, cap=True):
 
 
 def make_handler(name: str, get_service: Callable):
-    """elnox tools.registry calls handler(args: dict, **kwargs) -> str."""
+    """Elnox tools.registry calls handler(args: dict, **kwargs) -> str."""
     schema = _SCHEMAS[name]["parameters"]
     suffix = name.removeprefix("security_scan_")
 

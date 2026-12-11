@@ -2,7 +2,7 @@
 
 Native attaches per-request context to the turn it answers and puts the single message
 cache_control on or after it; the next request replays that turn without it, so the cached
-prefix never recurs (issue #14, second cause). The relay anchors on the frame elnox queried,
+prefix never recurs (issue #14, second cause). The relay anchors on the frame Elnox queried,
 never on native's wording.
 """
 import json
@@ -17,7 +17,7 @@ from admission import Admission, QueriedTurnMismatch, pin_message_breakpoint, re
 MARKER = {'type': 'ephemeral'}
 ASSISTANT = {'role': 'assistant', 'content': [
     {'type': 'thinking', 'thinking': 'signed', 'signature': 'sig'},
-    {'type': 'tool_use', 'id': 't1', 'name': 'mcp__elnox__probe', 'input': {}}]}
+    {'type': 'tool_use', 'id': 't1', 'name': 'mcp__hermes__probe', 'input': {}}]}
 RESULT = {'type': 'tool_result', 'tool_use_id': 't1', 'content': 'real output'}
 QUESTION = {'type': 'text', 'text': 'the real question'}
 
@@ -44,7 +44,7 @@ def with_marker(block):
 
 
 # Shapes native has used plus wording no relay has seen: the breakpoint lands on the last
-# block that is exactly elnox's own content.
+# block that is exactly Elnox' own content.
 @pytest.mark.parametrize('queried,messages,expected', [
     # 2.1.280 tool round: reminder appended inside the tool_result, then a separate date message
     ([RESULT], [ASSISTANT,
@@ -209,7 +209,7 @@ def test_admission_forwards_an_unmatched_tool_result_unchanged():
         conn.request('POST', route, payload, {'Content-Type': 'application/json'})
         conn.getresponse().read()
         conn.close()
-        assert gate.unrestored == 'Native request does not uniquely match elnox tool results'
+        assert gate.unrestored == 'Native request does not uniquely match Elnox tool results'
         assert gate.failure is None
         assert received == [payload]
     finally:

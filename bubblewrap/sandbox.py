@@ -34,14 +34,16 @@ Layout of the argv (later mounts overlay earlier ones):
    mount point under a sealed HOME could not be made
 7. the sensitive overlays for hidden paths outside HOME: a tmpfs over a
    directory and an empty file over a file that exists on the host.
-   ELNOX_HOME, the default elnox root and any stock Hermes home are
-   hidden as a whole so a profile's sandbox cannot read another home's credentials
+   ELNOX_HOME is hidden as a whole, and so is the default HOME/.hermes
+   when ELNOX_HOME points elsewhere (a profile under
+   HOME/.hermes/profiles, or any other directory), so a profile's sandbox
+   cannot read the default home's credentials
 8. a tmpfs over the sandbox dir when no hidden path covers it, and over
    each second view of it through an operator bind, so a sandbox sees no
    other environment's state (read-only after step 10);
    the trust-anchor files the overlays hide (CA_BUNDLE_VARS), read-only
    from the paths they resolved to; this environment's own scratch dir
-   mounted at the elnox scratch dir, which every elnox process and
+   mounted at the Elnox scratch dir, which every Elnox process and
    session shares on the host (TMPDIR of a command points there)
 9. under terminal.home_mode=profile, ELNOX_HOME/home read-write on top of
    that overlay (it is the subprocess HOME then), from the directory it
@@ -53,7 +55,7 @@ Layout of the argv (later mounts overlay earlier ones):
    any other refused bind is skipped with one warning
 10. the per-environment state dir read-write at the same path; between
     commands it holds the shell snapshot and the cwd file, and for the
-    duration of an execute_code call the elnox_exec_<id> dir with the
+    duration of an execute_code call the hermes_exec_<id> dir with the
     script, the tools module and the rpc files
 11. ``--chdir`` to the tracked cwd, then ``--`` so the caller can append
     the process limit and the shell argv
@@ -111,12 +113,12 @@ from dataclasses import dataclass, replace
 from typing import Iterable, Mapping, Sequence
 
 from elnox_constants import SCRATCH_DIR_MARKER_ENV, SCRATCH_TMP_ENV_VARS, get_elnox_home, get_real_home
-from terminal_backends.environment import EnvironmentConnectionError, get_sandbox_dir
-from terminal_backends.environment_output import _pipe_stdin
-from terminal_backends.local import (
+from tools.environments.base import EnvironmentConnectionError, get_sandbox_dir
+from tools.environments.local import (
     LocalEnvironment,
     _find_bash,
     _make_run_env,
+    _pipe_stdin,
     _prepend_shell_init,
     _resolve_local_initial_cwd,
     _resolve_shell_init_files,
@@ -131,18 +133,13 @@ logger = logging.getLogger(__name__)
 # hides every other dot entry of HOME by default live in bubblewrap_home.
 SENSITIVE_HOME_PATHS: tuple[str, ...] = bubblewrap_home.DENIED_HOME_PATHS
 
-# The default elnox home under the real HOME (the Linux default of
-# elnox_constants.get_elnox_home). It joins the hidden set beside the
+# Mask both the default Elnox home and any legacy Hermes home under real HOME.
+# They join the hidden set beside the
 # resolved ELNOX_HOME so a relocated ELNOX_HOME (a profile at
-# HOME/.elnox/profiles/<name>, or any other directory) does not leave the
+# HOME/.hermes/profiles/<name>, or any other directory) does not leave the
 # default home's .env and auth.json readable inside the sandbox.
-# Hide an existing Hermes installation as well as the elnox default root.
-LEGACY_STOCK_HOME_NAME = ".hermes"
-
-
-def _default_home_paths(home: str) -> tuple[str, ...]:
-    suffix = os.environ.get("ELNOX_DATA_DIR_SUFFIX", "")
-    return (os.path.join(home, ".elnox" + suffix), os.path.join(home, LEGACY_STOCK_HOME_NAME))
+LEGACY_HERMES_HOME_NAME = ".hermes"
+DEFAULT_ELNOX_HOME_NAME = ".elnox"
 
 # Variables that name host agent or bus sockets. LocalEnvironment passes them
 # through; the bwrap prefix unsets them so the sandbox env is local's minus
@@ -150,18 +147,18 @@ def _default_home_paths(home: str) -> tuple[str, ...]:
 HOST_SOCKET_VARS: tuple[str, ...] = ("SSH_AUTH_SOCK", "GPG_AGENT_INFO", "DBUS_SESSION_BUS_ADDRESS")
 
 # Variables that name a trust-anchor file (or directory, for SSL_CERT_DIR)
-# on the host. elnox itself exports SSL_CERT_FILE=certifi's bundle at
+# on the host. Elnox itself exports SSL_CERT_FILE=certifi's bundle at
 # startup, and on the standard install that file lives in the venv under
 # ELNOX_HOME; hidden, every TLS client in the sandbox fails with "error
 # adding trust anchors" under the network profile. Trust anchors are
 # public, so a bundle the hidden set would mask is bound back read-only,
 # once bubblewrap_binds.validated_bind_source has checked where it leads.
 CA_BUNDLE_VARS: tuple[str, ...] = (
-    "ELNOX_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
+    "ELNOX_CA_BUNDLE", "HERMES_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
     "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "PIP_CERT",
 )
 
-# Directories of ELNOX_HOME where elnox stages what the user hands the
+# Directories of ELNOX_HOME where Elnox stages what the user hands the
 # agent in a chat: file.attach uploads, pasted or dropped images, large
 # Desktop pastes. The prompt names the staged file by its host path (an
 # @file: reference), so each is bound back read-only at its own path; core
@@ -381,12 +378,13 @@ def operator_hidden_paths(home: str, items: Iterable[str]) -> tuple[str, ...]:
     return tuple(resolved)
 
 
-def sensitive_paths(home: str, elnox_home: str, extra: Sequence[str] = ()) -> tuple[str, ...]:
-    """Collect the private HOME paths, active elnox home and both default roots.
+def sensitive_paths(home: str, hermes_home: str, extra: Sequence[str] = ()) -> tuple[str, ...]:
+    """Real host paths that must stay hidden: the HOME set, ELNOX_HOME and HOME/.hermes.
 
-    The default elnox root and any stock Hermes home are protected even when
-    ELNOX_HOME points to a named profile or another installation directory.
-    A missing default directory stays in the set
+    The default HOME/.hermes rides along with the resolved ELNOX_HOME so a
+    relocated ELNOX_HOME (a profile at HOME/.hermes/profiles/<name>) does
+    not leave the default home readable; when the two are the same
+    directory it is listed once. A missing HOME/.hermes stays in the set
     and emits no mount (sensitive_overlay_args skips absent paths). *extra*
     is the operator's own hidden paths (operator_hidden_paths).
 
@@ -409,7 +407,7 @@ def sensitive_paths(home: str, elnox_home: str, extra: Sequence[str] = ()) -> tu
     """
     home = os.path.abspath(os.path.expanduser(home))
     resolved = list(bubblewrap_home.denied_home_paths(home))
-    for path in (os.path.abspath(os.path.expanduser(elnox_home)), *_default_home_paths(home), *extra):
+    for path in (os.path.abspath(os.path.expanduser(hermes_home)), os.path.join(home, DEFAULT_ELNOX_HOME_NAME + os.environ.get("ELNOX_DATA_DIR_SUFFIX", "")), os.path.join(home, LEGACY_HERMES_HOME_NAME), *extra):
         real = os.path.realpath(path)
         if real not in resolved:
             resolved.append(real)
@@ -563,19 +561,19 @@ def is_sensitive_source(src: str, hidden_paths: Sequence[str]) -> bool:
 
 
 def python_env_roots() -> tuple[str, ...]:
-    """Real paths of the Python environment elnox runs from.
+    """Real paths of the Python environment Elnox runs from.
 
-    The one part of a hidden elnox home a trust-anchor bind may come from:
+    The one part of a hidden Elnox home a trust-anchor bind may come from:
     certifi's bundle lives in the venv, which the standard install keeps
-    under ELNOX_HOME. The rest of an elnox home (credentials, transcripts,
+    under ELNOX_HOME. The rest of a Elnox home (credentials, transcripts,
     other profiles, staged files) never is.
     """
     return tuple(dict.fromkeys(os.path.realpath(p) for p in (sys.prefix, sys.exec_prefix, sys.base_prefix) if p))
 
 
-def elnox_homes(home: str, elnox_home: str) -> tuple[str, ...]:
-    """The real paths the overlays hide: the active home and both default roots."""
-    paths = (os.path.abspath(os.path.expanduser(elnox_home)), *_default_home_paths(home))
+def hermes_homes(home: str, hermes_home: str) -> tuple[str, ...]:
+    """Real paths of ELNOX_HOME and the default HOME/.hermes, the Elnox homes the overlays hide whole."""
+    paths = (os.path.abspath(os.path.expanduser(hermes_home)), os.path.join(home, DEFAULT_ELNOX_HOME_NAME + os.environ.get("ELNOX_DATA_DIR_SUFFIX", "")), os.path.join(home, LEGACY_HERMES_HOME_NAME))
     return tuple(dict.fromkeys(os.path.realpath(p) for p in paths))
 
 
@@ -587,11 +585,11 @@ def bind_guard(
     home_allow: Sequence[str],
     home_default_deny: str = bubblewrap_home.DENY_DOT,
 ) -> bubblewrap_binds.BindGuard:
-    """The BindGuard for an environment: the hidden set split into credential stores and elnox homes."""
+    """The BindGuard for an environment: the hidden set split into credential stores and Elnox homes."""
     homes = tuple(homes)
     return bubblewrap_binds.BindGuard(
         secret=tuple(p for p in hidden_paths if not any(_is_within(p, h) for h in homes)),
-        elnox_homes=homes,
+        hermes_homes=homes,
         masks=tuple(dict.fromkeys((*hidden_paths, *homes))),
         writable=tuple(dict.fromkeys(os.path.realpath(p) for p in writable)),
         home_root=home_root,
@@ -609,21 +607,21 @@ def ca_bundle_binds(
     )
 
 
-def staged_input_binds(elnox_home: str, guard: bubblewrap_binds.BindGuard) -> tuple[tuple[str, str], ...]:
-    """(source, destination) pairs that show the STAGED_INPUT_DIRS of *elnox_home* read-only.
+def staged_input_binds(hermes_home: str, guard: bubblewrap_binds.BindGuard) -> tuple[tuple[str, str], ...]:
+    """(source, destination) pairs that show the STAGED_INPUT_DIRS of *hermes_home* read-only.
 
     A missing directory is made first, as core does for its container
     backends: the environment outlives many turns, and a directory that
     only appeared with the first upload would have no bind. Each one is
     resolved once and must lie in itself (a plain directory) or outside
-    every hidden path: a link into another part of an elnox home, or into
+    every hidden path: a link into another part of a Elnox home, or into
     a directory a sandbox can write to, is refused with one warning. A link
-    out of the hidden set needs no bind, since the staged path elnox hands
+    out of the hidden set needs no bind, since the staged path Elnox hands
     over is the resolved one.
     """
     binds: list[tuple[str, str]] = []
     for name in STAGED_INPUT_DIRS:
-        spelled = os.path.join(elnox_home, name)
+        spelled = os.path.join(hermes_home, name)
         try:
             os.makedirs(spelled, mode=0o700, exist_ok=True)
         except OSError:
@@ -632,7 +630,7 @@ def staged_input_binds(elnox_home: str, guard: bubblewrap_binds.BindGuard) -> tu
         if not any(_is_within(resolved, mask) for mask in guard.masks):
             continue
         real = bubblewrap_binds.validated_bind_source(
-            f"the elnox {name} dir", spelled, guard, kind=bubblewrap_binds.DIRECTORY,
+            f"the Elnox {name} dir", spelled, guard, kind=bubblewrap_binds.DIRECTORY,
             public=() if os.path.islink(spelled) else (spelled,),
         )
         if real is not None:
@@ -640,33 +638,33 @@ def staged_input_binds(elnox_home: str, guard: bubblewrap_binds.BindGuard) -> tu
     return tuple(binds)
 
 
-def resolve_scratch_dir(elnox_home: str) -> str:
-    """Real path of the elnox scratch dir for *elnox_home* (``<home>/cache/scratch``), created if missing."""
+def resolve_scratch_dir(hermes_home: str) -> str:
+    """Real path of the Elnox scratch dir for *hermes_home* (``<home>/cache/scratch``), created if missing."""
     from elnox_constants import get_scratch_dir
 
-    return os.path.realpath(str(get_scratch_dir(elnox_home, prune=False)))
+    return os.path.realpath(str(get_scratch_dir(hermes_home, prune=False)))
 
 
 def private_scratch_path(scratch_dir: str, state_dir: str, session_key: str | None = None) -> str:
-    """Host path of one sandbox's own scratch dir, inside the elnox scratch dir.
+    """Host path of one sandbox's own scratch dir, inside the Elnox scratch dir.
 
-    The sandbox mounts it at the elnox scratch dir itself, the path elnox
+    The sandbox mounts it at the Elnox scratch dir itself, the path Elnox
     names in its system prompt and exports as TMPDIR, so a command writes
     there as with the local backend and sees nothing of the files other
-    sandboxes and elnox processes keep in the shared directory. With a
-    *session_key* (the terminal task id elnox creates the environment
+    sandboxes and Elnox processes keep in the shared directory. With a
+    *session_key* (the terminal task id Elnox creates the environment
     for) the name is a digest of that key and of this process, so the
-    environment elnox makes again for the same session after the idle
+    environment Elnox makes again for the same session after the idle
     timeout finds the files it left, while another session, or another
-    elnox process with the same key (every CLI uses ``default``), gets a
+    Elnox process with the same key (every CLI uses ``default``), gets a
     directory of its own. Without one the name carries the id of the state
     dir. It is a top-level entry of the scratch dir, so the pruning of idle
     scratch entries removes it once no sandbox has used it for a day.
     """
     if session_key is None:
-        return os.path.join(scratch_dir, "elnox-" + os.path.basename(state_dir.rstrip(os.sep)))
+        return os.path.join(scratch_dir, "hermes-" + os.path.basename(state_dir.rstrip(os.sep)))
     digest = hashlib.sha256(f"{os.getpid()}\0{session_key}".encode()).hexdigest()[:16]
-    return os.path.join(scratch_dir, f"elnox-bwrap-session-{digest}")
+    return os.path.join(scratch_dir, f"hermes-bwrap-session-{digest}")
 
 
 def hidden_path_under(src: str, hidden_paths: Sequence[str]) -> str | None:
@@ -868,10 +866,10 @@ def _late_mounts(
     # bundle removed from the host between spawns fails in the tool that
     # opens it, not in bwrap.
     late += [("--ro-bind-try", src, dest) for src, dest in ca_bundles]
-    # The elnox scratch dir lives under the hidden ELNOX_HOME. It is
-    # TMPDIR of every elnox process and session, so it holds their temp
+    # The Elnox scratch dir lives under the hidden ELNOX_HOME. It is
+    # TMPDIR of every Elnox process and session, so it holds their temp
     # files, sockets and message payloads. The sandbox gets the scratch dir
-    # of this environment alone mounted at that path: the path elnox names
+    # of this environment alone mounted at that path: the path Elnox names
     # in its system prompt and exports as TMPDIR, writable with the cwd,
     # read-only under the restricted profile so a write fails loudly.
     if scratch_dir and scratch_private:
@@ -902,7 +900,7 @@ def build_bwrap_args(
     initial_cwd: str,
     state_dir: str,
     home: str,
-    elnox_home: str,
+    hermes_home: str,
     tracked_cwd: str,
     *,
     bwrap_path: str = "bwrap",
@@ -925,7 +923,7 @@ def build_bwrap_args(
     from ca_bundle_binds), *scratch_dir* and *profile_home* ((source,
     destination) of the profile home bind, None for none) are what
     BubblewrapEnvironment resolved at construction; when omitted they are
-    resolved from *home*, *elnox_home* and the process environment on this
+    resolved from *home*, *hermes_home* and the process environment on this
     call, with no PATH and no operator items, which suits tests of the pure
     builder only. *scratch_private* is the environment's own scratch dir
     (private_scratch_path), mounted at *scratch_dir*; without it nothing of
@@ -939,11 +937,11 @@ def build_bwrap_args(
     """
     profile = resolve_profile(config.profile)
     if hidden_paths is None:
-        hidden_paths = sensitive_paths(home, elnox_home)
+        hidden_paths = sensitive_paths(home, hermes_home)
     # Resolved first: get_scratch_dir makes the directory, and with it HOME
     # when ELNOX_HOME lies under a HOME that does not exist yet.
     if scratch_dir is None:
-        scratch_dir = resolve_scratch_dir(elnox_home)
+        scratch_dir = resolve_scratch_dir(hermes_home)
     if home_root is _UNRESOLVED:
         home_root = bubblewrap_home.resolve_home_root(home)
     if home_allow is None and home_root is not None:
@@ -954,7 +952,7 @@ def build_bwrap_args(
     if profile_home is _UNRESOLVED:
         profile_home = None
         if config.home_mode in PROFILE_HOME_MODES:
-            path = os.path.join(os.path.abspath(os.path.expanduser(elnox_home)), "home")
+            path = os.path.join(os.path.abspath(os.path.expanduser(hermes_home)), "home")
             if os.path.isdir(path):
                 profile_home = (os.path.realpath(path), path)
     if ca_bundles is None:
@@ -962,7 +960,7 @@ def build_bwrap_args(
         writable += [bind.src for bind in config.binds if not bind.readonly]
         writable += [scratch_dir, os.path.dirname(state_dir)]
         guard = bind_guard(
-            hidden_paths, elnox_homes(home, elnox_home), writable,
+            hidden_paths, hermes_homes(home, hermes_home), writable,
             home_root, home_allow or (), config.home_default_deny,  # type: ignore[arg-type]
         )
         ca_bundles = ca_bundle_binds(guard)
@@ -1097,7 +1095,7 @@ def _usable_dir(path: str) -> bool:
 
 
 def default_host_cwd() -> str:
-    """Where commands start when elnox names no working directory.
+    """Where commands start when Elnox names no working directory.
 
     The process cwd, as for the local backend, unless it is / or lies under a
     path this backend hides (a gateway started from its checkout under
@@ -1115,7 +1113,7 @@ def default_host_cwd() -> str:
     return home
 
 
-# terminal.cwd values that mean "the directory elnox runs in" (core's placeholders).
+# terminal.cwd values that mean "the directory Elnox runs in" (core's placeholders).
 CWD_PLACEHOLDERS: frozenset[str] = frozenset({"", ".", "auto", "cwd"})
 
 
@@ -1123,7 +1121,7 @@ def writable_root_for(configured_cwd: str) -> str:
     """The writable root from configuration: ``terminal.cwd``, else :func:`default_host_cwd`.
 
     Only configuration decides what is writable, never where a session has
-    ``cd``'d to: elnox recreates environments (after the idle timeout, for
+    ``cd``'d to: Elnox recreates environments (after the idle timeout, for
     the file tools, for a delegated child) from the session's recorded cwd,
     and taking that as the root would let a model's ``cd ~`` make the whole
     home directory writable on the next recreation. A configured path is kept
@@ -1137,11 +1135,11 @@ def writable_root_for(configured_cwd: str) -> str:
 
 
 def start_cwd_for(cwd: str, root: str) -> tuple[str, str | None]:
-    """Where the environment starts for the *cwd* elnox passed, and the value to map.
+    """Where the environment starts for the *cwd* Elnox passed, and the value to map.
 
     A host directory is kept (a session that ``cd``'d elsewhere resumes there,
     read-only outside the root). Anything else is not a place on this host a
-    command can start in (the ``/root`` container default elnox before
+    command can start in (the ``/root`` container default Elnox before
     0.22.3 gives every plugin backend, a deleted directory): start at *root*
     and return the passed value so commands that keep arriving with it are
     mapped to the tracked cwd.
@@ -1216,7 +1214,7 @@ def probe_bwrap() -> str:
 
 # The process limit the probe sets inside its sandbox: room for bwrap's
 # init, the shell and the one child the shell forks, and far below what a
-# uid runs on any host that has an elnox process on it.
+# uid runs on any host that has a Elnox process on it.
 PROCESS_LIMIT_PROBE_VALUE = 4
 
 # Whether RLIMIT_NPROC set inside a sandbox counts that sandbox alone on
@@ -1390,14 +1388,14 @@ def chdir_failed(result: Mapping[str, object], tracked_cwd: str) -> bool:
     return len(lines) == 1 and lines[0].startswith(f"bwrap: Can't chdir to {tracked_cwd}:")
 
 
-# The pid file of elnox core's background-job triplet (``elnox_bg_<session>``
+# The pid file of Elnox core's background-job triplet (``hermes_bg_<session>``
 # as .log/.pid/.exit in the environment's temp dir); core's own local backend
 # matches the same name when sweeping stale artifacts.
-_BG_PID_FILE_RE = re.compile(r"elnox_bg_[A-Za-z0-9_-]+\.pid")
+_BG_PID_FILE_RE = re.compile(r"hermes_bg_[A-Za-z0-9_-]+\.pid")
 
 
 def is_background_launch(command: str) -> bool:
-    """True when *command* is elnox core's background-job launch wrapper.
+    """True when *command* is Elnox core's background-job launch wrapper.
 
     Core starts a ``background=true`` job on a non-local backend by executing
     one wrapper command in the environment (``spawn_via_env`` in
@@ -1426,7 +1424,7 @@ BACKGROUND_LAUNCH_REFUSAL = (
 )
 
 
-# Directories the sandboxes this process built can write to, per elnox home
+# Directories the sandboxes this process built can write to, per Elnox home
 # (real path): the working directories, read-write bind sources and profile
 # homes. Sessions of one profile can run with different working
 # directories (a session moved to a project), and the binds setting can
@@ -1477,7 +1475,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         root: str | None = None,
         session_key: str | None = None,
     ):
-        # The cwd elnox asked for when it was not a host directory (elnox
+        # The cwd Elnox asked for when it was not a host directory (Elnox
         # before 0.22.3 hands plugin backends /root); execute() maps it to the
         # tracked cwd, since commands keep arriving with it.
         self._replaced_cwd = replaced_cwd
@@ -1540,11 +1538,11 @@ class BubblewrapEnvironment(LocalEnvironment):
         # taken through realpath: bwrap resolves a mount destination inside
         # the sandbox root, where an absolute symlink points nowhere.
         self._home = os.path.realpath(get_real_home() or os.path.expanduser("~"))
-        self._elnox_home = os.path.realpath(str(get_elnox_home()))
+        self._hermes_home = os.path.realpath(str(get_elnox_home()))
         # Resolved once and kept for the life of the environment: the set
         # never follows a symlink swapped in later.
         self._operator_hidden = operator_hidden_paths(self._home, self._config.hide)
-        self._hidden_paths = sensitive_paths(self._home, self._elnox_home, self._operator_hidden)
+        self._hidden_paths = sensitive_paths(self._home, self._hermes_home, self._operator_hidden)
         # HOME is default-deny (home_default_deny). What a sandbox may see is
         # fixed here too: a command cannot widen it by changing PATH.
         self._home_root = bubblewrap_home.resolve_home_root(self._home)
@@ -1562,7 +1560,7 @@ class BubblewrapEnvironment(LocalEnvironment):
                 denied_paths=self._hidden_paths,
                 default_deny=self._config.home_default_deny,
             )
-        self._scratch_dir: str | None = resolve_scratch_dir(self._elnox_home)
+        self._scratch_dir: str | None = resolve_scratch_dir(self._hermes_home)
         # The operator binds are filtered, their sources expanded and their
         # destinations resolved once here, like the hidden set and the cwd,
         # so the mount paths are fixed for the life of the environment
@@ -1584,7 +1582,7 @@ class BubblewrapEnvironment(LocalEnvironment):
             own = self._own_writable_roots()
             self._writable = {
                 **{path: "a directory another sandbox of this profile can write to"
-                   for path in _WRITABLE_ROOTS.get(self._elnox_home, ())},
+                   for path in _WRITABLE_ROOTS.get(self._hermes_home, ())},
                 **own,
             }
             self._check_bind_sources()
@@ -1593,7 +1591,7 @@ class BubblewrapEnvironment(LocalEnvironment):
             self._check_sandbox_root(sandbox_root)
             self._validate_host_binds(sandbox_root)
             if record:
-                _WRITABLE_ROOTS.setdefault(self._elnox_home, set()).update(own)
+                _WRITABLE_ROOTS.setdefault(self._hermes_home, set()).update(own)
         return sandbox_root
 
     def _own_writable_roots(self) -> dict[str, str]:
@@ -1608,7 +1606,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         roots: dict[str, str] = {}
         if resolve_profile(self._config.profile).writable_cwd:
             roots[self._initial_cwd] = "terminal.cwd"
-            from terminal_backends.terminal_scope import terminal_env
+            from tools.terminal_scope import terminal_env
 
             configured = os.path.realpath(writable_root_for(terminal_env("TERMINAL_CWD", "")))
             roots.setdefault(configured, "the configured terminal.cwd")
@@ -1616,14 +1614,14 @@ class BubblewrapEnvironment(LocalEnvironment):
             if not bind.readonly:
                 roots.setdefault(_real_host_path(bind.src), "the read-write bind source")
         if self._config.home_mode in PROFILE_HOME_MODES:
-            roots.setdefault(os.path.realpath(os.path.join(self._elnox_home, "home")), "the profile home")
+            roots.setdefault(os.path.realpath(os.path.join(self._hermes_home, "home")), "the profile home")
         return roots
 
     def _validate_host_binds(self, sandbox_root: str) -> None:
         """Resolve and check every bind that configuration or the environment names, once.
 
         The operator binds, the profile home, the trust anchors of
-        CA_BUNDLE_VARS and the elnox scratch dir each go through
+        CA_BUNDLE_VARS and the Elnox scratch dir each go through
         bubblewrap_binds.bind_refusal, which returns the real path the argv
         then carries. A refused read-only operator bind or profile home
         stops the construction with a ValueError: skipped, the first would
@@ -1640,7 +1638,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         if home_root is not None and home_replaced_by_bind(home_root, self._config.binds):
             home_root = None
         guard = bind_guard(
-            self._hidden_paths, elnox_homes(self._home, self._elnox_home), writable, home_root, self._home_allow,
+            self._hidden_paths, hermes_homes(self._home, self._hermes_home), writable, home_root, self._home_allow,
             self._config.home_default_deny,
         )
         kept: list[BindMount] = []
@@ -1662,11 +1660,11 @@ class BubblewrapEnvironment(LocalEnvironment):
         self._config = replace(self._config, binds=tuple(kept))
         self._profile_home_bind = self._validated_profile_home(guard)
         self._ca_bundles = ca_bundle_binds(guard)
-        self._staged_inputs = staged_input_binds(self._elnox_home, guard)
+        self._staged_inputs = staged_input_binds(self._hermes_home, guard)
         if self._scratch_dir:
             self._scratch_dir = bubblewrap_binds.validated_bind_source(
-                "the elnox scratch dir", self._scratch_dir, guard, kind=bubblewrap_binds.DIRECTORY,
-                public=(os.path.join(self._elnox_home, "cache", "scratch"),),
+                "the Elnox scratch dir", self._scratch_dir, guard, kind=bubblewrap_binds.DIRECTORY,
+                public=(os.path.join(self._hermes_home, "cache", "scratch"),),
             )
 
     def _validated_profile_home(self, guard: bubblewrap_binds.BindGuard) -> tuple[str, str] | None:
@@ -1679,11 +1677,11 @@ class BubblewrapEnvironment(LocalEnvironment):
         another tree, or into a hidden entry of HOME) stops the
         construction like the other profile home checks
         (_check_profile_home). The plain directory lies in the hidden
-        elnox home and is the one public part of it.
+        Elnox home and is the one public part of it.
         """
         if self._config.home_mode not in PROFILE_HOME_MODES:
             return None
-        link = os.path.join(self._elnox_home, "home")
+        link = os.path.join(self._hermes_home, "home")
         if not os.path.exists(link):
             return None
         real, reason = bubblewrap_binds.bind_refusal(
@@ -1703,7 +1701,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         """Make this environment's own scratch dir, which the sandbox mounts at the shared one.
 
         Also records every other spelling of the shared scratch dir that
-        TMPDIR, TMP, TEMP and ELNOX_SCRATCH_DIR can carry (elnox exports
+        TMPDIR, TMP, TEMP and HERMES_SCRATCH_DIR can carry (Elnox exports
         them at boot), so that _wrap_command can point a command at the
         real path, where the mount is.
         """
@@ -1744,17 +1742,17 @@ class BubblewrapEnvironment(LocalEnvironment):
         Only the plain directory
         ELNOX_HOME/home is exempt from the lies-under test: it sits under
         ELNOX_HOME, and under the standard profile layout under the hidden
-        default HOME/.elnox as well, and binding it back is the
+        default HOME/.hermes as well, and binding it back is the
         designed carve-out. A symlinked profile home must resolve outside
         every hidden path: a link to another directory under ELNOX_HOME,
-        another profile at HOME/.elnox/profiles/<name> in the default
+        another profile at HOME/.hermes/profiles/<name> in the default
         layout included, is a second view of the hidden tree and is
         refused. A link to a clean
         directory outside every hidden path stays allowed.
         """
         if self._config.home_mode not in PROFILE_HOME_MODES:
             return
-        link = os.path.join(self._elnox_home, "home")
+        link = os.path.join(self._hermes_home, "home")
         profile_home = os.path.realpath(link)
         plain = not os.path.islink(link)
         for hidden in self._hidden_paths:
@@ -1770,7 +1768,7 @@ class BubblewrapEnvironment(LocalEnvironment):
                 f"it resolves to {profile_home}, which {relation}, a path the backend "
                 "hides: the bind would show it again. Make ELNOX_HOME/home a plain "
                 "directory, or a link to a directory outside every hidden path (HOME's "
-                "hidden dotfiles, the default elnox and stock homes and all of ELNOX_HOME), or "
+                "hidden dotfiles, the default HOME/.hermes and all of ELNOX_HOME), or "
                 "set terminal.home_mode to auto or real."
             )
 
@@ -1791,7 +1789,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         # link path when it is a symlink, so a cwd under a link target inside
         # ELNOX_HOME (or another hidden path) stays masked and gets no
         # exemption; a link target outside every hidden path needs none.
-        profile_home = os.path.join(self._elnox_home, "home")
+        profile_home = os.path.join(self._hermes_home, "home")
         in_profile_home = (
             self._config.home_mode in PROFILE_HOME_MODES
             and not os.path.islink(profile_home)
@@ -1849,7 +1847,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         # it is writable although it is under a hidden path.
         profile_home: str | None = None
         if self._config.home_mode in PROFILE_HOME_MODES:
-            candidate = os.path.join(self._elnox_home, "home")
+            candidate = os.path.join(self._hermes_home, "home")
             if os.path.isdir(candidate):
                 profile_home = os.path.realpath(candidate)
         if not sources and profile_home is None:
@@ -1985,9 +1983,9 @@ class BubblewrapEnvironment(LocalEnvironment):
             (f"the {_setting_name(SETTING_BINDS)} entry {bind.src}", bind.dest)
             for bind in self._config.binds if not bind.readonly
         ]
-        homes = elnox_homes(self._home, self._elnox_home)
+        homes = hermes_homes(self._home, self._hermes_home)
         for label, bound in writable:
-            # The hidden set without the elnox homes: the credential stores of
+            # The hidden set without the Elnox homes: the credential stores of
             # HOME and any path the operator hides.
             for path in (p for p in self._hidden_paths if p not in homes):
                 if path == bound or not _is_within(path, bound) or os.path.lexists(path):
@@ -2024,7 +2022,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         that maps elsewhere, and a source containing one at its own path
         sits below the overlay.
         """
-        profile_home = os.path.realpath(os.path.join(self._elnox_home, "home"))
+        profile_home = os.path.realpath(os.path.join(self._hermes_home, "home"))
         if self._config.home_mode in PROFILE_HOME_MODES and _is_within(sandbox_root, profile_home):
             raise ValueError(
                 f"terminal.sandbox_dir {sandbox_root} lies inside the profile home "
@@ -2121,7 +2119,7 @@ class BubblewrapEnvironment(LocalEnvironment):
             self._initial_cwd,
             self._state_dir,
             self._home,
-            self._elnox_home,
+            self._hermes_home,
             tracked_cwd,
             bwrap_path=self._bwrap_path,
             hidden_paths=self._hidden_paths,
@@ -2165,8 +2163,8 @@ class BubblewrapEnvironment(LocalEnvironment):
     def _refresh_private_scratch(self) -> None:
         """Keep this environment's scratch dir in place for the next spawn.
 
-        It is an entry of the elnox scratch dir, whose idle entries any
-        elnox process prunes. A spawn marks it as used, and makes it again
+        It is an entry of the Elnox scratch dir, whose idle entries any
+        Elnox process prunes. A spawn marks it as used, and makes it again
         when a prune took it while the environment sat idle.
         """
         path = self._scratch_private
@@ -2191,7 +2189,7 @@ class BubblewrapEnvironment(LocalEnvironment):
         """The directory to spawn in and pass to --chdir: the tracked cwd, or its nearest existing
         parent when it is gone from the host.
 
-        elnox 0.23 recovers by moving the tracked cwd (``_recover_cwd``). Later cores pick the
+        Elnox 0.23 recovers by moving the tracked cwd (``_recover_cwd``). Later cores pick the
         directory per spawn without storing it (``_spawn_cwd``): the wrapper's ``cd`` then decides
         where the command runs, falling back only for the terminal tool's own commands.
         """
@@ -2213,8 +2211,12 @@ class BubblewrapEnvironment(LocalEnvironment):
         handoff = getattr(self, "_secret_handoff", None)
         if handoff is None:
             return cmd_string, (), None
-        from terminal_backends.environment_session_env import (
-            _secret_fd_token, _secret_gen_token, _secret_restore_token, _secret_src_token)
+        try:  # terminal_backends.environment_session_env since Elnox 0.23.6
+            from terminal_backends.environment_session_env import (
+                _secret_fd_token, _secret_gen_token, _secret_restore_token, _secret_src_token)
+        except ImportError:
+            from tools.environments.base_session_env import (
+                _secret_fd_token, _secret_gen_token, _secret_restore_token, _secret_src_token)
 
         session_id = self._session_id
         token = _secret_fd_token(session_id)
@@ -2260,12 +2262,12 @@ class BubblewrapEnvironment(LocalEnvironment):
         finally:
             for fd in secret_fds:
                 os.close(fd)  # the child holds its copy; the reader sees EOF once it is gone
-        proc._elnox_secret_reader = secret_reader
+        proc._hermes_secret_reader = secret_reader
         with contextlib.suppress(ProcessLookupError):
-            proc._elnox_pgid = os.getpgid(proc.pid)
+            proc._hermes_pgid = os.getpgid(proc.pid)
             from gateway.status import get_process_start_time
 
-            proc._elnox_pgid_start = get_process_start_time(proc.pid)
+            proc._hermes_pgid_start = get_process_start_time(proc.pid)
         if stdin_data is not None:
             _pipe_stdin(proc, stdin_data)
         return proc
@@ -2293,11 +2295,11 @@ class BubblewrapEnvironment(LocalEnvironment):
         # exports SSH_AUTH_SOCK from ~/.bashrc. Unset them in front of the
         # command: that runs after the snapshot is sourced, and the export
         # dump that follows the command then omits them too.
-        # elnox points TMPDIR, TMP and TEMP of its processes at the shared
+        # Elnox points TMPDIR, TMP and TEMP of its processes at the shared
         # scratch dir, where this environment's own scratch dir is mounted.
         # A variable that names it by another spelling (through a symlink,
         # which may lead through a hidden path) is pointed at the real path;
-        # one the operator set to another place is left alone, as elnox
+        # one the operator set to another place is left alone, as Elnox
         # leaves it alone.
         retarget = ""
         if self._scratch_private and self._scratch_names and self._scratch_dir:
@@ -2373,7 +2375,7 @@ class BubblewrapEnvironment(LocalEnvironment):
 
     def _remove_state(self) -> None:
         shutil.rmtree(self._state_dir, ignore_errors=True)
-        # A session's scratch dir stays for the environment elnox makes again
+        # A session's scratch dir stays for the environment Elnox makes again
         # for it; the pruning of idle scratch entries removes it later.
         private = getattr(self, "_scratch_private", None)
         if private and getattr(self, "_session_key", None) is None:

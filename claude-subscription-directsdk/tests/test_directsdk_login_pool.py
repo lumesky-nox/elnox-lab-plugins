@@ -1,4 +1,4 @@
-"""#441 / #37: several Claude logins in one profile, held in elnox' credential pool.
+"""#441 / #37: several Claude logins in one profile, held in Elnox' credential pool.
 
 Core hands the pool row it selected to the client as ``api_key`` (and rebuilds the client with the next row after a
 usage limit). The child must then see exactly that login, whatever the profile's single-login settings say, and a
@@ -65,7 +65,7 @@ def test_hermes_auth_add_and_status_track_each_logins_health(profile, tmp_path, 
     (home / "signed-in").write_text("")
     add = lambda path, label: profile.auth_handler("add", SimpleNamespace(api_key=str(path), label=label, priority=None))
     if not login_pool.pool_supported():
-        with pytest.raises(SystemExit, match="needs an elnox release"):
+        with pytest.raises(SystemExit, match="needs a Elnox release"):
             add(home, "home")
         return
     from agent.credential_pool import STATUS_DEAD, load_pool

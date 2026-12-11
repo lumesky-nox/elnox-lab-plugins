@@ -1,7 +1,7 @@
-"""``elnox camofox setup|status``: point elnox at a camofox-browser server and check it.
+"""``elnox camofox setup|status``: point Elnox at a camofox-browser server and check it.
 
-Replaces the Camofox row core's ``elnox tools`` picker used to carry and its reachability check.
-elnox never installs or starts the Camofox server; it only needs its URL.
+Replaces the Camofox row core's ``hermes tools`` picker used to carry and its reachability check.
+Elnox never installs or starts the Camofox server; it only needs its URL.
 """
 
 from __future__ import annotations
@@ -66,14 +66,14 @@ def cmd_setup(url: str | None) -> int:
     from elnox_cli.gateway_setup_wizard import save_env_values
     from elnox_cli.setup import prompt
 
-    print("Camofox is an externally managed server; elnox does not install or start it.")
+    print("Camofox is an externally managed server; Elnox does not install or start it.")
     url = (url or prompt("Camofox server URL", client.get_camofox_url() or "http://localhost:9377")).rstrip("/")
     values = {"CAMOFOX_URL": url}
     api_key = prompt("Camofox API key (optional, Enter to skip)", "", password=True)
     if api_key:
         values["CAMOFOX_API_KEY"] = api_key
     save_env_values(**values)
-    print("Saved to this profile's .env. Enable the tools with: elnox tools enable camofox")
+    print("Saved to this profile's .env. Enable the tools with: hermes tools enable camofox")
     return cmd_status()
 
 

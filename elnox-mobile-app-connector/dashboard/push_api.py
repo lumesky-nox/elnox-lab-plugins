@@ -2,11 +2,12 @@
 
 `GET /sessions/silent` names a profile's scheduled and webhook runs whose final reply was a
 silence marker (`[SILENT]`, `NO_REPLY`, …): the runs the scheduler and this plugin did not
-deliver or notify about. elnox persists no flag for that, so the rule is applied here to each
-run's last message, with elnox's own matcher, so the list cannot disagree with what was
+deliver or notify about. Elnox persists no flag for that, so the rule is applied here to each
+run's last message, with Elnox' own matcher, so the list cannot disagree with what was
 suppressed.
 """
 import logging
+import os
 import re
 from pathlib import Path
 
@@ -23,15 +24,15 @@ _AUTOMATED_SOURCES = ("cron", "webhook", "msgraph_webhook")
 _CONVERSATION_ROLES = frozenset({"user", "assistant", "tool"})
 _TRANSCRIPT_PAGE_SIZE = 4
 _PROFILE_ID_FALLBACK_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-_RESERVED_PROFILE_NAMES = frozenset({"elnox", "default", "test", "tmp", "root", "sudo"})
+_RESERVED_PROFILE_NAMES = frozenset({"hermes", "default", "test", "tmp", "root", "sudo"})
 
 
 def is_silent(text):
-    """elnox' rule for an autonomous run's reply that should not be delivered."""
+    """Elnox' rule for an autonomous run's reply that should not be delivered."""
     try:
         from gateway.response_filters import is_autonomous_silence_response
     except ImportError:
-        # Older elnox releases only recognize the original sentinel, as adapter.py does.
+        # Older Elnox releases only recognize the original sentinel, as adapter.py does.
         return isinstance(text, str) and text.strip().upper().startswith("[SILENT]")
     return bool(is_autonomous_silence_response(text))
 
@@ -82,11 +83,13 @@ def profile_home(profile):
 
 
 def bound_home():
-    """The elnox home this request runs in. elnox binds a dashboard request to the profile it
+    """The Elnox home this request runs in. Elnox binds a dashboard request to the profile it
     selects, also in a secondary profile's plugin host, which never sees `?profile=`."""
-    from elnox_constants import get_elnox_home
-
-    return Path(get_elnox_home())
+    try:
+        from elnox_constants import get_elnox_home
+        return Path(get_elnox_home())
+    except ImportError:
+        return Path(os.getenv("ELNOX_HOME", str(Path.home() / ".elnox")))
 
 
 def _bound_profile_name(home):
@@ -105,7 +108,7 @@ def _bound_profile_name(home):
 
 def requested_home(profile=None):
     """The home of the profile a request asks about: the bound home, unless `profile` names
-    another one, as on elnox releases that leave every request in the launch profile's home."""
+    another one, as on Elnox releases that leave every request in the launch profile's home."""
     home = bound_home()
     bound = _bound_profile_name(home)
     if not profile or profile == bound:

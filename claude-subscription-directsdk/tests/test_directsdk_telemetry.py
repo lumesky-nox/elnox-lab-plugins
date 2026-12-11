@@ -95,7 +95,7 @@ def test_native_requests_go_out_under_hermes_own_name(profile, tmp_path, child):
     envs = (_discovery_envs(profile, tmp_path, **inherited) if child == "discovery"
             else [_turn_env(profile, tmp_path, **inherited)])
     for env in envs:
-        assert env["CLAUDE_CODE_ENTRYPOINT"] == "elnox"
+        assert env["CLAUDE_CODE_ENTRYPOINT"] == "hermes-agent"
         assert env["CLAUDE_CODE_DISABLE_ARTIFACT"] == "1"
 
 
@@ -132,7 +132,7 @@ def test_a_multi_profile_gateway_reads_each_profiles_own_setting(profile, tmp_pa
 
 
 def test_manifest_declares_the_setting_under_the_key_the_code_reads():
-    """elnox keys plugins.entries by the manifest name; the code must read that same entry."""
+    """Elnox keys plugins.entries by the manifest name; the code must read that same entry."""
     from pathlib import Path
     from elnox_cli.plugins_settings import plugin_settings_fields
     import directsdk_setup

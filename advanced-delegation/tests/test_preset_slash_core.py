@@ -12,7 +12,7 @@ def test_same_backend_preset_rebuilds_live_schema(tmp_path, plugin_root, monkeyp
     from agent.delegation_backends import apply_requested_tool_rebuild
     from run_agent import AIAgent
 
-    home = tmp_path / "os-home" / ".elnox"
+    home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     route = lambda name: {"name": name, "description": name, "provider": "openrouter", "model": "test"}

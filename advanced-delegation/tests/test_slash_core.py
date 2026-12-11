@@ -34,7 +34,7 @@ before_apply_now = pytest.mark.skipif(APPLY_NOW, reason="core with set_global_ba
 def handler(tmp_path, plugin_root):
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".elnox"
+    home = tmp_path / "os-home" / ".hermes"
     shutil.copytree(plugin_root, home / "plugins" / "advanced-delegation",
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump({
@@ -114,7 +114,7 @@ def test_now_on_a_core_before_apply_now_saves_and_says_it_needs_a_newer_hermes(h
     fn, home = handler
     reply = _run(fn, "model_map --now")
     assert _saved(home) == "model_map"
-    assert "newer elnox" in reply and "next session" in reply
+    assert "newer Elnox" in reply and "next session" in reply
 
 
 def _agent():

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
 
 import elnox_yaml as yaml  # noqa: E402
 
@@ -23,7 +23,7 @@ ROUTES = [{"name": "fast", "description": "Quick.", "provider": "openrouter", "m
 
 @pytest.fixture
 def home(tmp_path):
-    return tmp_path / "os-home" / ".elnox"
+    return tmp_path / "os-home" / ".hermes"
 
 
 def _write(home, delegation):
@@ -129,7 +129,7 @@ def test_now_on_a_core_without_apply_now_saves_and_says_it_needs_a_newer_hermes(
     reply = str(_run("model_map --now", Ctx(ask=False, api=api), session_key="chat-7"))
     assert api.calls == [("model_map", "chat-7", False)]
     assert _saved(home)["backend"] == "model_map"
-    assert "newer elnox" in reply and "next session" in reply
+    assert "newer Elnox" in reply and "next session" in reply
 
 
 def test_without_core_api_a_switch_writes_the_mode_itself_for_the_next_session(home):
@@ -143,7 +143,7 @@ def test_without_core_api_now_saves_and_says_it_needs_a_newer_hermes(home):
     _write(home, {"backends": {"model_map": {"options": ROUTES}}})
     reply = str(_run("model_map --now"))
     assert _saved(home)["backend"] == "model_map"
-    assert "newer elnox" in reply and "next session" in reply
+    assert "newer Elnox" in reply and "next session" in reply
 
 
 @pytest.mark.parametrize("word", ["2", "model_map", "models", "Model routes", "model-routes"])
@@ -261,9 +261,9 @@ def test_core_refusing_the_switch_is_reported_with_its_reason(home, api, args):
 
 def test_core_refusing_a_managed_install_is_reported_not_raised(home, api):
     _write(home, {"backend": "default", "backends": {"model_map": {"options": ROUTES}}})
-    api.refuse = PermissionError("This elnox install is managed by nix; set delegation.backend there.")
+    api.refuse = PermissionError("This Elnox install is managed by nix; set delegation.backend there.")
     reply = str(_run("model_map", Ctx(ask=False, api=api)))
-    assert reply == "Not switched: This elnox install is managed by nix; set delegation.backend there."
+    assert reply == "Not switched: This Elnox install is managed by nix; set delegation.backend there."
     assert _saved(home)["backend"] == "default"
 
 

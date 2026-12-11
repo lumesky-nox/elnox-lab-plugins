@@ -5,7 +5,7 @@ Formerly ``elnox_cli/auth_spotify.py`` in hermes-agent core. Tokens stay where c
 install that logged in while Spotify was built into core keeps its login, and other plugins that
 read that state (``spotify-desktop``) keep working.
 
-elnox internals are imported lazily, inside the functions, from the modules that define them.
+Elnox internals are imported lazily, inside the functions, from the modules that define them.
 """
 
 from __future__ import annotations
@@ -134,7 +134,7 @@ def _validate_redirect_uri(redirect_uri: str) -> tuple[str, int, str]:
 def _server_ssl_context_class():
     """The stdlib ``SSLContext``, even when a TLS-verifying shim replaced ``ssl.SSLContext``.
 
-    elnox calls ``truststore.inject_into_ssl()`` at startup, which swaps ``ssl.SSLContext``
+    Elnox calls ``truststore.inject_into_ssl()`` at startup, which swaps ``ssl.SSLContext``
     for a subclass that verifies the *peer* certificate. That is right for client sockets and
     wrong for a server one: there is no peer certificate yet, and the handshake dies with
     ``AttributeError: 'NoneType' object has no attribute 'get_unverified_chain'``. Serving TLS
@@ -178,7 +178,7 @@ def _generate_loopback_pair(cert_path: Path, key_path: Path) -> None:
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import rsa
         from cryptography.x509.oid import NameOID
-    except ImportError as exc:  # pragma: no cover - cryptography ships with elnox
+    except ImportError as exc:  # pragma: no cover - cryptography ships with Elnox
         raise _err(
             "Serving the Spotify https callback needs the 'cryptography' package. "
             "Install it, or register the http loopback URI if your app still allows it.",
@@ -422,7 +422,7 @@ def _interactive_setup(redirect_uri_hint: str) -> str:
         "Steps:\n"
         f"  1. Opening {DASHBOARD_URL} in your browser...\n"
         "  2. Click 'Create app' and fill in:\n"
-        "       App name:     anything (e.g. elnox-agent)\n"
+        "       App name:     anything (e.g. hermes-agent)\n"
         "       Description:  anything\n"
         f"       Redirect URI: {redirect_uri_hint}\n"
         "       API/SDK:      Web API\n"
@@ -486,7 +486,7 @@ def login(args) -> None:
     print(
         f"Starting Spotify PKCE login...\nClient ID: {client_id}\nRedirect URI: {redirect_uri}\n"
         "Make sure this redirect URI is allow-listed in your Spotify app settings.\n\n"
-        f"Open this URL to authorize elnox:\n{authorize_url}\n\nFull setup guide: {DOCS_URL}\n"
+        f"Open this URL to authorize Elnox:\n{authorize_url}\n\nFull setup guide: {DOCS_URL}\n"
     )
     _print_loopback_ssh_hint(redirect_uri, docs_url=DOCS_URL)
     if open_browser and not _is_remote_session() and _can_open_graphical_browser():

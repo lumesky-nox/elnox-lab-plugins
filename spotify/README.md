@@ -1,8 +1,9 @@
-# Spotify for elnox agent
+<p align="center"><img src="../assets/spotify.jpg" alt="Spotify: official Elnox Agent plugin" width="100%"></p>
 
-> Part of [elnox plugins](../README.md). Formerly [`NousResearch/hermes-spotify`](https://github.com/NousResearch/hermes-spotify).
+# Spotify for Elnox Agent
 
-[elnox agent](https://github.com/lumesky-nox/elnox-lab) plugin for
+
+Official [upstream project](https://github.com/NousResearch/hermes-agent) plugin for
 [Spotify](https://www.spotify.com/). It gives the agent seven tools over the Spotify Web API and adds
 a `elnox spotify` command for logging in:
 
@@ -16,24 +17,24 @@ a `elnox spotify` command for logging in:
 | `spotify_albums` | Album metadata and track lists |
 | `spotify_library` | Saved tracks and albums: list, save, remove |
 
-This used to be built into elnox core. It now ships as a standalone plugin with the same toolset
+This used to be built into Elnox core. It now ships as a standalone plugin with the same toolset
 (`spotify`), tool names and schemas, env vars and stored login. **If you already used Spotify with
-elnox, you don't need to do anything:** `elnox update` (or the first start after updating) installs
+Elnox, you don't need to do anything:** `elnox update` (or the first start after updating) installs
 and enables this plugin for you and your login keeps working. The one change is the login command:
 `elnox auth spotify` is now `elnox spotify login`.
 
 ## Install
 
-From the upstream plugin catalog:
+From the Elnox plugin catalog:
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#spotify
-elnox tools enable spotify      # the toolset is opt-in
+elnox plugins install spotify
+hermes tools enable spotify      # the toolset is opt-in
 elnox spotify login
 ```
 
-Plugins are installed per profile: use `elnox -p <profile> plugins install lumesky-nox/elnox-lab-plugins#spotify` for another
-profile. The only Python dependencies are `httpx` and `cryptography`, both of which elnox already
+Plugins are installed per profile: use `hermes -p <profile> plugins install spotify` for another
+profile. The only Python dependencies are `httpx` and `cryptography`, both of which Elnox already
 ships.
 
 ## Logging in
@@ -91,7 +92,7 @@ image. It takes an `image_url` - an `http(s)` URL or a `data:` URL - and
  "image_url": "https://example.com/cover.png"}
 ```
 
-The image is fetched through elnox's image-source resolver, so the usual size
+The image is fetched through Elnox' image-source resolver, so the usual size
 and URL-policy checks apply, and it is re-encoded as JPEG: Spotify's cover
 endpoint accepts only JPEG, in a base64 body of at most 256 KB. An image that
 does not fit is shrunk until it does. Local file paths are not accepted; host
@@ -113,7 +114,7 @@ messaging gateway (Discord, Telegram, Slack, ...):
 Anything else prints the usage line. The subcommands call the same tools the model does, so
 playback state, device selection and Premium restrictions behave identically; without a stored
 login they answer "Spotify not configured — run `elnox spotify login`". One `/spotify` command
-keeps clear of elnox's own `/pause` and `/queue`.
+keeps clear of Elnox' own `/pause` and `/queue`.
 
 ## Free vs Premium
 
@@ -139,10 +140,10 @@ the devices that are available, rather than silently falling back to Spotify's c
 
 ## Development
 
-The tests import elnox core, so run them with an elnox checkout on `PYTHONPATH`:
+The tests import Elnox core, so run them with a hermes-agent checkout on `PYTHONPATH`:
 
 ```bash
-PYTHONPATH=/path/to/elnox python -m pytest
+PYTHONPATH=/path/to/hermes-agent python -m pytest
 ```
 
 ## License

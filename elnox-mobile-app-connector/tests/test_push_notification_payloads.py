@@ -1,4 +1,4 @@
-"""Run the shipped notification formatting hooks without elnox or a live relay."""
+"""Run the shipped notification formatting hooks without Elnox or a live relay."""
 import base64
 import hashlib
 import json
@@ -95,7 +95,7 @@ class ServerRequestNotificationTests(AdapterTestCase):
     def test_vault_prompts_ask_for_input(self):
         cases = {
             "vault.unlock_prompt": ({"backend": "bitwarden", "display_name": "Bitwarden"}, "Unlock Bitwarden to continue."),
-            "vault.code": ({"site": "github.com"}, "elnox needs a one-time code for github.com."),
+            "vault.code": ({"site": "github.com"}, "Elnox needs a one-time code for github.com."),
             "vault.save_login": ({"origin": "https://example.com", "site": "example.com"}, "Save a login for example.com?"),
         }
         for method, (params, body) in cases.items():
@@ -108,7 +108,7 @@ class ServerRequestNotificationTests(AdapterTestCase):
             self.assertIsNone(self.payload(method, {}))
 
     def test_an_approval_hook_marks_the_turn_waiting_unless_smart_decides(self):
-        self.adapter._HUMAN_INPUT_HOOKS = False  # elnox before 0.22.1
+        self.adapter._HUMAN_INPUT_HOOKS = False  # Elnox before 0.22.1
         hook = self.adapter._on_approval_request
         self.adapter._origin_metadata = lambda fields: {"profile": "research"}
         hook(command="ls", description="List", session_key="x", surface="smart", session_id="s1")
@@ -478,7 +478,7 @@ class PushHardeningTests(AdapterTestCase):
         declared = set(manifest["provides_hooks"])
         self.assertIn("on_tool_start", declared)
         self.assertIn("pre_tool_call", declared)
-        self.adapter._SESSION_PROMPT_HOOKS = True  # an elnox that fires every hook the manifest lists
+        self.adapter._SESSION_PROMPT_HOOKS = True  # a Elnox that fires every hook the manifest lists
         cases = [
             ("new", declared, declared - {"pre_tool_call"}),
             ("new-extra", declared | {"gateway_client_event"}, declared - {"pre_tool_call"}),
@@ -513,6 +513,25 @@ class PushHardeningTests(AdapterTestCase):
             self.assertEqual(pending.qsize(), 3)
             self.assertEqual([pending.get_nowait()[2]["number"] for _ in range(3)], [7, 8, 9])
 
+    def test_legacy_preview_key_is_copied_once_and_kept(self):
+        privacy = load_privacy()
+        privacy._home = lambda: self.home
+        legacy = self.home / "plugins/hermes-mobile-push/preview_key"
+        legacy.parent.mkdir(parents=True)
+        key = bytes(range(32))
+        legacy.write_bytes(base64.b64encode(key))
+        self.assertEqual(privacy.load_key(), key)
+        self.assertEqual(privacy.key_path().read_bytes(), legacy.read_bytes())
+        self.assertTrue(legacy.is_file())
+        self.assertEqual(privacy.load_key(create=True), key)
+
+
+class UnifiedRuntimeTests(AdapterTestCase):
+    """Elnox 0.22.1+ runs app sessions through the gateway: the store says "local", the agent
+    "desktop" and ``ctx.session_source()`` keeps the creation label ("gui"); the plugin context
+    names the cron run and its delivery platforms (``ctx.current_cron_execution()``,
+    ``ctx.cron_delivery_platforms()``)."""
+
     def setUp(self):
         self.load_adapter()
         self.cron = None
@@ -542,7 +561,7 @@ class PushHardeningTests(AdapterTestCase):
         for name, value in {"_deliver_in_background": lambda payload, relay=None: self.sent.append(payload),
                             "_report_activity": lambda *args: self.reported.append(args),
                             "_HUMAN_INPUT_HOOKS": True, "_ctx": self.ctx,
-                            # A elnox without the session prompt hooks, whichever elnox is importable;
+                            # A Elnox without the session prompt hooks, whichever Elnox is importable;
                             # ``with_prompt_hooks`` turns them on.
                             "_SESSION_PROMPT_HOOKS": False}.items():
             patcher = patch.object(self.adapter, name, value, create=name == "_SESSION_PROMPT_HOOKS")
@@ -553,7 +572,7 @@ class PushHardeningTests(AdapterTestCase):
         self.policy = types.SimpleNamespace(source=source, platform=platform)
 
     def with_prompt_hooks(self, stored, route):
-        """A elnox with the session prompt hooks; a gateway app session's turn, *stored* in the store
+        """A Elnox with the session prompt hooks; a gateway app session's turn, *stored* in the store
         and *route* the gateway's session key, starts its LLM call (``pre_api_request``)."""
         self.assertTrue(hasattr(self.adapter, "_on_session_prompt"), "the plugin does not listen to on_session_prompt")
         for name, value in {"_SESSION_PROMPT_HOOKS": True, "_activity_begin": lambda fields: None}.items():
@@ -736,7 +755,7 @@ class PushHardeningTests(AdapterTestCase):
         self.adapter._on_human_input_request(**{**fields, "kind": "sudo", "prompt": "sudo make install"})
         self.assertEqual([(p["kind"], p["title"], p["body"], p["thread_id"]) for p in self.sent], [
             ("clarify", "Question", "Which format?", "local-1"),
-            ("sudo", "Password needed", ("elnox needs your administrator password to continue.\n"
+            ("sudo", "Password needed", ("Elnox needs your administrator password to continue.\n"
                                          "Command: sudo make install"), "local-1")])
         self.assertEqual(self.sent[0]["hermes"], {"profile": self.home.name if self.home.parent.name == "profiles" else "default",
                                                   "source": "gui", "session_id": "local-1", "kind": "clarify",
@@ -760,7 +779,7 @@ class PushHardeningTests(AdapterTestCase):
                                                                      "command": "sudo make install"})
         self.assertEqual([(p["kind"], p["title"], p["body"], p["thread_id"]) for p in self.sent], [
             ("clarify", "Question", "Which format?", "local-1"),
-            ("sudo", "Password needed", ("elnox needs your administrator password to continue.\n"
+            ("sudo", "Password needed", ("Elnox needs your administrator password to continue.\n"
                                          "Command: sudo make install"), "local-1")])
         self.assertEqual(self.sent[0]["hermes"], {"profile": self.home.name if self.home.parent.name == "profiles" else "default",
                                                   "source": "gui", "session_id": "local-1", "kind": "clarify",
@@ -783,7 +802,7 @@ class PushHardeningTests(AdapterTestCase):
 
 
 class OlderHermesPayloadTests(AdapterTestCase):
-    """On an elnox without the plugin session accessors (``turn_client``, ``session_viewers``) every push
+    """On a Elnox without the plugin session accessors (``turn_client``, ``session_viewers``) every push
     is the one the plugin has always sent, byte for byte: whether ``ctx`` omits them or they are unset."""
 
     setUp, launch, end = UnifiedRuntimeTests.setUp, UnifiedRuntimeTests.launch, UnifiedRuntimeTests.end
@@ -811,13 +830,13 @@ class OlderHermesPayloadTests(AdapterTestCase):
         self.maxDiff = None
         profile = self.home.name if self.home.parent.name == "profiles" else "default"
         expected = [
-            {"title": "elnox", "body": "The draft is ready.", "kind": "reply", "thread_id": "local-1",
+            {"title": "Elnox", "body": "The draft is ready.", "kind": "reply", "thread_id": "local-1",
              "hermes": {"profile": profile, "source": "gui", "session_id": "local-1", "kind": "agent_end",
                         "platform": "desktop", "turn_id": "turn-1"}},
-            {"title": "elnox", "subtitle": "Subagent", "body": "Child done.", "kind": "reply", "thread_id": "subagent_1",
+            {"title": "Elnox", "subtitle": "Subagent", "body": "Child done.", "kind": "reply", "thread_id": "subagent_1",
              "hermes": {"profile": profile, "source": "subagent", "session_id": "subagent_1", "is_subagent": True,
                         "kind": "agent_end", "platform": "subagent", "turn_id": "turn-1"}},
-            {"title": "elnox", "subtitle": "Homeassistant", "body": "Lights off.", "kind": "reply",
+            {"title": "Elnox", "subtitle": "Homeassistant", "body": "Lights off.", "kind": "reply",
              "thread_id": "s-home",
              "hermes": {"profile": profile, "source": "homeassistant", "session_id": "s-home", "kind": "agent_end",
                         "platform": "homeassistant", "turn_id": "turn-1"}},

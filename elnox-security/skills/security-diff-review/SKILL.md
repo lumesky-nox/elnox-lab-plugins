@@ -4,7 +4,7 @@ description: "Use when reviewing a change set for security flaws."
 version: 0.1.0
 license: Apache-2.0
 metadata:
-  elnox:
+  hermes:
     tags: [security, evidence, elnox-security]
 ---
 <!-- # Modified from Apache-2.0 source skills/security-diff-scan/SKILL.md (see NOTICE). -->

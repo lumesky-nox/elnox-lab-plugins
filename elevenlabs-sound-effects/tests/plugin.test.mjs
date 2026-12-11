@@ -29,7 +29,7 @@ async function loadPlugin(withArea) {
   const stubs = {
     name: 'stubs',
     setup(b) {
-      b.onResolve({ filter: /^(@elnox\/plugin-sdk|react|react\/jsx-runtime)$/ }, a => ({ path: a.path, namespace: 'stub' }))
+      b.onResolve({ filter: /^(@hermes\/plugin-sdk|react|react\/jsx-runtime)$/ }, a => ({ path: a.path, namespace: 'stub' }))
       b.onLoad({ filter: /.*/, namespace: 'stub' }, a => ({
         contents: a.path === '@elnox/plugin-sdk' ? sdkStub(withArea) : reactStub,
         loader: 'js'

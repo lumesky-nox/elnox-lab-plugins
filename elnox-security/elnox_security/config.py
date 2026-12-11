@@ -19,20 +19,13 @@ def resolve_data_dir(ctx=None):
     try:
         from elnox_cli.plugins_state import PluginState
     except ImportError:
-        try:
-            from elnox_constants import get_elnox_home
-        except ImportError:
-            configured = os.environ.get('ELNOX_HOME', '').strip()
-            suffix = os.environ.get('ELNOX_DATA_DIR_SUFFIX', '')
-            if configured:
-                home = Path(os.path.expanduser(os.path.expandvars(configured)))
-            elif os.name == 'nt':
-                local = os.environ.get('LOCALAPPDATA', '').strip()
-                base = Path(local) if local else Path.home() / 'AppData' / 'Local'
-                home = base / ('elnox' + suffix)
-            else:
-                home = Path.home() / ('.elnox' + suffix)
+        suffix = os.environ.get('ELNOX_DATA_DIR_SUFFIX', '')
+        if os.name == 'nt':
+            local = os.environ.get('LOCALAPPDATA', '').strip()
+            base = Path(local) if local else Path.home() / 'AppData' / 'Local'
+            default = base / ('elnox' + suffix)
         else:
-            home = get_elnox_home()
+            default = Path.home() / ('.elnox' + suffix)
+        home = Path(os.environ.get('ELNOX_HOME', '').strip() or default).expanduser()
         return home / 'plugin-data' / data_namespace()
     return Path(PluginState(PLUGIN_ID).data_dir)

@@ -1,4 +1,4 @@
-"""Memory Wiki — elnox agent dashboard plugin.
+"""Memory Wiki — Elnox Agent dashboard plugin.
 
 The whole feature is a dashboard extension (``dashboard/manifest.json`` +
 ``dashboard/dist/index.js`` + ``dashboard/plugin_api.py``); the web server
@@ -17,5 +17,5 @@ import sys
 
 
 def register(ctx) -> None:  # noqa: ARG001 — nothing to register for a dashboard-only plugin
-    sys.modules.pop("elnox_dashboard_plugin_memory_wiki_core", None)
+    sys.modules.pop("hermes_dashboard_plugin_memory_wiki_core", None)
     return None

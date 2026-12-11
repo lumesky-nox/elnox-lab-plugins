@@ -1,4 +1,4 @@
-"""Contracts against real elnox core (CI installs hermes-agent main and runs this with it on PYTHONPATH).
+"""Contracts against real Elnox core (CI installs hermes-agent main and runs this with it on PYTHONPATH).
 
 The package goes through core's own Agent Plugins loader, and the server it declares goes through core's own
 MCP approval gate: a core change that would make Meshy spend credits without asking fails here, not on a user.
@@ -28,7 +28,7 @@ def package(tmp_path, monkeypatch):
     root = home / "plugins" / "meshy"
     shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns("node_modules", "tests", "__pycache__", ".pytest_cache"))
     monkeypatch.setenv("ELNOX_HOME", str(home))
-    for name in ("ELNOX_INTERACTIVE", "ELNOX_GATEWAY_SESSION", "ELNOX_YOLO_MODE", "ELNOX_SESSION_KEY"):
+    for name in ("HERMES_INTERACTIVE", "HERMES_GATEWAY_SESSION", "HERMES_YOLO_MODE", "ELNOX_SESSION_KEY"):
         monkeypatch.delenv(name, raising=False)
     from elnox_cli.agent_plugins import load_agent_plugin
 
@@ -41,7 +41,7 @@ def test_core_loads_the_package_as_an_untrusted_pinned_server_with_its_skill(pac
     assert any("@meshy-ai/meshy-mcp-server@" in str(a) for a in server.get("args", []))  # pinned, never @latest
     assert [s.name for s in package.skills] == ["meshy-3d"]
     # A declaration key this core does not know yet may only warn; anything else is a broken package.
-    assert all("needs a newer elnox" in d.message for d in package.diagnostics), package.diagnostics
+    assert all("needs a newer Elnox" in d.message for d in package.diagnostics), package.diagnostics
 
 
 def _core_mcp(name: str, *modules: str):
@@ -62,11 +62,11 @@ def _core_mcp(name: str, *modules: str):
         helper = getattr(importlib.import_module(module), name, None)
         if helper is not None:
             return helper
-    raise ImportError(f"elnox core has no {name} in any of {modules}")
+    raise ImportError(f"Elnox core has no {name} in any of {modules}")
 
 
 def test_core_refuses_a_paid_meshy_call_when_nobody_can_approve(package):
-    # tools.mcp.policy / handlers on current core; handlers / registration in elnox 0.23.6; tools.mcp_tool_* before
+    # tools.mcp.policy / handlers on current core; handlers / registration in Elnox 0.23.6; tools.mcp_tool_* before
     _trust_gate_check = _core_mcp("_trust_gate_check", "tools.mcp.policy", "tools.mcp.handlers",
                                   "tools.mcp_tool_handlers")
     _record_tool_trust_metadata = _core_mcp("_record_tool_trust_metadata", "tools.mcp.handlers",
@@ -77,7 +77,7 @@ def test_core_refuses_a_paid_meshy_call_when_nobody_can_approve(package):
     _record_tool_trust_metadata("meshy", package.mcp_servers["meshy"], tools)
     refused = (_trust_gate_check("meshy", "meshy_text_to_3d") or "").lower()
     assert "not approve" in refused or "blocked" in refused, refused
-    # A read-only call: elnox 0.23.6 and older let it through unasked. Later builds no longer take an
+    # A read-only call: Elnox 0.23.6 and older let it through unasked. Later builds no longer take an
     # untrusted server's own readOnlyHint, ask for every call, and so refuse this one too.
     read_only = _trust_gate_check("meshy", "meshy_check_balance")
     assert read_only is None or "not approve" in read_only.lower() or "blocked" in read_only.lower(), read_only
@@ -86,7 +86,7 @@ def test_core_refuses_a_paid_meshy_call_when_nobody_can_approve(package):
 def test_core_gives_a_meshy_call_longer_than_the_servers_longest_wait(package):
     """get_task_status waits up to 300 s and creative_lab up to 600 s per stage for 2 stages: on core's
     300 s MCP default the call is cut off mid-wait and 3 such timeouts trip the server's breaker."""
-    # tools.mcp.models on current core; tools.mcp.common in elnox 0.23.6; tools.mcp_tool_common before
+    # tools.mcp.models on current core; tools.mcp.common in Elnox 0.23.6; tools.mcp_tool_common before
     _resolve_tool_timeout = _core_mcp("_resolve_tool_timeout", "tools.mcp.models", "tools.mcp.common",
                                       "tools.mcp_tool_common")
 
@@ -126,7 +126,7 @@ def test_core_delivers_the_skills_thumbnail_reply_as_a_photo_even_in_strict_medi
                           "control": validate_media_delivery_path(str(home / "cache/meshy-preview/meshy-0abc.png"))}))
     """)
     env = {k: v for k, v in os.environ.items() if not k.startswith("HERMES_")}
-    env.update(HOME=str(tmp_path), ELNOX_HOME=str(home), ELNOX_MEDIA_DELIVERY_STRICT="1", ELNOX_MEDIA_TRUST_RECENT_FILES="0")
+    env.update(HOME=str(tmp_path), ELNOX_HOME=str(home), HERMES_MEDIA_DELIVERY_STRICT="1", HERMES_MEDIA_TRUST_RECENT_FILES="0")
     out = subprocess.run([sys.executable, "-c", probe, str(home), reply], env=env, capture_output=True,
                          text=True, encoding="utf-8", check=True).stdout
     result = json.loads(out.strip().splitlines()[-1])

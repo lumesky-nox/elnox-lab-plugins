@@ -1,5 +1,5 @@
 """Waits on a person in a gateway session, as the gateway reports them (``on_session_prompt`` /
-``on_session_prompt_settled``), with elnox' modules stubbed and the contract's keyword arguments."""
+``on_session_prompt_settled``), with Elnox' modules stubbed and the contract's keyword arguments."""
 import json
 import os
 import sys
@@ -20,7 +20,7 @@ ROUTE = "agent:main:local:dm:" + LIVE
 
 
 class GatewayPromptTestCase(unittest.TestCase):
-    """The plugin as register() hooks it up, in a profile's home, on an elnox with the session
+    """The plugin as register() hooks it up, in a profile's home, on a Elnox with the session
     prompt hooks; the session context is the gateway's for an app session (platform ``local``)."""
 
     def setUp(self):
@@ -125,13 +125,13 @@ class SessionPromptNotificationTests(GatewayPromptTestCase):
         self.turn()
         cases = [
             ("sudo", {"command": "sudo apt install ffmpeg"}, "sudo", "Password needed",
-             "elnox needs your administrator password to continue.\nCommand: sudo apt install ffmpeg"),
+             "Elnox needs your administrator password to continue.\nCommand: sudo apt install ffmpeg"),
             ("secret", {"env_var": "OPENAI_API_KEY", "prompt": "Enter your OpenAI API key"}, "secret",
              "Secret needed", "Enter your OpenAI API key"),
             ("vault.unlock_prompt", {"backend": "bitwarden", "display_name": "Bitwarden"}, "input", "Input needed",
              "Unlock Bitwarden to continue."),
             ("vault.code", {"site": "github.com", "hint": "Check the authenticator"}, "input", "Input needed",
-             "elnox needs a one-time code for github.com.\nCheck the authenticator"),
+             "Elnox needs a one-time code for github.com.\nCheck the authenticator"),
             ("vault.save_login", {"site": "example.com"}, "input", "Input needed", "Save a login for example.com?"),
         ]
         for number, (method, params, kind, title, body) in enumerate(cases):
@@ -388,14 +388,6 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.fire("on_human_input_request", **fields)
         self.fire("on_human_input_resolved", **fields, outcome="answered")
 
-    def test_desktop_sidecar_uses_redacted_human_input_hook(self):
-        sidecar = {"ELNOX_SESSION_SOURCE": "desktop", "ELNOX_UI_SESSION_ID": "ui-sidecar"}
-        with patch.object(self.adapter, "_session_env", lambda name: sidecar.get(name, "")):
-            self.human_input("clarify", platform="desktop", prompt="Which review date?")
-            self.human_input("sudo", platform="desktop", prompt="Install updates")
-        self.assertEqual([(p["kind"], p["hermes"].get("request_id")) for p, _ in self.sent],
-                         [("clarify", None), ("sudo", None)])
-
     def test_a_gateway_session_notifies_from_the_prompt_not_the_human_input_hook(self):
         self.turn()
         for kind in ["approval", "clarify", "sudo"]:
@@ -406,7 +398,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.prompt("sudo", "srq-sudo0000000", {"command": "sudo make install"})
         self.assertEqual([(p["kind"], p["hermes"]["request_id"]) for p, _ in self.sent],
                          [("approval", "appr-1"), ("clarify", "clar-1"), ("sudo", "srq-sudo0000000")])
-        # On an elnox without the prompt hooks the human-input hook notifies, exactly as before.
+        # On a Elnox without the prompt hooks the human-input hook notifies, exactly as before.
         self.sent.clear()
         self.reported.clear()
         self.adapter._SESSION_PROMPT_HOOKS = False
@@ -451,8 +443,8 @@ class SessionOwnershipTests(GatewayPromptTestCase):
             self.prompt("approval", "appr-tg", APPROVAL, session_id="tg-root")
         self.assertEqual((self.sent, self.reported), ([], []))
 
-    def hermes_platform(self):
-        """``on_human_input_request``'s ``platform`` as elnox derives it (``tools/human_input_hooks.py``
+    def elnox_platform(self):
+        """``on_human_input_request``'s ``platform`` as Elnox derives it (``tools/human_input_hooks.py``
         ``_identity``): the process's ``ELNOX_PLATFORM`` first, then the session's platform and source."""
         return (os.getenv("ELNOX_PLATFORM") or self.env.get("ELNOX_SESSION_PLATFORM")
                 or self.env.get("ELNOX_SESSION_SOURCE") or "cli")
@@ -463,7 +455,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
                 self.sent.clear()
                 self.reported.clear()
                 self.turn()
-                self.human_input("approval", platform=self.hermes_platform())
+                self.human_input("approval", platform=self.elnox_platform())
                 self.prompt("approval", f"appr-{process}", APPROVAL)
                 self.assertEqual([(p["kind"], p["hermes"].get("request_id")) for p, _ in self.sent],
                                  [("approval", f"appr-{process}")])
@@ -474,7 +466,7 @@ class SessionOwnershipTests(GatewayPromptTestCase):
         self.env["ELNOX_SESSION_KEY"] = "agent:main:telegram:dm:42"
         with patch.dict(os.environ, {"ELNOX_PLATFORM": "local"}):
             self.turn("tg-1", platform="telegram")
-            self.human_input("approval", platform=self.hermes_platform(), session_id="tg-1")
+            self.human_input("approval", platform=self.elnox_platform(), session_id="tg-1")
             self.prompt("approval", "appr-tg", APPROVAL, session_id="tg-1")
         self.assertEqual([(p["kind"], p["hermes"].get("request_id"), p["thread_id"]) for p, _ in self.sent],
                          [("approval", None, "tg-1")])
@@ -499,7 +491,7 @@ class CapabilityTests(unittest.TestCase):
         hooks = types.ModuleType("gateway.session_prompt_hooks")
         hooks.__spec__ = importlib.machinery.ModuleSpec("gateway.session_prompt_hooks", None)
         with tempfile.TemporaryDirectory() as home:
-            # Whichever elnox is importable here: present, then absent (None in sys.modules: not importable).
+            # Whichever Elnox is importable here: present, then absent (None in sys.modules: not importable).
             with patch.dict(sys.modules, {"gateway.session_prompt_hooks": hooks}):
                 adapter, _ = load_push_adapter(Path(home))
             self.assertIs(getattr(adapter, "_SESSION_PROMPT_HOOKS", None), True)

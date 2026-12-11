@@ -1,8 +1,10 @@
-# Security for elnox agent
+<p align="center"><img src="../assets/elnox-security.jpg" alt="Security: official Elnox Agent plugin" width="100%"></p>
 
-> Part of [elnox plugins](../README.md).
+# Security for Elnox Agent
 
-The `elnox-security` plugin reviews a repository for security bugs.
+> Part of the [Elnox Official Plugins](../README.md), Nous Research's official plugins for Elnox Agent.
+
+elnox-security is a Elnox plugin that reviews a repository for security bugs.
 It keeps each finding together with its evidence, any test results, and a record
 of which code was actually read. Reports separate findings backed by the code
 from findings confirmed by a test. Rejected and inconclusive candidates stay in
@@ -10,37 +12,37 @@ the report so you can see what was ruled out and why.
 
 ## Install
 
-You need a host meeting the upstream Hermes version floor of 0.21.5 or later and Python 3.11 or later.
+You need Elnox 0.21.5 or later and Python 3.11 or later.
 
 ```sh
-elnox plugins install lumesky-nox/elnox-lab-plugins#elnox-security --enable
+elnox plugins install elnox-security --enable
 ```
 
-Restart elnox afterwards. Use the same explicit repository source for later installs.
+Restart Elnox afterwards. To update, run `elnox plugins update elnox-security`.
 
-The plugin also has a **Security** page for elnox desktop. Desktop finds it in
+The plugin also has a **Security** page for Elnox Desktop. Desktop finds it in
 the installed package on its own. Like every Desktop plugin, it starts turned
 off: switch it on under **Capabilities → Plugins**. The page needs the Python
 plugin to stay installed and enabled, because that is where its data comes from.
 
-If Desktop connects to elnox on another machine, install through the Desktop
+If Desktop connects to Elnox on another machine, install through the Desktop
 install dialog so it can fetch the page as well. A plugin installed only on
 the remote machine shows its page as "unavailable (remote backend)". Repository
-paths always refer to the machine running elnox, not the one running Desktop.
+paths always refer to the machine running Elnox, not the one running Desktop.
 
 ### Installing from a local checkout
 
-Clone [elnox plugins](https://github.com/lumesky-nox/elnox-lab-plugins), pick the
-profile, then link the plugin's folder into that profile's plugins folder:
+From an Elnox plugin checkout, pick the profile and link the plugin's folder into that
+profile's plugins folder. This example uses a POSIX shell:
 
 ```sh
-export ELNOX_HOME="${ELNOX_HOME:-$HOME/.elnox}"
+export ELNOX_HOME="${ELNOX_HOME:-$HOME/.elnox${ELNOX_DATA_DIR_SUFFIX:-}}"
 mkdir -p "$ELNOX_HOME/plugins"
-ln -s /absolute/path/to/elnox-lab-plugins/elnox-security "$ELNOX_HOME/plugins/elnox-security"
+ln -s /absolute/path/to/elnox-official-plugins/elnox-security "$ELNOX_HOME/plugins/elnox-security"
 elnox plugins enable elnox-security
 ```
 
-Restart elnox after enabling it. If `$ELNOX_HOME/plugins/elnox-security`
+Restart Elnox after enabling it. If `$ELNOX_HOME/plugins/elnox-security`
 already exists, check what it points to before replacing it. With a linked
 checkout, Desktop reloads the Security page whenever `desktop/plugin.js`
 changes.
@@ -50,8 +52,8 @@ changes.
 In chat, ask something like "scan this repo for security issues". Or open the
 **Security** page in Desktop, choose **New scan**, and fill in:
 
-1. **Repository:** a folder on the machine running elnox. Pick a recent one
-   or one of your elnox projects, use **Browse…**, or clone one with
+1. **Repository:** a folder on the machine running Elnox. Pick a recent one
+   or one of your Elnox projects, use **Browse…**, or clone one with
    **From URL…**.
 2. **What to scan:** **Whole codebase** or **Only my changes**. Only my changes
    means your uncommitted work, or your branch compared with the default branch.
@@ -64,7 +66,7 @@ In chat, ask something like "scan this repo for security issues". Or open the
 6. **Model** (optional): the model for the scan's chat. It defaults to the one
    your chats use.
 7. **Subagents** (optional): shown when the advanced-delegation plugin is
-   enabled. It picks the model route or elnox profile every reviewer runs on.
+   enabled. It picks the model route or Elnox profile every reviewer runs on.
 8. **Additional context** (optional): what the app does, what worries you, and
    where to look first.
 
@@ -125,9 +127,9 @@ because they don't ship with your code. A separate finding is reported only
 when the review shows your code reaches the vulnerable behavior. If the check
 can't run, the report says so and marks the scan as partial.
 
-To turn the check off, set `ELNOX_SECURITY_DEPENDENCY_CHECK=off`. If your
+To turn the check off, set `HERMES_SECURITY_DEPENDENCY_CHECK=off`. If your
 network blocks GitHub, ask an admin to install osv-scanner and set
-`ELNOX_SECURITY_OSV_SCANNER` to its path.
+`HERMES_SECURITY_OSV_SCANNER` to its path.
 
 ### If a scan stops partway
 
@@ -214,7 +216,7 @@ The `/security` chat command supports `status`,
 can allow testing of a running app. The agent's tools can't grant that
 permission.
 
-From a terminal, use `hermes security-review ...` or
+From a terminal, use `elnox security-review ...` or
 `python -m elnox_security ...`. Run either with `--help` to list the
 subcommands. For example:
 
@@ -225,12 +227,13 @@ python -m elnox_security start --path <repo> [--mode diff|deep] [--tests] [--con
 ## Data and limits
 
 Scans and reports are stored in the active profile at
-`$ELNOX_HOME/plugin-data/agent-plugin-elnox-security-974429e7`.
+`$ELNOX_HOME/plugin-data/agent-plugin-elnox-security-5b9a7d9a`. Existing data under a
+previous plugin name is not automatically moved.
 `python -m elnox_security data-dir` prints the exact path. Nothing is uploaded
 to a findings service or ticket system, and exports go only where you save them.
 
 Storing data locally doesn't keep the analysis local. The model provider
-configured in elnox receives the code it is asked to review. Treat reports as
+configured in Elnox receives the code it is asked to review. Treat reports as
 sensitive.
 
 Keep these limits in mind:
@@ -244,15 +247,15 @@ Keep these limits in mind:
   controls checked and does not decide completeness.
 - The model can miss issues or misread code, so check its conclusions.
 - Deep scans have a fixed budget and can be resumed, but a scan isn't
-  guaranteed to keep running through an elnox restart.
+  guaranteed to keep running through a Elnox restart.
 
 ## Development
 
-From this folder, with an elnox checkout beside
-the elnox plugin checkout:
+From this folder, with a [hermes-agent](https://github.com/NousResearch/hermes-agent) checkout beside
+the hermes-official-plugins checkout:
 
 ```sh
-ELNOX_AGENT_REPO=../../elnox PYTHONPATH=../../elnox python -m pytest -q
+HERMES_AGENT_REPO=../../hermes-agent PYTHONPATH=../../hermes-agent python -m pytest -q
 elnox plugins validate .
 elnox plugins doctor .
 python scripts/provenance.py --check
@@ -261,7 +264,9 @@ python scripts/provenance.py --check
 `docs/CONTRACT.md` describes the implementation contract.
 
 Some files are adapted from an upstream project, and
-`UPSTREAM_PROVENANCE.json` records where each one came from. Keep the pinned ledger immutable. Record changed or moved files in `ELNOX_DOWNSTREAM_SHA256.json` and use `--check` to confirm. Both need a full checkout of the pinned upstream
-revision. Pass its location with `--source-root` or `ELNOX_SECURITY_UPSTREAM`.
+`UPSTREAM_PROVENANCE.json` records where each one came from. After changing an
+adapted file, run `python scripts/provenance.py` to regenerate it, then
+`--check` to confirm. Both need a full checkout of the pinned upstream
+revision. Pass its location with `--source-root` or `HERMES_SECURITY_UPSTREAM`.
 
 See `LICENSE`, `NOTICE`, and `THIRD_PARTY_NOTICES.md` for attribution.

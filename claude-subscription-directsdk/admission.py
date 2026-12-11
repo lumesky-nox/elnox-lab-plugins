@@ -30,7 +30,7 @@ LOOKBACK = 20
 MAX_BREAKPOINTS = 4
 # Longest byte silence after the headers before the stream counts as dead. Anthropic documents no ping
 # cadence ("any number of ping events"); this is native's own byte-level watchdog against api.anthropic.com
-# (180 s, native 2.1.263-2.1.286). Behind this relay native widens its watchdog to 300 s, the same as elnox'
+# (180 s, native 2.1.263-2.1.286). Behind this relay native widens its watchdog to 300 s, the same as Elnox'
 # compression floor and stall detector, so a silent upstream surfaced as a stall instead of this error.
 UPSTREAM_IDLE_SECONDS = 180
 # Probe a quiet upstream socket so a dead path fails in ~30 s instead of waiting on TCP retransmits.
@@ -104,7 +104,7 @@ PLAN_WINDOW_HEADERS = ('anthropic-ratelimit-unified-status', 'anthropic-ratelimi
 
 
 def rejected_window_headers(response):
-    """The plan-window headers of a 429 that rejected a used-up window, else None: what elnox reads (its
+    """The plan-window headers of a 429 that rejected a used-up window, else None: what Elnox reads (its
     ``record_plan_window``) to move a pooled login on the first limit answer instead of retrying the spent one."""
     if rejected_window_reset(response) is None:
         return None
@@ -143,7 +143,7 @@ def keepalive(sock):
 
 
 class QueriedTurnMismatch(ValueError):
-    """The native request could not be reconciled with elnox's tool results."""
+    """The native request could not be reconciled with Elnox' tool results."""
 
 
 # Winsock: shutdown() does not wake a recv blocked in another thread; closesocket() cancels pending calls.
@@ -170,10 +170,10 @@ def _breakpoints(value):
 
 
 def _frame_first(messages, queried):
-    """Send elnox' first user turn without the context native prepends to it (#77, #195).
+    """Send Elnox' first user turn without the context native prepends to it (#77, #195).
 
     On the opening request native puts its per-request context (the account-email reminder,
-    and any CLAUDE.md or auto-memory contents it loaded) *before* the frame elnox queried; on
+    and any CLAUDE.md or auto-memory contents it loaded) *before* the frame Elnox queried; on
     every later request that turn is replayed without it, and later turns' prepended context
     is already dropped by ``stable_request_context``. Kept, that text sat in the user's turn,
     where Claude read Claude Code's own notes as an injection attempt by the user (#195), and
@@ -371,7 +371,7 @@ def pin_message_breakpoint(payload, queried):
     tool round re-writes the whole history (issue #14, second cause).
 
     What does recur is known without reading native's text: everything through the last
-    assistant message, plus the leading blocks of the newest turn that equal the frame elnox
+    assistant message, plus the leading blocks of the newest turn that equal the frame Elnox
     queried. The first block native added or changed ends that span. When that block is a
     tool_result (parallel calls, native's reminder on the last result), a breakpoint on the
     unchanged results before it measured no cache hit even though they replay byte-identical
@@ -428,7 +428,7 @@ def pin_message_breakpoint(payload, queried):
 def drop_message_breakpoints(payload):
     """Remove native's message ``cache_control`` marks from a tool-less one-shot.
 
-    elnox' auxiliary calls (compression summaries, titles) send one user turn and no tools, and
+    Elnox' auxiliary calls (compression summaries, titles) send one user turn and no tools, and
     nothing replays that turn: each summary carries a different transcript and, for LCM-style
     summarizers, a per-call nonce. Native still marks the turn for its 1-hour cache, so every such
     call paid a cache write (2x input) that no later request read. Message marks go; system and
@@ -455,7 +455,7 @@ def stream_tool_input(payload):
 
     Native turns fine-grained tool streaming on only for a first-party base URL, so behind this relay its
     tools go out without the flag and the API holds a large argument (a whole file in one ``write_file``)
-    until it is complete. elnox' stall detector then sees minutes of silence and cancels a healthy call.
+    until it is complete. Elnox' stall detector then sees minutes of silence and cancels a healthy call.
     A value native already set wins, and a payload with no tools or that does not parse forwards as is."""
     try:
         body = json.loads(payload)
@@ -484,7 +484,7 @@ def restore_queried_turn(payload, queried):
         return payload
 
     def unmatched():
-        raise QueriedTurnMismatch('Native request does not uniquely match elnox tool results')
+        raise QueriedTurnMismatch('Native request does not uniquely match Elnox tool results')
 
     def bare_text(block):
         return (isinstance(block, dict) and set(block) == {'type', 'text'}
@@ -646,12 +646,12 @@ class Capture:
             raw = self.arguments.pop(index)
             try:
                 # strict=False: a model can write a raw control character (a literal tab or newline) inside an
-                # argument string, which is still a complete call; native and elnox accept it (#538).
+                # argument string, which is still a complete call; native and Elnox accept it (#538).
                 self.message['content'][index]['input'] = json.loads(raw, strict=False) if raw.strip() else {}
             except ValueError:
                 # Streamed tool input is not validated (``eager_input_streaming``): a reply cut at max_tokens ends
                 # mid-argument, and the API can stream invalid JSON. Dropped from native's turn at message_stop; the
-                # client hands it to elnox with finish ``length``, so it is never run.
+                # client hands it to Elnox with finish ``length``, so it is never run.
                 block = self.message['content'][index]
                 self.unparsed.append(index)
                 self.unparsed_calls.append((block.get('id'), block.get('name'), raw))
@@ -907,7 +907,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(error, dict) or error.get('type') != 'authentication_error':
             return False
         gate.auth_retry_used = True
-        gate.error_body = b''  # The retry's own answer is the one elnox reports.
+        gate.error_body = b''  # The retry's own answer is the one Elnox reports.
         gate.failure_source = None
         return True
 
@@ -940,7 +940,7 @@ class Handler(BaseHTTPRequestHandler):
         with gate.lock:
             if gate.cancelled or (gate.used and not self._allows_auth_retry() and not self._allows_transport_retry()):
                 gate.denied += 1
-                body = b'{"type":"error","error":{"type":"invalid_request_error","message":"ELNOX_MODEL_ADMISSION_CONSUMED"}}'
+                body = b'{"type":"error","error":{"type":"invalid_request_error","message":"HERMES_MODEL_ADMISSION_CONSUMED"}}'
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(body)))

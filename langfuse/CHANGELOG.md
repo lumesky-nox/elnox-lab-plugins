@@ -26,7 +26,7 @@
 - End-user attribution is kept per profile, so under a multiplexed gateway one profile's sender can
   no longer end up as another profile's `userId` (#448, thanks @fredheathcote007).
 - A keyed custom main endpoint (LiteLLM, vLLM with `--api-key`) gets its cost again: the price
-  lookup sends the endpoint's key, on an elnox core that publishes
+  lookup sends the endpoint's key, on a Elnox core that publishes
   `agent.aux_accounting.main_endpoint_pricing_key` (hermes-agent#161314). Older cores price without a key, as before.
   A down config backend no longer stops a generation's usage from exporting (#465, thanks
   @sjoerdmaessen).

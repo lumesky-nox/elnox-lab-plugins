@@ -69,7 +69,7 @@ Run every command through the `terminal` tool, in the profile that delegates:
 terminal(command='python "${ELNOX_SKILL_DIR}/scripts/route_ledger.py" sync-routes', timeout=240)
 ```
 
-elnox fills in `${ELNOX_SKILL_DIR}` (this skill's folder inside the plugin) when it loads this
+Elnox fills in `${ELNOX_SKILL_DIR}` (this skill's folder inside the plugin) when it loads this
 file; if `skills.template_vars` is off, use the `skill_dir` that `skill_view` reports.
 
 `sync-routes` reads your routes in config order with

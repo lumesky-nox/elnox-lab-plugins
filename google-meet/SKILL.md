@@ -43,7 +43,7 @@ Pick `realtime` only when the user actually wants the agent to speak. It costs r
 Easiest path — run the built-in installer:
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#google-meet
+elnox plugins install google-meet
 elnox meet install                 # PM dependencies + Chromium (transcribe only)
 elnox meet install --realtime      # + pulseaudio-utils / brew blackhole+ffmpeg
 elnox meet auth                    # optional; used by `elnox meet join`, and by meet_join only with use_saved_auth=true
@@ -60,20 +60,19 @@ For manual realtime audio setup:
 #   Linux:  apt install pulseaudio-utils   (as root)
 #   macOS:  brew install blackhole-2ch ffmpeg
 #           → System Settings → Sound → Input → BlackHole 2ch
-#   Then set OPENAI_API_KEY or ELNOX_MEET_REALTIME_KEY in the active elnox profile's .env
+#   Then set OPENAI_API_KEY or ELNOX_MEET_REALTIME_KEY in ~/.elnox/.env
 ```
 
 For a remote node:
 ```bash
 # on the user's Mac (where Chrome is signed in):
-elnox plugins install lumesky-nox/elnox-lab-plugins#google-meet
+elnox plugins install google-meet
 elnox meet install
-elnox meet node run --display-name my-mac --host 0.0.0.0 \
-  --certfile /path/to/cert-chain.pem --keyfile /path/to/private-key.pem
-# transfer the token from the printed token-file path over a trusted channel
+elnox meet node run --display-name my-mac    # persistent server
+# copy the printed token
 
 # on the gateway:
-elnox meet node approve my-mac wss://<node-dns-name>:18789
+elnox meet node approve my-mac ws://<mac-ip>:18789 <token>
 elnox meet node ping my-mac                   # confirm reachable
 ```
 
@@ -82,7 +81,7 @@ Run `elnox meet setup` to preflight local prereqs.
 ## Flow
 
 1. **Join** — call `meet_join(url=..., mode=..., node=...)`. Returns immediately.
-2. **Announce yourself** — no auto-consent. Say (in whatever channel the user is watching): "A elnox agent bot is in this call taking notes."
+2. **Announce yourself** — no auto-consent. Say (in whatever channel the user is watching): "A Elnox agent bot is in this call taking notes."
 3. **Poll** — `meet_status()` for liveness, `meet_transcript(last=20)` for recent captions. Don't re-read the whole transcript every turn.
 4. **Speak (realtime only)** — `meet_say(text="...")` queues text for TTS. The speech lags by ~2s. Don't spam it.
 5. **Leave** — `meet_leave()` when done, or set `duration="30m"` on `meet_join` for auto-leave.
@@ -125,7 +124,7 @@ Run `elnox meet setup` to preflight local prereqs.
 | `captionsOn` | Meet's live captions are on (turned on after admission; English Meet UI). |
 | `transcriptLines` / `lastCaptionAt` | Transcript progress. |
 | `realtime` / `realtimeReady` | Realtime mode provisioned / WS connected. |
-| `realtimeDevice` | Audio device name the bot is feeding (e.g. `elnox_meet_src`). |
+| `realtimeDevice` | Audio device name the bot is feeding (e.g. `hermes_meet_src`). |
 | `audioBytesOut` / `lastAudioOutAt` | How much PCM the OpenAI session has produced. |
 | `lastBargeInAt` | Timestamp of the most recent `response.cancel` sent. |
 | `leaveReason` | `duration_expired`, `lobby_timeout`, `denied` (the host refused, or Google turned the guest away right after "Ask to join"), `call_ended` (the call is over), `removed` (a participant removed the bot), `alone` (everyone else left 2 minutes ago), `page_closed`, or null. |
@@ -144,5 +143,5 @@ Remote node: transcript lives on the node host's disk. Use `meet_transcript(node
 
 - URL regex: only `https://meet.google.com/...` URLs pass.
 - No calendar scanning. No auto-dial.
-- Remote nodes use bearer-token auth; tokens are generated on the node (32 hex chars, persisted in `$ELNOX_HOME/workspace/meetings/node_token.json`) and must be copied to the gateway via `elnox meet node approve`.
+- Remote nodes use bearer-token auth; tokens are generated on the node (32 hex chars, persisted in `$ELNOX_HOME/workspace/meetings/node_token.json`) and must be copied to the gateway via `hermes meet node approve`.
 - `meet_say` text is rate-limited by the OpenAI Realtime session; spam-protection is the bot's problem, not yours, but still — don't queue hundreds of lines.

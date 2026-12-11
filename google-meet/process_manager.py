@@ -116,7 +116,7 @@ def _caption_language() -> str:
 
 
 def start(url: str, *, out_dir: Optional[Path] = None, headed: bool = False,
-          auth_state: Optional[str] = None, guest_name: str = "elnox agent", duration: Optional[str] = None,
+          auth_state: Optional[str] = None, guest_name: str = "Elnox Agent", duration: Optional[str] = None,
           session_id: Optional[str] = None, mode: str = "transcribe", realtime_model: Optional[str] = None,
           realtime_voice: Optional[str] = None, realtime_instructions: Optional[str] = None,
           realtime_api_key: Optional[str] = None) -> dict[str, Any]:
@@ -135,8 +135,8 @@ def start(url: str, *, out_dir: Optional[Path] = None, headed: bool = False,
             (out / name).unlink()
     # The bot acts for the served profile: its home, none of the launch profile's .env residue, no
     # inherited provider credentials (only the key resolved below). It runs this same interpreter,
-    # so it keeps the launcher-composed PYTHONPATH (elnox tree + deps) the sanitizer strips.
-    from terminal_backends.local import served_profile_child_env
+    # so it keeps the launcher-composed PYTHONPATH (Elnox tree + deps) the sanitizer strips.
+    from tools.environments.local import served_profile_child_env
     env = {**served_profile_child_env(), "ELNOX_MEET_URL": url, "ELNOX_MEET_OUT_DIR": str(out),
            "ELNOX_MEET_GUEST_NAME": guest_name}
     env["_ELNOX_MEET_CAPTION_LANGUAGE"] = _caption_language()

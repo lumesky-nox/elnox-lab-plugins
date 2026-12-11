@@ -52,11 +52,11 @@ BWRAP_USABLE = _bwrap_usable()
 
 
 def _is_hermes_scratch_prune(argv) -> bool:
-    """elnox itself starts its hourly scratch-directory prune as a detached Python child, from
-    whichever process is first past the hour. That is elnox housekeeping on the host, not a
+    """Elnox itself starts its hourly scratch-directory prune as a detached Python child, from
+    whichever process is first past the hour. That is Elnox housekeeping on the host, not a
     command this backend runs for the agent."""
     return bool(argv) and argv[0] == sys.executable and any(
-        isinstance(arg, str) and "elnox_constants_scratch_detach" in arg for arg in argv[1:])
+        isinstance(arg, str) and "hermes_constants_scratch_detach" in arg for arg in argv[1:])
 needs_bwrap = pytest.mark.skipif(not BWRAP_USABLE, reason="bwrap missing or its namespace probe failed")
 
 BWRAP = "/usr/bin/bwrap"
@@ -235,7 +235,7 @@ def isolated_tool(tmp_path, monkeypatch, bwrap_provider):
     constructs the environment."""
     import tools.terminal_tool as tt
 
-    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / ".elnox"))
+    monkeypatch.setenv("ELNOX_HOME", str(tmp_path / ".hermes"))
     monkeypatch.setattr(tt, "_terminal_config_bridge_attempted", True)
     monkeypatch.setenv("TERMINAL_ENV", "bubblewrap")
     monkeypatch.setenv("TERMINAL_CWD", str(tmp_path))

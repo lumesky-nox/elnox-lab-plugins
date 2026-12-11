@@ -74,7 +74,7 @@ def _die(message: str, code: int = 2) -> None:
 # --- locations --------------------------------------------------------------------------------
 
 def default_elnox_home(platform: str, environ: Mapping[str, str], user_home) -> Path:
-    """elnox default home used when the standalone script has no host import: Windows
+    """Elnox's platform default home (mirrors elnox_constants without importing it): Windows
     ``%LOCALAPPDATA%\\elnox``, elsewhere ``~/.elnox``, plus ELNOX_DATA_DIR_SUFFIX. Pure: the caller
     passes the platform, environment and a ``user_home()`` callable."""
     suffix = environ.get("ELNOX_DATA_DIR_SUFFIX", "")
@@ -86,14 +86,10 @@ def default_elnox_home(platform: str, environ: Mapping[str, str], user_home) -> 
 
 
 def elnox_home() -> Path:
-    try:
-        from elnox_constants import get_elnox_home
-    except ImportError:
-        override = os.environ.get("ELNOX_HOME", "").strip()
-        if override:
-            return Path(os.path.expanduser(os.path.expandvars(override)))
-        return default_elnox_home(sys.platform, os.environ, Path.home)
-    return get_elnox_home()
+    env = os.environ.get("ELNOX_HOME", "").strip()
+    if env:
+        return Path(os.path.expanduser(os.path.expandvars(env)))
+    return default_elnox_home(sys.platform, os.environ, Path.home)
 
 
 def ledger_path() -> Path:

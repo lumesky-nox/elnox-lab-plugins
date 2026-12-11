@@ -8,10 +8,10 @@ from pathlib import Path
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
-_spec = importlib.util.spec_from_file_location("elnox_mobile_device_access_store", Path(__file__).resolve().parents[1] / "device" / "bridge.py")
+_spec = importlib.util.spec_from_file_location("hermes_mobile_device_access_store", Path(__file__).resolve().parents[1] / "device" / "bridge.py")
 _bridge = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_bridge)
-_reply_spec = importlib.util.spec_from_file_location("elnox_mobile_device_access_replies", Path(__file__).resolve().parents[1] / "device" / "continuation.py")
+_reply_spec = importlib.util.spec_from_file_location("hermes_mobile_device_access_replies", Path(__file__).resolve().parents[1] / "device" / "continuation.py")
 _replies = importlib.util.module_from_spec(_reply_spec)
 _reply_spec.loader.exec_module(_replies)
 
@@ -22,17 +22,17 @@ def follow_up(value):
     try:
         _replies.reconcile(value)
     except Exception:
-        logging.getLogger("elnox-mobile-app-connector").exception("Device follow-up reconciliation failed; will retry")
+        logging.getLogger("hermes-mobile-device-access").exception("Device follow-up reconciliation failed; will retry")
 
 
 router = APIRouter()
 
 
 def home(requested=None):
-    """The elnox home of the profile a request is for. In the dashboard process elnox binds the
+    """The Elnox home of the profile a request is for. In the dashboard process Elnox binds the
     home ?profile= names (every supported version), and that binding wins. A profile's plugin host
     (plugins.isolation: host) binds nothing and runs in its profile's home: it reads ?profile=
-    here, and without one serves the process home, as after elnox 0.22.2, which forwards a
+    here, and without one serves the process home, as after Elnox 0.22.2, which forwards a
     secondary profile's requests to its host without ?profile=."""
     from elnox_constants import (
         PROFILE_ID_RE,
@@ -58,7 +58,7 @@ def home(requested=None):
 
 
 def profile_names():
-    """default and every live named profile, as elnox lists them."""
+    """default and every live named profile, as Elnox lists them."""
     from elnox_constants import (
         PROFILE_ID_RE,
         get_default_elnox_root,

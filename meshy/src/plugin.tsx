@@ -1,5 +1,5 @@
 /**
- * Meshy for elnox desktop: view what the Meshy MCP server makes without leaving the app.
+ * Meshy for Elnox Desktop: view what the Meshy MCP server makes without leaving the app.
  *
  * - `::meshy-model{path="/abs/x.glb"}` (or `url="https://assets.meshy.ai/..."`) renders an inline
  *   3D card in the transcript. The meshy-3d skill tells the agent to emit it after a download.
@@ -100,7 +100,7 @@ const plugin: ElnoxPlugin = {
       pendingSource = source
       galleryListeners.forEach(fn => fn(source))
       if (typeof host.openWorkspace !== 'function') {
-        host.notify({ kind: 'error', message: 'Update elnox desktop to open the Meshy gallery.' })
+        host.notify({ kind: 'error', message: 'Update Elnox Desktop to open the Meshy gallery.' })
         return
       }
       closeWorkspace = host.openWorkspace(WORKSPACE_ID, {
@@ -130,7 +130,7 @@ const plugin: ElnoxPlugin = {
             return
           }
           const startedIn = scope
-          host.notify({ kind: 'info', message: `Sending ${file.name} to ${locality.get().label || 'the elnox host'}…` })
+          host.notify({ kind: 'info', message: `Sending ${file.name} to ${locality.get().label || 'the Elnox host'}…` })
           void file
             .arrayBuffer()
             .then(bytes => uploadModel(ctx.rest, { name: file.name, bytes, type: file.type }))

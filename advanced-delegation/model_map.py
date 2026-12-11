@@ -150,7 +150,7 @@ def _daybreak_route(name: str, route: Mapping[str, Any]) -> dict[str, Any]:
         from gateway.session_context import get_session_env
     except ImportError as exc:
         raise DelegationRouteError(
-            f"Option {name!r} needs Daybreak, which this elnox does not support ({exc.name}). Update elnox or "
+            f"Option {name!r} needs Daybreak, which this Elnox does not support ({exc.name}). Update Elnox or "
             f"pick another option.") from exc
     source = session_source_for(get_session_env("ELNOX_SESSION_PLATFORM", "") or None)
     if str(get_session_env("ELNOX_CRON_SESSION", "") or "").strip().lower() in {"1", "true", "yes", "on"}:

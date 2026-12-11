@@ -124,7 +124,7 @@ paths:
     get:
       summary: >
         The profile's newest scheduled and webhook runs (at most 1,000) whose final reply was a
-        silence marker such as `[SILENT]`, by elnox's own rule for autonomous runs.
+        silence marker such as `[SILENT]`, by Elnox' own rule for autonomous runs.
       parameters:
         - $ref: "#/components/parameters/Profile"
       responses:
@@ -303,7 +303,7 @@ components:
       in: query
       description: >
         The profile to read or act on: `default` or a named profile. Omitted, the route serves the
-        profile elnox binds the request to, else the profile elnox was launched with; where elnox
+        profile Elnox binds the request to, else the profile Elnox was launched with; where Elnox
         binds a profile on device-access routes, that profile wins over this one.
       schema: {type: string}
     DeviceToken:
@@ -343,7 +343,7 @@ components:
       properties:
         install_key:
           type: string
-          description: Effective install key pairing this elnox profile with the push relay.
+          description: Effective install key pairing this Elnox profile with the push relay.
         install_id:
           type: string
           pattern: "^[0-9a-f]{64}$"

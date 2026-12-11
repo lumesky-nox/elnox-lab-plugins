@@ -1,6 +1,6 @@
 """Memory Wiki dashboard plugin — backend API routes.
 
-Mounted by the elnox web server at ``/api/plugins/memory-wiki/`` once the plugin is in
+Mounted by the Elnox web server at ``/api/plugins/memory-wiki/`` once the plugin is in
 ``plugins.enabled``. Every route opens the profile's ``state.db`` READ-ONLY through the public
 ``elnox_state.SessionDB`` API, resolves the profile at call time (the host scopes
 ``?profile=`` via ``ELNOX_HOME``), and never writes memory files.
@@ -26,8 +26,8 @@ from fastapi import APIRouter, HTTPException
 _log = logging.getLogger(__name__)
 router = APIRouter()
 
-_CORE_MODULE = "elnox_dashboard_plugin_memory_wiki_core"
-_CACHE_MODULE = "elnox_dashboard_plugin_memory_wiki_cache"  # same name memory_wiki_core loads it under
+_CORE_MODULE = "hermes_dashboard_plugin_memory_wiki_core"
+_CACHE_MODULE = "hermes_dashboard_plugin_memory_wiki_cache"  # same name memory_wiki_core loads it under
 _LOAD_LOCK = threading.Lock()
 
 

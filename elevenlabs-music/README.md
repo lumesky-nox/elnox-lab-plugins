@@ -1,11 +1,13 @@
-# ElevenLabs Music for elnox agent
+<p align="center"><img src="../assets/elevenlabs-music.jpg" alt="ElevenLabs Music: official Elnox Agent plugin" width="100%"></p>
 
-> Part of [elnox plugins](../README.md).
+# ElevenLabs Music for Elnox Agent
 
-[elnox agent](https://github.com/lumesky-nox/elnox-lab) plugin for the
+> Part of the [Elnox Official Plugins](../README.md), Nous Research's official plugins for Elnox Agent.
+
+Official [upstream project](https://github.com/NousResearch/hermes-agent) plugin for the
 [ElevenLabs Music API](https://elevenlabs.io/docs/overview/capabilities/music). Ask for "a 40 second
 upbeat synthwave intro for my podcast", "a sad indie folk song about a lighthouse, female vocals", or
-paste your own lyrics, and elnox writes, generates and sends you the track. It can then change one
+paste your own lyrics, and Elnox writes, generates and sends you the track. It can then change one
 section, add an outro, loop it, make the vocals or drums a separate file, or score a video.
 
 | Tool | What it does | Billed |
@@ -20,7 +22,7 @@ section, add an outro, loop it, make the vocals or drums a separate file, or sco
 | `elevenlabs_music_job` | Check on or wait for a generation still running in the background | free |
 
 Each tool hands the agent `MEDIA:` lines for the files it made; the agent puts them in its reply and the
-files arrive as attachments on Telegram, Discord, Slack and the other messaging platforms. In elnox
+files arrive as attachments on Telegram, Discord, Slack and the other messaging platforms. In Elnox
 Desktop the same line becomes a music card (below). In the terminal you get the file path.
 
 The plugin also ships the `elevenlabs-music` skill: how to write music prompts (from ElevenLabs' own
@@ -30,29 +32,31 @@ and how to deliver on each surface.
 ## Install
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#elevenlabs-music
+elnox plugins install elevenlabs-music
 ```
 
+Or straight from this repo: `elnox plugins install NousResearch/hermes-official-plugins#elevenlabs-music`.
+
 The installer asks for your ElevenLabs API key if `ELEVENLABS_API_KEY` is not set yet (create one under
-**Profile → API keys** at <https://elevenlabs.io/app/settings/api-keys>). It is the same key elnox's
+**Profile → API keys** at <https://elevenlabs.io/app/settings/api-keys>). It is the same key Elnox's
 ElevenLabs voice and the ElevenLabs Sound Effects plugin use. The Music API needs a paid ElevenLabs plan,
 and a restricted key needs the **Music** permission. The tools appear to the agent only once the key is
-set. Plugins are installed per profile: `elnox -p <profile> plugins install lumesky-nox/elnox-lab-plugins#elevenlabs-music` for another
-profile. The only Python dependency is `httpx`, which elnox already ships.
+set. Plugins are installed per profile: `hermes -p <profile> plugins install elevenlabs-music` for another
+profile. The only Python dependency is `httpx`, which Elnox already ships.
 
 ## Long songs and chat apps
 
 A generation runs in the background and the tool waits for it: up to about five minutes in the terminal,
-elnox desktop and other local apps, and only `chat_app_wait_seconds` (20 by default) in chat apps. Short
+Elnox Desktop and other local apps, and only `chat_app_wait_seconds` (20 by default) in chat apps. Short
 clips come back within that wait (a 10 second clip took about 4 seconds in testing). When a longer song
 is still generating, the agent tells you it started, sets a background timer, and sends the song into the
 chat when it is done, so the chat is never silent for minutes. Asking "is it done?" checks right away. A
-generation that an elnox restart interrupts is reported as interrupted; ElevenLabs may still have billed
+generation that a Elnox restart interrupts is reported as interrupted; ElevenLabs may still have billed
 it, so the agent asks before trying again.
 
 ## Settings
 
-In elnox desktop: **Capabilities → Plugins**, then the gear icon on the plugin (⌘K → **ElevenLabs Music:
+In Elnox Desktop: **Capabilities → Plugins**, then the gear icon on the plugin (⌘K → **ElevenLabs Music:
 settings** opens it). Everywhere else, with `elnox config set`:
 
 | Setting | Default | What it does |
@@ -74,7 +78,7 @@ styles per list, audio references up to 30 seconds. A setting outside its choice
 Each track is saved to `<ELNOX_HOME>/cache/generated/audio/` as `music_<title>_<timestamp>_<id>.<ext>`
 (stems as `stem_<stem>-<title>_…`, video scores as `score_…`) and never overwrites an earlier one. Ask
 the agent to copy one into your project if you want it somewhere else. The Desktop card and library serve
-a file only while it has a single link: after a backup tool hard-links your elnox folder (rsnapshot,
+a file only while it has a single link: after a backup tool hard-links your Elnox folder (rsnapshot,
 `cp -al`), those tracks play in Desktop's built-in player instead.
 
 Each file also gets one line in `<ELNOX_HOME>/plugin-data/<plugin namespace>/tracks.jsonl` (the
@@ -90,19 +94,19 @@ file you name, go to `api.elevenlabs.io` (or the endpoint you set). With `store_
 ElevenLabs keeps each generated song on its side so it can be edited later. Uploads are screened by
 ElevenLabs for copyright.
 
-## elnox desktop
+## Elnox Desktop
 
 The Desktop half is opt-in, also after `elnox plugins install` from the CLI (which turns on only the
 agent half): open **Capabilities → Plugins**, switch to the list view, and turn on **Desktop: ElevenLabs
 Music** on the plugin's row. Without it Desktop still plays every track in its built-in audio player.
 
-**Music card.** elnox desktop works out which tool produced a `MEDIA:` file and, when it was one of this
+**Music card.** Elnox Desktop works out which tool produced a `MEDIA:` file and, when it was one of this
 plugin's tools and the Desktop half is on, lets the plugin draw it as a music card instead of the built-in
-player. That needs an elnox desktop with tool-media renderers (on `main` since commit `567569267a`); on
+player. That needs a Elnox Desktop with tool-media renderers (on `main` since commit `567569267a`); on
 older Desktops the same line plays in the built-in player. The card shows the title, ElevenLabs'
 description, genres, length, model and format; a waveform you can click to seek; Play/Pause and Loop; the
 words being sung, highlighted as the song plays; the full **Lyrics**; **Download** (the original, or MP3 /
-WAV / OGG / FLAC converted by ffmpeg on the machine elnox runs on; WAV for songs up to about 5 minutes, FLAC up to about 7); and **Reveal** in your file manager.
+WAV / OGG / FLAC converted by ffmpeg on the machine Elnox runs on; WAV for songs up to about 5 minutes, FLAC up to about 7); and **Reveal** in your file manager.
 **Next** offers 3 variations, an instrumental version, the other model, **Extend by 30 s**, **Redo** any
 section (it puts a started message in the composer for you to say what to change), and **Split into
 stems**. Each row says how much music it bills and sends a chat message naming the tool and its
@@ -114,20 +118,20 @@ scores, and a search over titles, prompts and genres. Each row plays, downloads,
 (into the composer) and **Open chat** (the conversation that made it). It reloads when a track is made,
 when you switch profile or connection, and when you save the plugin's settings; it never polls.
 
-**Remote elnox.** The Desktop half runs in the Desktop app, so install the plugin on the elnox machine
+**Remote Elnox.** The Desktop half runs in the Desktop app, so install the plugin on the Elnox machine
 (agent half) and into the Desktop you use: **Capabilities → Plugins → Install from Git** with
-`lumesky-nox/elnox-lab-plugins#elevenlabs-music` and **Desktop UI** checked, then turn on
-**Desktop: ElevenLabs Music**. Playback and downloads stream through elnox, so they work against a
+`NousResearch/hermes-official-plugins/elevenlabs-music` and **Desktop UI** checked, then turn on
+**Desktop: ElevenLabs Music**. Playback and downloads stream through Elnox, so they work against a
 remote machine too; Reveal tells you where the file is instead.
 
-No account-wide UI (credit balance, usage) by design: elnox's ElevenLabs voice and the ElevenLabs Sound
+No account-wide UI (credit balance, usage) by design: Elnox's ElevenLabs voice and the ElevenLabs Sound
 Effects plugin use the same account.
 
 ## Development
 
 ```bash
-# plugin suite against an elnox checkout
-ELNOX_AGENT_REPO=~/elnox PYTHONPATH=~/elnox python -m pytest -q
+# plugin suite against a hermes-agent checkout
+HERMES_AGENT_REPO=~/hermes-agent PYTHONPATH=~/hermes-agent python -m pytest -q
 # Desktop half: pure-helper tests, typecheck, bundle (desktop/plugin.js is committed)
 npm install && npm test && npx tsc --noEmit && npm run build
 ```

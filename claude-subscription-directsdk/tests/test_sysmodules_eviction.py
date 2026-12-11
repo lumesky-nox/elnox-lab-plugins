@@ -1,6 +1,6 @@
 """Regression: profile methods must survive the plugin package being evicted from sys.modules.
 
-elnox core's plugin re-discovery removes the plugin package from sys.modules
+Elnox core's plugin re-discovery removes the plugin package from sys.modules
 (`providers/__init__.py::_exec_plugin_module`, `elnox_cli/plugins_loader.py`). The
 registered profile object survives and keeps serving calls; a lazy relative import inside
 one of its methods then fails, and the bare-name fallback masks the real error as
@@ -48,7 +48,7 @@ def evicted_profile(monkeypatch):
     module = _load_profile()
     profile = module.profile
     _evict_package()
-    # Loading the module registers the provider with elnox core; core's account-usage and
+    # Loading the module registers the provider with Elnox core; core's account-usage and
     # discovery hooks re-discover installed plugins on each call, which would re-import the
     # INSTALLED plugin (not this checkout) mid-test and pollute the import spy. Stub the
     # re-discovery out — the eviction is what we are testing, not core's registry.

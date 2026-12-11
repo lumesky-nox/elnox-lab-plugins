@@ -463,7 +463,7 @@ def browser_import_cookies(cookies_path: str, domain_suffix: Optional[str] = Non
     """Import a Netscape cookies.txt into the task's Camofox user (``POST /sessions/<user>/cookies``)."""
     if not client._env("CAMOFOX_API_KEY"):
         return _fail("CAMOFOX_API_KEY is not set. Cookie import is disabled unless you set "
-                     "CAMOFOX_API_KEY on both the Camofox server and elnox.")
+                     "CAMOFOX_API_KEY on both the Camofox server and Elnox.")
     if not secret_transport_ok(client.get_camofox_url() or ""):
         return _fail("Cookie import refuses a plain-HTTP Camofox URL on a remote host; use HTTPS "
                      "or set browser.camofox.allow_insecure_transport: true.")
@@ -587,7 +587,7 @@ def signed_in_status(origin: str, user_id: Optional[str] = None, open_session: b
         return _fail("CAMOFOX_URL is not set. Run `elnox camofox setup` first.")
     if not client._env("CAMOFOX_API_KEY"):
         return _fail("CAMOFOX_API_KEY is not set. Signed-in status reads the server's storage-state "
-                     "route, which requires CAMOFOX_API_KEY on both the Camofox server and elnox.")
+                     "route, which requires CAMOFOX_API_KEY on both the Camofox server and Elnox.")
     # The storage-state export carries every cookie value of the profile, and the request the bearer.
     if not secret_transport_ok(url):
         return _fail("Signed-in status refuses a plain-HTTP Camofox URL on a remote host; use HTTPS "

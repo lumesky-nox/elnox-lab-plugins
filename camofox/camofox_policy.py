@@ -1,6 +1,6 @@
 """Safety and output shaping for the Camofox browser tools.
 
-* Navigation policy, the checks core ran before a Camofox navigation: URLs carrying an elnox
+* Navigation policy, the checks core ran before a Camofox navigation: URLs carrying a Elnox
   secret, cloud-metadata endpoints and hosts on the user's website blocklist
   (``security.website_blocklist``) are refused before the request is sent. Camofox counted as a
   local browser in core, so private/LAN addresses stay reachable, as before; like core's Camofox
@@ -115,7 +115,7 @@ def _secret_url_error(url: str) -> Optional[dict]:
 
 def navigation_policy_error(url: str) -> tuple[str, Optional[dict]]:
     """``(normalized_url, error_or_None)`` for a ``browser_navigate`` target."""
-    from utils.url_safety import is_always_blocked_url, normalize_url_for_request
+    from tools.url_safety import is_always_blocked_url, normalize_url_for_request
     from tools.website_policy import check_website_access
 
     err = _secret_url_error(url)
@@ -237,7 +237,7 @@ def _store_full_snapshot(snapshot_text: str) -> Optional[str]:
     path the agent's file tools see, or None on failure."""
     try:
         from elnox_constants import get_elnox_dir
-        from terminal_backends.credential_files import to_agent_visible_cache_path
+        from tools.credential_files import to_agent_visible_cache_path
 
         content = redact_text(snapshot_text)
         if len(content) > MAX_STORED_SNAPSHOT_CHARS:

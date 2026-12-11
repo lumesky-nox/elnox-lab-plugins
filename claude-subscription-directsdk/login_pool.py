@@ -1,4 +1,4 @@
-"""Several Claude logins in one elnox profile, through elnox' credential pool (#441, #499, #37).
+"""Several Claude logins in one Elnox profile, through Elnox' credential pool (#441, #499, #37).
 
 `elnox auth add <provider>` stores one pool row per login: a Claude config directory (logged in with
 `CLAUDE_CONFIG_DIR=<dir> claude auth login`) or a long-lived `claude setup-token` token. Core then hands
@@ -16,25 +16,27 @@ import uuid
 
 try:
     from .directsdk_setup import (CONFIG_DIR_KEY_PREFIX, CONSOLE_API_KEY_PREFIX, CONSOLE_KEY_HINT, METERED_HINT,
-                                  ClaudeChildEnvError, PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy, fetch_usage, pool_login, read_auth_status,
-                                  scrub_child_env, subscription_verdict)
+                                  PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy,
+                                  drop_api_credentials, fetch_usage, pool_login, read_auth_status,
+                                  scrub_hermes_internal_env, subscription_verdict)
     from .extra_usage import usage_percent
 except ImportError:
     from directsdk_setup import (CONFIG_DIR_KEY_PREFIX, CONSOLE_API_KEY_PREFIX, CONSOLE_KEY_HINT, METERED_HINT,
-                                 ClaudeChildEnvError, PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy, fetch_usage, pool_login, read_auth_status,
-                                 scrub_child_env, subscription_verdict)
+                                 PLUGIN_ID, TOKEN_KEY_PREFIX, _resolve, apply_pool_login, apply_traffic_policy,
+                                 drop_api_credentials, fetch_usage, pool_login, read_auth_status,
+                                 scrub_hermes_internal_env, subscription_verdict)
     from extra_usage import usage_percent
 
 BASE_URL = f"process://{PLUGIN_ID}"
 SOURCES = {"config_dir": "manual:claude_config_dir", "token": "manual:claude_setup_token"}
 PROMPT = "Claude config directory (e.g. ~/.claude-work) or a `claude setup-token` token: "
-NEEDS_CORE = (f"`elnox auth add {PLUGIN_ID}` needs an elnox release whose credential pool serves external-process "
-              "providers (agent.credential_pool_plugin.external_process_pool_key). Update elnox, or keep one login per "
+NEEDS_CORE = (f"`elnox auth add {PLUGIN_ID}` needs a Elnox release whose credential pool serves external-process "
+              "providers (agent.credential_pool_plugin.external_process_pool_key). Update Elnox, or keep one login per "
               "profile with the claude_config_dir setting or CLAUDE_CODE_OAUTH_TOKEN.")
 
 
 def pool_supported():
-    """Whether this elnox hands pooled rows to external-process clients (main, rotation rebuild, auxiliary)."""
+    """Whether this Elnox hands pooled rows to external-process clients (main, rotation rebuild, auxiliary)."""
     try:
         from agent.credential_pool_plugin import external_process_pool_key  # noqa: F401
     except ImportError:
@@ -69,10 +71,7 @@ def login_status(login, command=None, timeout=20):
     resolved = _resolve(command, env)
     if resolved is None:
         return {"known": False, "logged_in": False, "plan": "", "metered": None, "detail": "Claude Code is not installed"}
-    try:
-        child = apply_traffic_policy(apply_pool_login(scrub_child_env(env), login))
-    except ClaudeChildEnvError as error:
-        return {"known": False, "logged_in": False, "plan": "", "metered": None, "detail": str(error)}
+    child = apply_traffic_policy(apply_pool_login(scrub_hermes_internal_env(drop_api_credentials(env)), login))
     auth = read_auth_status(resolved, child, timeout)
     if auth is None:
         return {"known": False, "logged_in": False, "plan": "", "metered": None,
@@ -147,7 +146,7 @@ def add_login(args):
     print(f"  {_state(status, login, label)}")
     if count == 0:
         print(f"  Requests now use this login instead of the profile's default Claude login. Add another login and "
-              f"elnox moves to it when this one reaches its plan limit.")
+              f"Elnox moves to it when this one reaches its plan limit.")
     return True
 
 

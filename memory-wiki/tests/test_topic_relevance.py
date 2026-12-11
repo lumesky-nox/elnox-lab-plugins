@@ -7,12 +7,12 @@ import pytest
     'Please compare "vegetable and flower gardens" for spring planting.',
     'Please compare Vegetable And Flower Gardens for spring planting.',
 ])
-def test_normalized_phrase_api_prefers_original_user(plugin_api, elnox_home, user_text):
+def test_normalized_phrase_api_prefers_original_user(plugin_api, hermes_home, user_text):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
     from elnox_state import SessionDB
 
-    path = elnox_home / "state.db"
+    path = hermes_home / "state.db"
     db = SessionDB(db_path=path)
     try:
         db.create_session("phrase", "cli")
@@ -67,12 +67,12 @@ def test_title_fallback(memory_wiki_core, messages):
     assert [c.slug for c in candidates] == ["garden-planning"]
 
 
-def test_api_relevance_and_read_only(plugin_api, elnox_home):
+def test_api_relevance_and_read_only(plugin_api, hermes_home):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
     from elnox_state import SessionDB
 
-    path = elnox_home / "state.db"
+    path = hermes_home / "state.db"
     db = SessionDB(db_path=path)
     try:
         db.create_session("garden", "cli")
@@ -109,10 +109,10 @@ def test_api_relevance_and_read_only(plugin_api, elnox_home):
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
 
 
-def test_aggregate_ranking_and_daily_limit_ignore_machine_repetition(memory_wiki_core, elnox_home):
+def test_aggregate_ranking_and_daily_limit_ignore_machine_repetition(memory_wiki_core, hermes_home):
     from elnox_state import SessionDB
 
-    db = SessionDB(db_path=elnox_home / "state.db")
+    db = SessionDB(db_path=hermes_home / "state.db")
     try:
         for index in range(22):
             session_id = f"title-{index}"
@@ -148,7 +148,7 @@ def test_user_metadata_is_not_evidence(memory_wiki_core):
     )])
 
 
-def test_structured_content_api_round_trip(plugin_api, elnox_home):
+def test_structured_content_api_round_trip(plugin_api, hermes_home):
     from fastapi import FastAPI
     from starlette.testclient import TestClient
     from elnox_state import SessionDB
@@ -163,7 +163,7 @@ def test_structured_content_api_round_trip(plugin_api, elnox_home):
     ]
     user_content = [{"type": "text", "text": "discuss vegetable"},
                     {"type": "text", "text": "gardens", "metadata": "PhantomWidget"}] + excluded
-    path = elnox_home / "state.db"
+    path = hermes_home / "state.db"
     db = SessionDB(db_path=path)
     try:
         db.create_session("structured", "cli")
@@ -208,10 +208,10 @@ def test_structured_content_api_round_trip(plugin_api, elnox_home):
 
 
 @pytest.mark.parametrize("assistant_text", ["", "Implemented", "Implemented unrelated changes", "...", "!!!", "✅"])
-def test_subject_topic_rejects_unrelated_assistant(memory_wiki_core, elnox_home, assistant_text):
+def test_subject_topic_rejects_unrelated_assistant(memory_wiki_core, hermes_home, assistant_text):
     from elnox_state import SessionDB
 
-    db = SessionDB(db_path=elnox_home / "state.db")
+    db = SessionDB(db_path=hermes_home / "state.db")
     try:
         db.create_session("subject", "cli")
         db.append_message("subject", "user", "/subject")

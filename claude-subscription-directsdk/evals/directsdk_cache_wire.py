@@ -202,7 +202,7 @@ def run(binary, model):
                 fresh.append(assistant)
                 fresh.extend({"role": "tool", "tool_call_id": call["id"], "content": "ok"} for call in assistant["tool_calls"] or ())
             assert len(set(environments)) == 1, "native environment message changed after the opening request"
-            # A Hermes auxiliary one-shot (a summary: system plus one user turn, no tools) keeps native's system
+            # A Elnox auxiliary one-shot (a summary: system plus one user turn, no tools) keeps native's system
             # marks but carries no message mark: nothing replays its turn, so a mark would buy a never-read write.
             peer.tools = False
             single_turn = [{"role": "system", "content": "PUBLIC SUMMARY POLICY\n" * 50},
@@ -212,7 +212,7 @@ def run(binary, model):
             assert [block for msg in peer.wires[-1]["messages"] if isinstance(msg["content"], list)
                     for block in msg["content"] if "cache_control" in block], "tool-free chat turn lost its message mark"
             start = len(peer.wires)
-            client.create(model=model, messages=single_turn, elnox_auxiliary=True)
+            client.create(model=model, messages=single_turn, hermes_auxiliary=True)
             assert len(peer.wires) == start + 1, "unexpected extra inference request"
             one_shot = peer.wires[-1]
             one_shot_marks = [block for msg in one_shot["messages"] if isinstance(msg["content"], list)

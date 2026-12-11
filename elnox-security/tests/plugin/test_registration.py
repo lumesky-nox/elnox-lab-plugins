@@ -50,7 +50,7 @@ def test_registration_is_lazy_and_exact(tmp_path, monkeypatch):
     assert set(ctx.skills) == {"security-audit", "threat-model", "security-diff-review", "validate-finding",
                               "fix-finding", "verify-fix", "define-security-policy"}
     assert set(ctx.commands) == {"security"}
-    # `elnox security` belongs to elnox core; the plugin CLI must not collide with it.
+    # `elnox security` belongs to Elnox core; the plugin CLI must not collide with it.
     assert set(ctx.cli) == {"security-review"}
     # Turn and worker hooks drive automatic continue; the plugin owns no timers or threads.
     assert set(ctx.hooks) == {"on_session_end", "subagent_start", "subagent_stop"}
@@ -93,7 +93,7 @@ def test_loads_under_synthetic_hermes_module_name(monkeypatch):
     code = textwrap.dedent(f"""
         import importlib.util, sys, types
         sys.path[:] = [p for p in sys.path if p not in ({str(root)!r}, '')]
-        sys.modules['hermes_plugins'] = types.ModuleType('hermes_plugins'); sys.modules['hermes_plugins'].__path__ = []
+        sys.modules['elnox_plugins'] = types.ModuleType('elnox_plugins'); sys.modules['elnox_plugins'].__path__ = []
         spec = importlib.util.spec_from_file_location('elnox_plugins.elnox_security_test', {str(root / '__init__.py')!r},
                                                       submodule_search_locations=[{str(root)!r}])
         mod = importlib.util.module_from_spec(spec); sys.modules[spec.name] = mod; spec.loader.exec_module(mod)

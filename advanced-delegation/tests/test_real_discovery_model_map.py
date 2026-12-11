@@ -13,7 +13,7 @@ import types
 
 import pytest
 
-pytest.importorskip("agent.delegation_provider", reason="elnox core without pluggable delegation providers")
+pytest.importorskip("agent.delegation_provider", reason="Elnox core without pluggable delegation providers")
 
 import elnox_yaml as yaml  # noqa: E402
 
@@ -39,7 +39,7 @@ def _load(tmp_path, monkeypatch, plugin_root, delegation):
     from elnox_cli import plugins as plugins_mod
     from elnox_cli.plugins import PluginManager
 
-    home = tmp_path / "os-home" / ".elnox"  # HOME/ELNOX_HOME come from the conftest fixture
+    home = tmp_path / "os-home" / ".hermes"  # HOME/ELNOX_HOME come from the conftest fixture
     shutil.copytree(plugin_root, home / "plugins" / PLUGIN,
                     ignore=shutil.ignore_patterns("tests", "__pycache__", ".pytest_cache"))
     (home / "config.yaml").write_text(yaml.safe_dump(

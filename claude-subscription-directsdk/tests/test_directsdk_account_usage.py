@@ -24,7 +24,7 @@ LEGACY = {'five_hour': {'utilization': 0.4, 'resets_at': '2026-10-01T07:09:00Z'}
 
 
 def _answer(rate_limits=None, available=True, subtype='success'):
-    return {'type': 'control_response', 'response': {'subtype': subtype, 'request_id': 'elnox-usage', 'response': {
+    return {'type': 'control_response', 'response': {'subtype': subtype, 'request_id': 'hermes-usage', 'response': {
         'subscription_type': 'max' if available else None, 'rate_limits_available': available,
         'rate_limits': rate_limits, 'session': {}, 'behaviors': None}}}
 
@@ -48,7 +48,7 @@ def cli(profile, monkeypatch):
         raise AssertionError('the usage hook must never read, refresh or send the Claude Code login')
 
     monkeypatch.setattr(subprocess, 'run', run)
-    # The installed copy elnox loads has its own module objects, so the fake is installed process-wide.
+    # The installed copy Elnox loads has its own module objects, so the fake is installed process-wide.
     monkeypatch.setattr(subprocess, 'Popen', popen_from_run(run))
     for name in ('read_claude_code_credentials', 'resolve_anthropic_token', '_refresh_oauth_token',
                  '_write_claude_code_credentials', '_read_claude_code_credentials_from_keychain'):

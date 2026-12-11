@@ -1,13 +1,19 @@
+<p align="center">
+  <img src="../assets/mcp-serve.jpg" alt="MCP Serve plugin for Elnox Agent" width="100%">
+</p>
+
 # MCP Serve
 
-> Part of [elnox plugins](../README.md). Formerly built into Hermes core as `hermes mcp serve`.
+Part of [Hermes Official Plugins](https://github.com/NousResearch/hermes-official-plugins). Formerly built into Hermes core as `hermes mcp serve`.
 
-Run elnox as an MCP server. Any MCP client (Claude Code, Claude Desktop, Cursor, Codex, your own harness) launches `elnox mcp-serve` over stdio and gets your elnox messaging conversations as tools: list and read conversations across Telegram, Discord, Slack, WhatsApp, Signal, Matrix and the rest, poll or wait for new messages, send messages, and see approval requests. With `--tools` it also gets elnox's own web, vision, image generation, skills and text-to-speech tools.
+Run Elnox as an MCP server. Any MCP client (Claude Code, Claude Desktop, Cursor, Codex, your own harness) launches `elnox mcp-serve` over stdio and gets your Elnox messaging conversations as tools: list and read conversations across Telegram, Discord, Slack, WhatsApp, Signal, Matrix and the rest, poll or wait for new messages, send messages, and see approval requests. With `--tools` it also gets Elnox' own web, vision, image generation, skills and text-to-speech tools.
 
 ## Install
 
 ```bash
-elnox plugins install lumesky-nox/elnox-lab-plugins#mcp-serve
+elnox plugins install mcp-serve
+# or straight from this repo (tracks main):
+elnox plugins install NousResearch/hermes-official-plugins#mcp-serve
 ```
 
 ## Connect an MCP client
@@ -15,17 +21,17 @@ elnox plugins install lumesky-nox/elnox-lab-plugins#mcp-serve
 ```json
 {
   "mcpServers": {
-    "elnox": {
-      "command": "elnox",
+    "hermes": {
+      "command": "hermes",
       "args": ["mcp-serve"]
     }
   }
 }
 ```
 
-Use `["-p", "<profile>", "mcp-serve"]` to serve another profile's conversations; the plugin must be installed in that profile too (`elnox -p <profile> plugins install lumesky-nox/elnox-lab-plugins#mcp-serve`).
+Use `["-p", "<profile>", "mcp-serve"]` to serve another profile's conversations; the plugin must be installed in that profile too (`hermes -p <profile> plugins install mcp-serve`).
 
-**Coming from `elnox mcp serve`?** Change the client's `args` from `["mcp", "serve"]` to `["mcp-serve"]`. The ten tool names and existing parameters still work. On an elnox without the old command, `elnox mcp serve` prints this new spelling and the install line.
+**Coming from `hermes mcp serve`?** Change the client's `args` from `["mcp", "serve"]` to `["mcp-serve"]`. The ten tool names and existing parameters still work. On a Elnox without the old command, `hermes mcp serve` prints this new spelling and the install line.
 
 ## Tools
 
@@ -36,7 +42,7 @@ Use `["-p", "<profile>", "mcp-serve"]` to serve another profile's conversations;
 | `messages_read` | Recent messages of a conversation |
 | `attachments_fetch` | Images, media and other non-text parts of one message |
 | `events_poll` / `events_wait` | New messages since a cursor; `events_wait` long-polls |
-| `messages_send` | Send to `platform:chat_id` (or a channel name), through elnox's own send path |
+| `messages_send` | Send to `platform:chat_id` (or a channel name), through Elnox' own send path |
 | `channels_list` | Targets you can send to |
 | `permissions_list_open` / `permissions_respond` | Approval requests seen during this session |
 
@@ -44,7 +50,7 @@ Messages come from the profile's `state.db`. Events count from server start (his
 
 ## Send attachments
 
-Use `messages_send` to send a file from an MCP client. Include the file contents as Base64, a text representation of binary data. The file does not need to exist on the elnox host.
+Use `messages_send` to send a file from an MCP client. Include the file contents as Base64, a text representation of binary data. The file does not need to exist on the Elnox host.
 
 For example, send a text file with a message:
 
@@ -64,43 +70,43 @@ For example, send a text file with a message:
 
 Use an empty `message` to send only attachments. Existing calls with text or `MEDIA:<path>` still work.
 
-Each request can contain up to four attachments. The total decoded size must not exceed 8 MiB. The receiving platform can impose a smaller limit. Use a filename with letters, digits, dots, underscores, or hyphens. Do not use a directory path or a data URI. The optional `mime_type` field describes the file. elnox uses its normal media delivery rules to select the file type and send it.
+Each request can contain up to four attachments. The total decoded size must not exceed 8 MiB. The receiving platform can impose a smaller limit. Use a filename with letters, digits, dots, underscores, or hyphens. Do not use a directory path or a data URI. The optional `mime_type` field describes the file. Elnox uses its normal media delivery rules to select the file type and send it.
 
-elnox writes the files to a private temporary directory in the profile cache. It removes that directory when the send call returns, even if delivery fails. A forced process stop can leave files in the cache.
+Elnox writes the files to a private temporary directory in the profile cache. It removes that directory when the send call returns, even if delivery fails. A forced process stop can leave files in the cache.
 
 Do not send confidential files through a client or proxy that logs tool arguments. Base64 does not encrypt data.
 
-## `--tools`: elnox's tools for other agents
+## `--tools`: Elnox' tools for other agents
 
 ```json
-{ "command": "elnox", "args": ["mcp-serve", "--tools"] }
+{ "command": "hermes", "args": ["mcp-serve", "--tools"] }
 ```
 
-Adds these elnox tools next to the bridge, using this profile's configured providers and credentials:
+Adds these Elnox tools next to the bridge, using this profile's configured providers and credentials:
 
 `web_search` · `web_extract` · `vision_analyze` · `image_generate` · `skill_view` · `skills_list` · `text_to_speech`
 
 - **Off by default.** Without `--tools` the server exposes only the conversation bridge.
-- **A fixed allowlist.** Terminal, file, code execution, process, kanban and delegation tools are never exposed, whatever the profile enables: they would hand the client a shell on your machine outside elnox's approval prompts (kanban tasks run as full agents).
-- **No local files.** `web_extract` takes only web URLs (no `file:`), `vision_analyze` only `http(s):` or `data:` images (no local paths, including bare names such as `shot.png`), and `text_to_speech` writes only into elnox's own cache (its `output_path` is not offered). Web URLs include local-network addresses such as `localhost:3000`, as they do for the elnox model.
-- **Your profile's choices apply.** Only toolsets enabled for the CLI in `elnox tools` are offered, and a tool whose backend is not configured (no web provider, no image key) is left out, the same availability rules the elnox model sees.
+- **A fixed allowlist.** Terminal, file, code execution, process, kanban and delegation tools are never exposed, whatever the profile enables: they would hand the client a shell on your machine outside Elnox' approval prompts (kanban tasks run as full agents).
+- **No local files.** `web_extract` takes only web URLs (no `file:`), `vision_analyze` only `http(s):` or `data:` images (no local paths, including bare names such as `shot.png`), and `text_to_speech` writes only into Elnox' own cache (its `output_path` is not offered). Web URLs include local-network addresses such as `localhost:3000`, as they do for the Elnox model.
+- **Your profile's choices apply.** Only toolsets enabled for the CLI in `hermes tools` are offered, and a tool whose backend is not configured (no web provider, no image key) is left out, the same availability rules the Elnox model sees.
 - **Your hooks still apply.** Shell hooks and plugin `pre_tool_call` hooks run around every call; `--accept-hooks` skips the first-use consent check for shell hooks, as it does for the gateway.
-- Tool output is secret-redacted (`ELNOX_REDACT_SECRETS`), and calls cost whatever the configured provider charges.
+- Tool output is secret-redacted (`HERMES_REDACT_SECRETS`), and calls cost whatever the configured provider charges.
 
 ## `--tools-only`: the safe face without the bridge
 
 ```json
-{ "command": "elnox", "args": ["mcp-serve", "--tools-only"] }
+{ "command": "hermes", "args": ["mcp-serve", "--tools-only"] }
 ```
 
-Serves the same curated elnox tool surface as `--tools` **instead of** the conversation bridge: no `messages_send`, no `permissions_*`, no conversation reads, and no `state.db` poller starts. Useful when a client should get elnox's free web/vision/skills/TTS without the messaging-as-you surface. Everything under `--tools` above still applies (allowlist, no local files, profile choices, hooks, redaction).
+Serves the same curated Elnox tool surface as `--tools` **instead of** the conversation bridge: no `messages_send`, no `permissions_*`, no conversation reads, and no `state.db` poller starts. Useful when a client should get Elnox' free web/vision/skills/TTS without the messaging-as-you surface. Everything under `--tools` above still applies (allowlist, no local files, profile choices, hooks, redaction).
 
 ## Options
 
 ```bash
 elnox mcp-serve                 # conversation bridge only
-elnox mcp-serve --tools         # plus elnox's tools (see above)
-elnox mcp-serve --tools-only    # only elnox's tools, no bridge
+elnox mcp-serve --tools         # plus Elnox' tools (see above)
+elnox mcp-serve --tools-only    # only Elnox' tools, no bridge
 elnox mcp-serve --verbose       # debug logging on stderr
 ```
 
@@ -109,8 +115,8 @@ The server is stdio only. Logs go to stderr; stdout is the MCP wire.
 ## Development
 
 ```bash
-cd mcp-serve
-ELNOX_AGENT_REPO=$HOME/src/elnox PYTHONPATH=$HOME/src/elnox python -m pytest -q
+cd hermes-official-plugins/mcp-serve
+HERMES_AGENT_REPO=$HOME/src/hermes-agent PYTHONPATH=$HOME/src/hermes-agent python -m pytest -q
 ```
 
 MIT licensed. Built by [Nous Research](https://nousresearch.com).

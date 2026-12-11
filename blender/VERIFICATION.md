@@ -39,7 +39,7 @@ The 0.3.0 run needs a Hermes whose `skill_view` resolves the `plugin:<namespace>
 
 ### Linux: Hermes installs Blender itself (0.4.0)
 
-Ubuntu x86_64, the installed Hermes (`hermes` from the user's install) with a fresh `HOME` and `HERMES_HOME`: no Blender anywhere on the machine for that home, no add-on, Blender's saved **Allow Online Access** off. Plugin installed with `hermes plugins install <repo>#blender --ref <sha>`. Real model turns, read back from the session's own `state.db`.
+Ubuntu x86_64, the installed Hermes (`hermes` from the user's install) with a fresh `HOME` and `ELNOX_HOME`: no Blender anywhere on the machine for that home, no add-on, Blender's saved **Allow Online Access** off. Plugin installed with `hermes plugins install <repo>#blender --ref <sha>`. Real model turns, read back from the session's own `state.db`.
 
 | Check | Result |
 |---|---|
